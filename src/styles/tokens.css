@@ -1,0 +1,42 @@
+/* ===== Design tokens: light + dark ===== */
+:root {
+  color-scheme: light;
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #f8fafb;
+  --fg: #16202a;
+  --muted: #5c6b78;
+  --line: #d9e0e6;
+  --hover: #eef2f5;
+  --accent: #1f7aa8;
+  --accent-fg: #ffffff;
+  --accent-soft: #e3f0f7;
+  --header: #1e2a33;
+  --header-fg: #ffffff;
+  --err: #a8342a;
+  --err-bg: #fbe9e6;
+  --scrim: rgb(0 0 0 / 0.45);
+  --header-h: 56px;
+  --side-w: 240px;
+  --radius: 10px;
+  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12191f;
+  --surface: #1a232b;
+  --surface-2: #202b34;
+  --fg: #e8eef3;
+  --muted: #98a7b3;
+  --line: #2e3b46;
+  --hover: #24313b;
+  --accent: #4fa3c7;
+  --accent-fg: #0d1418;
+  --accent-soft: #1d3442;
+  --header: #0e1418;
+  --err: #f08a7e;
+  --err-bg: #3a1f1b;
+}
