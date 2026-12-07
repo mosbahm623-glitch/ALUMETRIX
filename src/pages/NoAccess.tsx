@@ -1,10 +1,10 @@
-import { NAV } from '../layout/nav'
+import { canOpen, NAV } from '../layout/nav'
 import { useAuth } from '../auth/AuthProvider'
 
 /** Shown when the account may not open the page; offers the first page it can open. */
 export default function NoAccess() {
-  const { can } = useAuth()
-  const first = NAV.find((i) => i.module && can(i.module))
+  const auth = useAuth()
+  const first = NAV.find((i) => i.path !== 'home' && canOpen(i, auth))
   return (
     <div className="page-stack">
       <h1 className="page-title">مفيش صلاحية للصفحة دي</h1>

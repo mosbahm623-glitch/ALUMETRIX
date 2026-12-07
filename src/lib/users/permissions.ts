@@ -1,5 +1,5 @@
 /** The pages a user can be given rights on. The database accepts exactly these names. */
-const MODULES = [
+export const MODULES = [
   { id: 'customers', label: 'العملاء' },
   { id: 'materials', label: 'الخامات والأسعار' },
 ] as const

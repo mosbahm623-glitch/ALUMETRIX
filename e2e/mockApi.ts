@@ -43,9 +43,19 @@ const PRICES = [
 
 export type Sent = { method: string; path: string; body: unknown }
 
+const SAID = {
+  id: '44444444-4444-4444-8444-444444444441',
+  full_name: 'سعيد',
+  role: 'user',
+  is_active: true,
+  rights: [{ module: 'customers', level: 'view' }],
+}
+
 type Options = {
   /** who is signed in: the admin (default), or an ordinary user with these page rights */
   user?: { module: string; level: 'view' | 'edit' }[]
+  /** the admin gave a temporary password: the person must choose their own first */
+  mustChange?: boolean
 }
 
 const json = (route: Route, data: unknown, status = 200) =>
@@ -59,6 +69,7 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     full_name: 'محمود',
     role: options.user ? 'user' : 'admin',
     is_active: true,
+    must_change_password: options.mustChange ?? false,
     companies: { name: 'مصنع التجربة' },
   }
   await page.route('https://mock.supabase.co/**', async (route) => {
@@ -71,12 +82,16 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.startsWith('/auth/v1/user')) return json(route, SESSION.user)
     if (path.startsWith('/auth/v1/')) return json(route, {})
     if (method !== 'GET' && method !== 'HEAD') {
-      const body: unknown = req.postDataJSON()
+      const body: unknown = req.postData() ? req.postDataJSON() : null
       sent.push({ method, path, body })
       const row = { id: '33333333-3333-4333-8333-333333333333', ...(Array.isArray(body) ? body[0] : (body as object)) }
       return json(route, single ? row : [row], method === 'POST' ? 201 : 200)
     }
-    if (path.endsWith('/profiles')) return json(route, single ? profile : [profile])
+    if (path.endsWith('/profiles')) {
+      // the signed-in person's own record, or (users page) everybody with their rights
+      if (url.search.includes('id=eq.')) return json(route, single ? profile : [profile])
+      return json(route, [{ ...profile, rights: [] }, SAID])
+    }
     if (path.endsWith('/user_permissions')) return json(route, options.user ?? [])
     if (path.endsWith('/customers')) return json(route, CUSTOMERS)
     if (path.endsWith('/material_list')) return json(route, [MATERIAL])

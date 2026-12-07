@@ -1,0 +1,86 @@
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import PageHead from '../../components/PageHead'
+import { useAuth } from '../../auth/AuthProvider'
+import { useAsync } from '../../lib/core/useAsync'
+import { MODULES, ROLE_LABEL } from '../../lib/users/permissions'
+import { fetchAccounts, type Account } from '../../lib/users/users'
+import AccountDialog from './AccountDialog'
+import NewAccountDialog from './NewAccountDialog'
+
+const LEVEL_LABEL = { view: 'عرض', edit: 'تعديل' } as const
+
+/** What pages the person may open, in words. Admin and owner open everything. */
+function rightsText(a: Account) {
+  if (a.role !== 'user') return 'كل الصفحات'
+  const parts = MODULES.flatMap((m) => {
+    const r = a.rights.find((x) => x.module === m.id)
+    return r ? [`${m.label} (${LEVEL_LABEL[r.level]})`] : []
+  })
+  return parts.length ? parts.join('، ') : 'ولا صفحة'
+}
+
+export default function Users() {
+  const { profile, isAdmin } = useAuth()
+  const { data, loading, failed, reload } = useAsync(fetchAccounts)
+  const [editing, setEditing] = useState<Account | null>(null)
+  const [adding, setAdding] = useState(false)
+  const done = () => {
+    setEditing(null)
+    setAdding(false)
+    reload()
+  }
+  // an owner doesn't manage admins, and nobody changes their own role here
+  const canManage = (a: Account) => a.id !== profile?.id && (isAdmin || a.role !== 'admin')
+
+  return (
+    <div className="page-stack">
+      <PageHead
+        title="المستخدمين"
+        note="الحساب الجديد بيدخل بكلمة سر مؤقتة، وأول ما يدخل بيختار كلمة سر خاصة بيه."
+        actions={
+          <button className="btn btn-primary" onClick={() => setAdding(true)}>
+            <Plus size={18} aria-hidden="true" /> حساب جديد
+          </button>
+        }
+      />
+      {loading ? (
+        <p className="muted">بيحمّل...</p>
+      ) : failed ? (
+        <p className="msg msg-error">ما قدرناش نجيب المستخدمين، جرّب تاني</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>الدور</th>
+                <th>الصفحات</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data ?? []).map((a) => (
+                <tr
+                  key={a.id}
+                  className={`${canManage(a) ? 'clickable' : ''} ${a.is_active ? '' : 'row-off'}`}
+                  onClick={canManage(a) ? () => setEditing(a) : undefined}
+                >
+                  <td>
+                    {a.full_name ?? '—'}
+                    {a.id === profile?.id && <span className="chip">إنت</span>}
+                  </td>
+                  <td>{ROLE_LABEL[a.role]}</td>
+                  <td>{rightsText(a)}</td>
+                  <td>{a.is_active ? 'شغّال' : 'موقوف'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {editing && <AccountDialog account={editing} onClose={() => setEditing(null)} onSaved={done} />}
+      {adding && <NewAccountDialog onClose={() => setAdding(false)} onSaved={done} />}
+    </div>
+  )
+}

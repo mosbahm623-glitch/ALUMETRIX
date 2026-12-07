@@ -76,7 +76,9 @@ with u as (update public.customers set name = 'x' returning 1)
 
 -- ===== a stopped account sees nothing =====
 reset role;
+select set_config('request.jwt.claims', '', true);
 update public.profiles set is_active = false where id = '00000000-0000-4000-8000-0000000000a3';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a3"}', true);
 set local role authenticated;
 insert into r select 'stopped_account_sees_nothing', count(*) = 0 from public.customers;
 

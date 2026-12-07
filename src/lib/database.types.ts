@@ -45,9 +45,10 @@ export type Database = {
           full_name: string | null
           role: 'admin' | 'owner' | 'user'
           is_active: boolean
+          must_change_password: boolean
           created_at: string
         },
-        { id: string; company_id: string }
+        { id: string; company_id: string; full_name?: string | null; role?: 'admin' | 'owner' | 'user'; is_active?: boolean }
       >
       user_permissions: Table<
         { user_id: string; module: string; level: 'view' | 'edit' },
@@ -76,7 +77,7 @@ export type Database = {
         Relationships: []
       }
     }
-    Functions: Record<string, never>
+    Functions: { password_changed: { Args: Record<string, never>; Returns: undefined } }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }

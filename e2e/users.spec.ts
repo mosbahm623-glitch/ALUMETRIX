@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test'
+import { mockApi, signIn } from './mockApi'
+
+test('the admin makes an account with a temporary password', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'users')
+  await page.getByRole('button', { name: 'حساب جديد' }).click()
+  await page.getByLabel('الاسم').fill('كريم')
+  await page.getByLabel('الإيميل').fill('Karim@Factory.com')
+  await page.getByLabel('كلمة سر مؤقتة').fill('temp12345')
+  await page.getByLabel('الدور').selectOption('owner')
+  await page.getByRole('button', { name: 'حفظ' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  expect(sent).toContainEqual({
+    method: 'POST',
+    path: '/functions/v1/create-user',
+    body: { full_name: 'كريم', email: 'karim@factory.com', password: 'temp12345', role: 'owner' },
+  })
+})
+
+test('the admin opens a page for a user and cannot edit his own account', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'users')
+  await expect(page.getByRole('cell', { name: 'الخامات والأسعار' })).toHaveCount(0)
+  await expect(page.getByRole('cell', { name: 'العملاء (عرض)' })).toBeVisible()
+  // his own row does not open
+  await page.getByRole('cell', { name: /محمود/ }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('cell', { name: 'سعيد' }).click()
+  await page.getByLabel('الخامات والأسعار').selectOption('edit')
+  await page.getByRole('button', { name: 'حفظ' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  expect(sent).toContainEqual({
+    method: 'POST',
+    path: '/rest/v1/user_permissions',
+    body: { user_id: '44444444-4444-4444-8444-444444444441', module: 'materials', level: 'edit' },
+  })
+  expect(sent.filter((s) => s.path === '/rest/v1/user_permissions')).toHaveLength(1)
+})
+
+test('an ordinary user has no users page', async ({ page }) => {
+  await mockApi(page, { user: [{ module: 'customers', level: 'edit' }] })
+  await signIn(page, 'users')
+  await expect(page.getByRole('heading', { name: 'مفيش صلاحية للصفحة دي' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'المستخدمين' })).toHaveCount(0)
+})
+
+test('first sign-in with a temporary password asks for a new one', async ({ page }) => {
+  const sent = await mockApi(page, { mustChange: true })
+  await page.goto('./#/')
+  await page.getByPlaceholder('name@company.com').fill('admin@test.local')
+  await page.locator('input[type="password"]').fill('temp12345')
+  await page.getByRole('button', { name: 'دخول' }).click()
+  await expect(page.getByRole('heading', { name: 'اختار كلمة سر جديدة' })).toBeVisible()
+  await page.getByLabel('كلمة السر الجديدة').fill('my-own-pass')
+  await page.getByLabel('اكتبها تاني').fill('my-own-pass')
+  await page.getByRole('button', { name: 'حفظ كلمة السر' }).click()
+  await expect.poll(() => sent.map((s) => s.path)).toContain('/rest/v1/rpc/password_changed')
+})

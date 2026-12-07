@@ -3,7 +3,15 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { allows, type Level, type Module, type Permissions, type Role } from '../lib/users/permissions'
 
-export type Profile = { id: string; full_name: string | null; role: Role; is_active: boolean; company: string | null }
+export type Profile = {
+  id: string
+  full_name: string | null
+  role: Role
+  is_active: boolean
+  /** the admin set a temporary password: the person must choose their own first */
+  must_change_password: boolean
+  company: string | null
+}
 
 type AuthState = {
   loading: boolean
@@ -11,10 +19,15 @@ type AuthState = {
   profile: Profile | null
   /** loading the account failed (network, server): not the same as "account stopped" */
   loadFailed: boolean
+  /** admin or owner: every page, and managing the factory's people */
+  isStaff: boolean
+  isAdmin: boolean
   /** can the current user open (view) or change (edit) this page? */
   can: (module: Module, level?: Level) => boolean
   signIn: (email: string, password: string) => Promise<string | null>
   signOut: () => Promise<void>
+  /** saves the person's own new password; returns an error message or null */
+  setOwnPassword: (password: string) => Promise<string | null>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -33,13 +46,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     const [p, r] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, role, is_active, companies(name)').eq('id', userId).maybeSingle<{
-        id: string
-        full_name: string | null
-        role: Role
-        is_active: boolean
-        companies: { name: string } | null
-      }>(),
+      supabase
+        .from('profiles')
+        .select('id, full_name, role, is_active, must_change_password, companies(name)')
+        .eq('id', userId)
+        .maybeSingle<{
+          id: string
+          full_name: string | null
+          role: Role
+          is_active: boolean
+          must_change_password: boolean
+          companies: { name: string } | null
+        }>(),
       supabase.from('user_permissions').select('module,level').eq('user_id', userId),
     ])
     if (p.error || r.error) {
@@ -54,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         full_name: row.full_name,
         role: row.role,
         is_active: row.is_active,
+        must_change_password: row.must_change_password,
         company: row.companies?.name ?? null,
       },
     )
@@ -86,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       profile,
       loadFailed,
+      isStaff: Boolean(profile?.is_active && (profile.role === 'admin' || profile.role === 'owner')),
+      isAdmin: Boolean(profile?.is_active && profile.role === 'admin'),
       can: (module, level = 'view') => allows(profile?.is_active ? profile.role : null, permissions, module, level),
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -94,8 +115,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         await supabase.auth.signOut()
       },
+      setOwnPassword: async (password) => {
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) return translateAuthError(error.message)
+        const done = await supabase.rpc('password_changed')
+        if (done.error) return 'حصلت مشكلة، جرّب تاني'
+        await loadProfile(session?.user.id ?? null)
+        return null
+      },
     }),
-    [loading, session, profile, loadFailed, permissions],
+    [loading, session, profile, loadFailed, permissions, loadProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
@@ -112,6 +141,8 @@ function translateAuthError(message: string): string {
   const m = message.toLowerCase()
   if (m.includes('invalid login')) return 'الإيميل أو كلمة السر غلط'
   if (m.includes('email not confirmed')) return 'لازم تأكد الإيميل الأول من الرسالة اللي وصلتك'
+  if (m.includes('should be different')) return 'اختار كلمة سر غير القديمة'
+  if (m.includes('password')) return 'كلمة السر ضعيفة، لازم 8 حروف أو أرقام على الأقل'
   if (m.includes('rate limit')) return 'محاولات كتير، استنى شوية وجرّب تاني'
   return 'حصلت مشكلة، جرّب تاني'
 }

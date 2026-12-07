@@ -1,22 +1,25 @@
 import { lazy, Suspense } from 'react'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import Layout from './layout/Layout'
-import { NAV } from './layout/nav'
+import { canOpen, NAV } from './layout/nav'
 import { useRoute } from './layout/route'
 import AuthScreen from './pages/AuthScreen'
 import Home from './pages/Home'
 import NoAccess from './pages/NoAccess'
+import ChangePassword from './pages/ChangePassword'
 
 const Customers = lazy(() => import('./pages/customers/Customers'))
 const Materials = lazy(() => import('./pages/materials/Materials'))
+const Users = lazy(() => import('./pages/users/Users'))
 
 function Content() {
   const route = useRoute()
-  const { can } = useAuth()
+  const auth = useAuth()
   const item = NAV.find((i) => i.path === route.split('/')[0])
-  if (item?.module && !can(item.module)) return <NoAccess />
+  if (item && !canOpen(item, auth)) return <NoAccess />
   if (route === 'customers') return <Customers />
   if (route === 'materials') return <Materials />
+  if (route === 'users') return <Users />
   return <Home />
 }
 
@@ -34,6 +37,7 @@ function Gate() {
       </main>
     )
   }
+  if (profile.must_change_password) return <ChangePassword />
   return (
     <Layout>
       <Suspense fallback={<p className="muted">بيحمّل...</p>}>

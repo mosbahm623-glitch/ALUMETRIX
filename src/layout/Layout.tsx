@@ -2,18 +2,19 @@ import { useState, type ReactNode } from 'react'
 import { LogOut, Menu, Moon, Sun } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { ROLE_LABEL } from '../lib/users/permissions'
-import { NAV } from './nav'
+import { canOpen, NAV } from './nav'
 import { useRoute } from './route'
 import { applyTheme, currentTheme, type Theme } from './theme'
 
 const DESKTOP = '(min-width: 900px)'
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { profile, signOut, can } = useAuth()
+  const auth = useAuth()
+  const { profile, signOut } = auth
   const route = useRoute()
   const [open, setOpen] = useState(() => window.matchMedia(DESKTOP).matches)
   const [theme, setTheme] = useState<Theme>(currentTheme)
-  const items = NAV.filter((i) => !i.module || can(i.module))
+  const items = NAV.filter((i) => canOpen(i, auth))
 
   function toggleTheme() {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
