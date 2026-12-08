@@ -55,6 +55,10 @@ supabase/
 3. Pull Request، وCI بيشغّل نفس الفحوصات + اختبارات الأمان.
 4. الدمج في `main` بموافقة صاحب المشروع بس.
 
+## النشر
+
+GitHub Pages من فرع `gh-pages`: بعد كل دمج في `main` ونجاح كل الفحوصات، الـ CI بيبني الموقع وينشره لوحده على https://mosbahm623-glitch.github.io/ALUMETRIX/ . مشروع Supabase: `ugjucltaryeadzykbsqb`.
+
 ## قاعدة البيانات
 
 الـ migrations بتتطبّق بالترتيب. الاسم: `YYYYMMDD_NNN_وصف.sql`. مفيش migration بتتعدّل بعد ما تتطبّق: أي تغيير يبقى migration جديدة.
