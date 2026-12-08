@@ -452,3 +452,52 @@ button {
   align-items: center;
   justify-content: space-between;
 }
+
+/* ===== quotes ===== */
+.chip-ok {
+  margin-inline-start: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.quote-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.add-line {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.add-line .msg {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .add-line {
+    grid-template-columns: 1fr;
+  }
+}
+.price-change {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+.table tfoot th {
+  border-top: 2px solid var(--line);
+  border-bottom: 0;
+}
+.btn-danger {
+  color: var(--err);
+}

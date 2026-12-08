@@ -41,6 +41,42 @@ const PRICES = [
   { id: 'p1', price: 230, valid_from: '2026-11-01', note: null, created_at: '2026-11-01T09:00:00Z' },
 ]
 
+const QUOTE = {
+  id: 'q1',
+  number: 7,
+  version: 1,
+  customer_id: 'c1',
+  customer_name: 'أحمد سمير',
+  window_name: 'شباك جرار ضلفتين',
+  width_cm: 150,
+  height_cm: 120,
+  window_count: 1,
+  notes: null,
+  status: 'draft',
+  issued_at: null,
+  created_at: '2026-12-08T10:00:00Z',
+  total: 1200,
+  list_total: 1250,
+  lines: 1,
+}
+
+const LINES = [
+  {
+    id: 'l1',
+    material_id: 'm1',
+    code: 'S-100',
+    name: 'حلق جرار',
+    unit: 'm',
+    quantity: 5,
+    list_price: 250,
+    price: 240,
+    price_reason: 'خصم كمية',
+    price_changed_at: '2026-12-08T10:05:00Z',
+    price_changed_by_name: 'محمود',
+    amount: 1200,
+  },
+]
+
 export type Sent = { method: string; path: string; body: unknown }
 
 const SAID = {
@@ -56,6 +92,8 @@ type Options = {
   user?: { module: string; level: 'view' | 'edit' }[]
   /** the admin gave a temporary password: the person must choose their own first */
   mustChange?: boolean
+  /** the quote on show is issued (locked) */
+  issued?: boolean
 }
 
 const json = (route: Route, data: unknown, status = 200) =>
@@ -96,6 +134,11 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.endsWith('/customers')) return json(route, CUSTOMERS)
     if (path.endsWith('/material_list')) return json(route, [MATERIAL])
     if (path.endsWith('/material_prices')) return json(route, PRICES)
+    if (path.endsWith('/quote_list')) {
+      const quote = options.issued ? { ...QUOTE, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : QUOTE
+      return json(route, single ? quote : [quote])
+    }
+    if (path.endsWith('/quote_line_list')) return json(route, LINES)
     return json(route, single ? null : [])
   })
   return sent

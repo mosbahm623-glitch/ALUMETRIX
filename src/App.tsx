@@ -10,6 +10,8 @@ import ChangePassword from './pages/ChangePassword'
 
 const Customers = lazy(() => import('./pages/customers/Customers'))
 const Materials = lazy(() => import('./pages/materials/Materials'))
+const Quotes = lazy(() => import('./pages/quotes/Quotes'))
+const QuoteView = lazy(() => import('./pages/quotes/QuoteView'))
 const Users = lazy(() => import('./pages/users/Users'))
 
 function Content() {
@@ -19,6 +21,8 @@ function Content() {
   if (item && !canOpen(item, auth)) return <NoAccess />
   if (route === 'customers') return <Customers />
   if (route === 'materials') return <Materials />
+  if (route === 'quotes') return <Quotes />
+  if (route.startsWith('quotes/')) return <QuoteView id={route.slice('quotes/'.length)} />
   if (route === 'users') return <Users />
   return <Home />
 }

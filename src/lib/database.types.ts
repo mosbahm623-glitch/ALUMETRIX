@@ -33,6 +33,36 @@ type PriceRow = {
   created_by: string | null
   created_at: string
 }
+type QuoteRow = {
+  id: string
+  company_id: string
+  number: number
+  version: number
+  customer_id: string
+  window_name: string
+  width_cm: number | null
+  height_cm: number | null
+  window_count: number
+  notes: string | null
+  status: 'draft' | 'issued'
+  issued_at: string | null
+  issued_by: string | null
+  created_by: string | null
+  created_at: string
+}
+type QuoteLineRow = {
+  id: string
+  company_id: string
+  quote_id: string
+  material_id: string
+  quantity: number
+  list_price: number
+  price: number
+  price_reason: string | null
+  price_changed_by: string | null
+  price_changed_at: string | null
+  created_at: string
+}
 
 export type Database = {
   public: {
@@ -67,6 +97,16 @@ export type Database = {
         PriceRow,
         Pick<PriceRow, 'material_id' | 'price'> & Partial<Pick<PriceRow, 'valid_from' | 'note'>>
       >
+      quotes: Table<
+        QuoteRow,
+        Pick<QuoteRow, 'customer_id' | 'window_name'> &
+          Partial<Pick<QuoteRow, 'width_cm' | 'height_cm' | 'window_count' | 'notes' | 'status'>>
+      >
+      quote_lines: Table<
+        QuoteLineRow,
+        Pick<QuoteLineRow, 'quote_id' | 'material_id' | 'quantity'> &
+          Partial<Pick<QuoteLineRow, 'price' | 'price_reason'>>
+      >
     }
     Views: {
       material_list: {
@@ -76,8 +116,45 @@ export type Database = {
         > & { current_price: number | null; price_from: string | null }
         Relationships: []
       }
+      quote_list: {
+        Row: Pick<
+          QuoteRow,
+          | 'id'
+          | 'number'
+          | 'version'
+          | 'customer_id'
+          | 'window_name'
+          | 'width_cm'
+          | 'height_cm'
+          | 'window_count'
+          | 'notes'
+          | 'status'
+          | 'issued_at'
+          | 'created_at'
+        > & { customer_name: string; total: number; list_total: number; lines: number }
+        Relationships: []
+      }
+      quote_line_list: {
+        Row: Pick<
+          QuoteLineRow,
+          | 'id'
+          | 'quote_id'
+          | 'material_id'
+          | 'quantity'
+          | 'list_price'
+          | 'price'
+          | 'price_reason'
+          | 'price_changed_at'
+          | 'created_at'
+        > &
+          Pick<MaterialRow, 'code' | 'name' | 'unit'> & { price_changed_by_name: string | null; amount: number }
+        Relationships: []
+      }
     }
-    Functions: { password_changed: { Args: Record<string, never>; Returns: undefined } }
+    Functions: {
+      password_changed: { Args: Record<string, never>; Returns: undefined }
+      new_quote_version: { Args: { p_quote: string }; Returns: string }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }

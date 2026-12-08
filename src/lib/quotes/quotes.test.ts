@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { lineChange, lineRow, quoteRow, quoteTitle, type QuoteForm } from './quotes'
+
+const form: QuoteForm = {
+  customerId: 'c1',
+  windowName: ' شباك جرار ',
+  width: '150',
+  height: '120',
+  count: '2',
+  notes: ' ',
+}
+
+describe('quoteRow', () => {
+  it('builds the row', () => {
+    expect(quoteRow(form)).toEqual({
+      row: {
+        customer_id: 'c1',
+        window_name: 'شباك جرار',
+        width_cm: 150,
+        height_cm: 120,
+        window_count: 2,
+        notes: null,
+      },
+    })
+  })
+  it('lets the size be empty and the count default to one', () => {
+    expect(quoteRow({ ...form, width: '', height: '', count: '' })).toMatchObject({
+      row: { width_cm: null, height_cm: null, window_count: 1 },
+    })
+  })
+  it('needs a customer and a window name', () => {
+    expect(quoteRow({ ...form, customerId: '' })).toEqual({ error: 'اختار العميل' })
+    expect(quoteRow({ ...form, windowName: ' ' })).toEqual({ error: 'اكتب اسم الشباك' })
+  })
+  it('refuses a count that is not a whole number', () => {
+    expect(quoteRow({ ...form, count: '1.5' })).toEqual({ error: 'العدد لازم يكون رقم صحيح' })
+  })
+})
+
+describe('lineRow', () => {
+  it('needs a material and a quantity above zero', () => {
+    expect(lineRow('q1', { materialId: '', quantity: '2' })).toEqual({ error: 'اختار الخامة' })
+    expect(lineRow('q1', { materialId: 'm1', quantity: '0' })).toEqual({ error: 'اكتب الكمية' })
+  })
+  it('sends no price: the database takes it from the price list', () => {
+    expect(lineRow('q1', { materialId: 'm1', quantity: '5.4' })).toEqual({
+      row: { quote_id: 'q1', material_id: 'm1', quantity: 5.4 },
+    })
+  })
+})
+
+describe('lineChange', () => {
+  const line = { list_price: 180 }
+  it('needs a reason for a price other than the list price', () => {
+    expect(lineChange(line, { quantity: '2', price: '170', reason: '' })).toEqual({ error: 'اكتب سبب تغيير السعر' })
+  })
+  it('keeps the reason with a changed price', () => {
+    expect(lineChange(line, { quantity: '2', price: '170', reason: ' خصم ' })).toEqual({
+      row: { quantity: 2, price: 170, price_reason: 'خصم' },
+    })
+  })
+  it('drops the reason when the price is back to the list price', () => {
+    expect(lineChange(line, { quantity: '2', price: '180', reason: 'old' })).toEqual({
+      row: { quantity: 2, price: 180, price_reason: null },
+    })
+  })
+})
+
+describe('quoteTitle', () => {
+  it('shows the version only from the second one', () => {
+    expect(quoteTitle({ number: 7, version: 1 })).toBe('عرض 7')
+    expect(quoteTitle({ number: 7, version: 2 })).toBe('عرض 7 (نسخة 2)')
+  })
+})

@@ -24,6 +24,7 @@ export const LIB_DEPENDENCIES = {
   users: ['core'],
   customers: ['core'],
   materials: ['core'],
+  quotes: ['core'],
 }
 
 export function listSourceFiles(dir) {

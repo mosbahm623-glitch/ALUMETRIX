@@ -2,6 +2,7 @@
 export const MODULES = [
   { id: 'customers', label: 'العملاء' },
   { id: 'materials', label: 'الخامات والأسعار' },
+  { id: 'quotes', label: 'عروض الأسعار' },
 ] as const
 
 export type Module = (typeof MODULES)[number]['id']
