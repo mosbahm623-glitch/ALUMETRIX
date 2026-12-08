@@ -1,1 +1,1 @@
-{}
+{ "ignore": ["supabase/functions/**"] }
