@@ -23,14 +23,22 @@ with u as (update public.material_prices set price = 1 returning 1)
 with d as (delete from public.material_prices returning 1)
   insert into r select 'price_cannot_be_deleted', count(*) = 0 from d;
 do $$ begin
-  update public.materials set unit = 'bar' where code = 'A-100';
+  update public.materials set unit = 'm' where code = 'A-100';
   insert into r values ('priced_material_unit_locked', false);
 exception when raise_exception then insert into r values ('priced_material_unit_locked', true);
 end $$;
 do $$ begin
-  insert into public.materials (kind, code, name, unit) values ('profile', 'A-200', 'No bar length', 'bar');
+  insert into public.materials (kind, code, name, unit) values ('profile', 'A-200', 'No bar length', 'm');
   insert into r values ('profile_needs_bar_length', false);
 exception when check_violation then insert into r values ('profile_needs_bar_length', true);
+end $$;
+insert into public.materials (kind, code, name, unit) values ('accessory', 'A-300', 'Silicone', 'pack');
+insert into public.materials (kind, code, name, unit) values ('accessory', 'A-301', 'Screws by weight', 'kg');
+insert into r select 'any_kind_takes_pack_or_kilo', count(*) = 2 from public.materials where code in ('A-300', 'A-301');
+do $$ begin
+  insert into public.materials (kind, code, name, unit, bar_length_mm) values ('profile', 'A-400', 'No weight', 'kg', 6000);
+  insert into r values ('profile_by_kilo_needs_weight', false);
+exception when check_violation then insert into r values ('profile_by_kilo_needs_weight', true);
 end $$;
 
 -- ===== admin of factory B sees and changes nothing of A =====
@@ -58,7 +66,7 @@ with u as (update public.customers set name = 'x' returning 1)
 reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a2"}', true);
 set local role authenticated;
-insert into r select 'owner_sees_materials', count(*) = 1 from public.materials;
+insert into r select 'owner_sees_materials', count(*) = 3 from public.materials;
 
 -- ===== user of A may only look at customers =====
 reset role;
