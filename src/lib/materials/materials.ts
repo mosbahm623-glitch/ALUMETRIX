@@ -2,22 +2,18 @@ import { supabase } from '../supabase'
 import { numberOrNull, textOrNull } from '../core/format'
 
 export type Kind = 'profile' | 'glass' | 'accessory'
-export type Unit = 'kg' | 'bar' | 'm' | 'm2' | 'piece'
-
 export const KIND_LABEL: Record<Kind, string> = { profile: 'قطاع', glass: 'زجاج', accessory: 'إكسسوار' }
+export type Unit = 'piece' | 'm' | 'm2' | 'kg' | 'pack'
+
+/** What one price is for. Any kind of material may use any of these. */
 export const UNIT_LABEL: Record<Unit, string> = {
-  kg: 'كيلو',
-  bar: 'عود',
-  m: 'متر',
+  piece: 'عدد',
+  m: 'متر طولي',
   m2: 'متر مربع',
-  piece: 'قطعة',
+  kg: 'كيلو',
+  pack: 'عبوة',
 }
-/** The units that make sense for each kind of material (the price is for one of these). */
-export const UNITS_FOR: Record<Kind, Unit[]> = {
-  profile: ['kg', 'bar', 'm'],
-  glass: ['m2', 'piece'],
-  accessory: ['piece', 'm'],
-}
+export const UNITS = Object.keys(UNIT_LABEL) as Unit[]
 
 export type Material = {
   id: string
@@ -64,13 +60,13 @@ export function materialRow(form: MaterialForm): { error: string } | { row: Mate
   const name = form.name.trim()
   if (!code) return { error: 'اكتب كود الخامة' }
   if (!name) return { error: 'اكتب اسم الخامة' }
-  if (!UNITS_FOR[form.kind].includes(form.unit)) return { error: 'اختار وحدة السعر' }
+  if (!UNITS.includes(form.unit)) return { error: 'اختار وحدة السعر' }
   const profile = form.kind === 'profile'
   const bar = profile ? numberOrNull(form.barLength) : null
   const weight = profile ? numberOrNull(form.weight) : null
   if (profile && (bar === null || bar <= 0 || !Number.isInteger(bar))) return { error: 'اكتب طول العود بالمللي' }
   if (profile && form.weight.trim() && (weight === null || weight <= 0)) return { error: 'وزن المتر لازم يكون رقم' }
-  if (form.unit === 'kg' && weight === null) return { error: 'السعر بالكيلو محتاج وزن المتر' }
+  if (profile && form.unit === 'kg' && weight === null) return { error: 'السعر بالكيلو محتاج وزن المتر' }
   return {
     row: {
       kind: form.kind,

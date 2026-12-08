@@ -99,7 +99,7 @@ export type Line = {
   material_id: string
   code: string
   name: string
-  unit: 'kg' | 'bar' | 'm' | 'm2' | 'piece'
+  unit: 'piece' | 'm' | 'm2' | 'kg' | 'pack'
   quantity: number
   list_price: number
   price: number
