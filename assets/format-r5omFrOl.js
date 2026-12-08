@@ -1,0 +1,1 @@
+var e=new Intl.NumberFormat(`ar-EG-u-nu-latn`,{maximumFractionDigits:2}),t=t=>e.format(t),n=e=>e.split(`-`).reverse().join(`-`),r=()=>new Date().toLocaleDateString(`en-CA`),i=e=>e.trim()||null,a=e=>{let t=e.trim();if(!t)return null;let n=Number(t);return Number.isFinite(n)?n:null};export{r as a,i,t as n,a as r,n as t};
