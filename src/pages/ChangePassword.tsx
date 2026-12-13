@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import AuthShell from '../components/AuthShell'
 
 /** First sign-in with a password the admin typed: the person chooses their own before anything else. */
 export default function ChangePassword() {
@@ -20,45 +21,44 @@ export default function ChangePassword() {
   }
 
   return (
-    <main className="login">
-      <form className="login-box" onSubmit={onSubmit}>
-        <p className="brand login-brand">ALUMETRIX</p>
-        <h1>اختار كلمة سر جديدة</h1>
-        <p className="muted">دي أول مرة تدخل. اختار كلمة سر خاصة بيك بدل اللي الأدمن كتبها.</p>
-        <label className="field">
-          <span>كلمة السر الجديدة</span>
-          <input
-            type="password"
-            dir="ltr"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-            required
-          />
-        </label>
-        <label className="field">
-          <span>اكتبها تاني</span>
-          <input
-            type="password"
-            dir="ltr"
-            value={again}
-            onChange={(e) => setAgain(e.target.value)}
-            autoComplete="new-password"
-            required
-          />
-        </label>
-        {error && (
-          <p className="msg msg-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-          {busy ? 'لحظة...' : 'حفظ كلمة السر'}
-        </button>
-        <button className="btn btn-ghost btn-block" type="button" onClick={() => void signOut()}>
-          تسجيل الخروج
-        </button>
-      </form>
-    </main>
+    <AuthShell
+      title="اختار كلمة سر جديدة"
+      note="دي أول مرة تدخل. اختار كلمة سر خاصة بيك بدل اللي الأدمن كتبها."
+      onSubmit={onSubmit}
+    >
+      <label className="field">
+        <span>كلمة السر الجديدة</span>
+        <input
+          type="password"
+          dir="ltr"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          required
+        />
+      </label>
+      <label className="field">
+        <span>اكتبها تاني</span>
+        <input
+          type="password"
+          dir="ltr"
+          value={again}
+          onChange={(e) => setAgain(e.target.value)}
+          autoComplete="new-password"
+          required
+        />
+      </label>
+      {error && (
+        <p className="msg msg-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
+        {busy ? 'لحظة...' : 'حفظ كلمة السر'}
+      </button>
+      <button className="btn btn-ghost btn-block" type="button" onClick={() => void signOut()}>
+        تسجيل الخروج
+      </button>
+    </AuthShell>
   )
 }

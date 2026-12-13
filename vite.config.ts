@@ -17,8 +17,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png'],
       manifest: {
-        name: 'ALUMETRIX',
-        short_name: 'ALUMETRIX',
+        name: 'EGYsmart',
+        short_name: 'EGYsmart',
         description: 'تسعير وإدارة مصانع الألوميتال',
         lang: 'ar',
         dir: 'rtl',
@@ -26,8 +26,8 @@ export default defineConfig({
         scope: '/ALUMETRIX/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#1e2a33',
-        theme_color: '#1e2a33',
+        background_color: '#143f4c',
+        theme_color: '#143f4c',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { LogOut, Menu, Moon, Sun } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
+import { LogoMark } from '../components/Logo'
 import { ROLE_LABEL } from '../lib/users/permissions'
 import { canOpen, NAV } from './nav'
 import { useRoute } from './route'
@@ -34,8 +35,11 @@ export default function Layout({ children }: { children: ReactNode }) {
         >
           <Menu size={22} />
         </button>
-        <a className="brand" href="#/home">
-          ALUMETRIX
+        <a className="brand" href="#/home" aria-label="EGYsmart">
+          <LogoMark size={30} />
+          <span className="brand-name">
+            EGY<span>smart</span>
+          </span>
         </a>
         {profile?.company && <span className="company">{profile.company}</span>}
         <div className="top-actions">
