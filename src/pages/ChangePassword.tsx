@@ -21,9 +21,11 @@ export default function ChangePassword() {
   }
 
   return (
-    <AuthShell onSubmit={onSubmit}>
-      <h1>اختار كلمة سر جديدة</h1>
-      <p className="muted">دي أول مرة تدخل. اختار كلمة سر خاصة بيك بدل اللي الأدمن كتبها.</p>
+    <AuthShell
+      title="اختار كلمة سر جديدة"
+      note="دي أول مرة تدخل. اختار كلمة سر خاصة بيك بدل اللي الأدمن كتبها."
+      onSubmit={onSubmit}
+    >
       <label className="field">
         <span>كلمة السر الجديدة</span>
         <input

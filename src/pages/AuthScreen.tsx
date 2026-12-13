@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import { CircleHelp, Eye, EyeOff, LogIn, Lock, Mail } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import AuthShell from '../components/AuthShell'
 
@@ -21,12 +21,7 @@ export default function AuthScreen() {
   }
 
   return (
-    <AuthShell onSubmit={onSubmit}>
-      <div>
-        <h1>أهلاً بيك</h1>
-        <p className="muted">سجّل دخولك عشان تكمل شغلك</p>
-      </div>
-
+    <AuthShell title="الدخول لحسابك" note="أهلاً بيك، سجّل دخولك عشان تكمل شغلك" onSubmit={onSubmit}>
       <label className="field">
         <span>الإيميل</span>
         <span className="input-ic">
@@ -71,9 +66,16 @@ export default function AuthScreen() {
         </p>
       )}
       <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
+        <LogIn size={20} aria-hidden="true" />
         {busy ? 'لحظة...' : 'دخول'}
       </button>
-      <p className="muted small login-help">مش قادر تدخل؟ كلّم المسؤول عن حسابك.</p>
+      <p className="login-or">
+        <span>أو</span>
+      </p>
+      <p className="login-help">
+        <CircleHelp size={20} aria-hidden="true" />
+        مش قادر تدخل؟ كلّم المسؤول عن حسابك.
+      </p>
     </AuthShell>
   )
 }
