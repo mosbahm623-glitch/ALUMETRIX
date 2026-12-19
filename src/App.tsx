@@ -11,6 +11,7 @@ import ChangePassword from './pages/ChangePassword'
 const Customers = lazy(() => import('./pages/customers/Customers'))
 const Systems = lazy(() => import('./pages/systems/Systems'))
 const SystemPage = lazy(() => import('./pages/systems/SystemPage'))
+const Models = lazy(() => import('./pages/models/Models'))
 const Items = lazy(() => import('./pages/items/Items'))
 const Settings = lazy(() => import('./pages/settings/Settings'))
 const Quotes = lazy(() => import('./pages/quotes/Quotes'))
@@ -26,6 +27,7 @@ function Content() {
   if (route === 'customers') return <Customers />
   if (route === 'systems') return <Systems />
   if (route.startsWith('systems/')) return <SystemPage id={route.slice('systems/'.length)} />
+  if (route === 'models') return <Models />
   if (route === 'items') return <Items />
   if (route === 'settings') return <Settings />
   if (route === 'quotes') return <Quotes />

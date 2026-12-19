@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
+import ChoiceSelect from '../../components/ChoiceSelect'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
 import { useAsync } from '../../lib/core/useAsync'
-import { choices, fetchList } from '../../lib/lists/lists'
+import { fetchList } from '../../lib/lists/lists'
 import { emptySystemForm, saveSystem, systemRow, type System } from '../../lib/systems/systems'
 
 type Props = { system: System | null; onClose: () => void; onSaved: (id: string) => void }
@@ -28,17 +29,12 @@ export default function SystemDialog({ system, onClose, onSaved }: Props) {
   return (
     <Dialog title={system ? 'تعديل نظام' : 'نظام جديد'} onClose={onClose}>
       <form className="form" onSubmit={onSubmit}>
-        <label className="field">
-          <span>نوع الخامة</span>
-          <select value={form.familyId} onChange={(e) => set({ familyId: e.target.value })}>
-            <option value="">اختار</option>
-            {choices(families.data, form.familyId).map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ChoiceSelect
+          label="نوع الخامة"
+          value={form.familyId}
+          entries={families.data}
+          onChange={(familyId) => set({ familyId })}
+        />
         <div className="field-row">
           <label className="field">
             <span>اسم النظام</span>

@@ -22,6 +22,7 @@ test('starts a quote for a customer and opens it', async ({ page }) => {
       height_cm: 120,
       window_count: 1,
       notes: null,
+      model_id: null,
     },
   })
 })
