@@ -1,0 +1,63 @@
+import { supabase } from '../supabase'
+import { numberOrNull } from '../core/format'
+import type { PriceDisplay } from '../database.types'
+
+export type { PriceDisplay }
+export const DISPLAY_LABEL: Record<PriceDisplay, string> = {
+  net_plus_tax: 'السعر قبل الضريبة + الضريبة منفصلة + الإجمالي شامل',
+  gross: 'كل الأسعار شاملة الضريبة',
+  net_only: 'الأسعار قبل الضريبة بس',
+}
+
+/** The named supplier-selection rules a company can use, in the order it sets. New rules are added here. */
+export const SUPPLIER_RULES = [
+  { id: 'default', label: 'المورد الافتراضي للصنف' },
+  { id: 'lowest', label: 'أقل سعر (قبل الضريبة)' },
+] as const
+
+export type Settings = {
+  taxes_enabled: boolean
+  price_display: PriceDisplay
+  supplier_rules: string[]
+  suggest_lowest: boolean
+  allow_manual_supplier: boolean
+}
+
+export const fetchSettings = () =>
+  supabase
+    .from('company_settings')
+    .select('taxes_enabled,price_display,supplier_rules,suggest_lowest,allow_manual_supplier')
+    .returns<Settings[]>()
+    .maybeSingle()
+
+/** Every company has exactly one settings row (made with the company), so this only ever changes it. */
+export const saveSettings = (s: Settings) => supabase.from('company_settings').update(s).not('company_id', 'is', null)
+
+/** The rules as the person arranged them: only known names, each once. */
+export const cleanRules = (rules: string[]) =>
+  rules.filter((r, i) => SUPPLIER_RULES.some((k) => k.id === r) && rules.indexOf(r) === i)
+
+export type Tax = { id: string; name: string; rate: number; sort: number; is_active: boolean; auto_apply: boolean }
+export type TaxForm = { name: string; rate: string; autoApply: boolean }
+
+export const fetchTaxes = () =>
+  supabase.from('taxes').select('id,name,rate,sort,is_active,auto_apply').order('sort').order('name').returns<Tax[]>()
+
+export function taxRow(
+  form: TaxForm,
+): { error: string } | { row: { name: string; rate: number; auto_apply: boolean } } {
+  const name = form.name.trim()
+  const rate = numberOrNull(form.rate)
+  if (!name) return { error: 'اكتب اسم الضريبة' }
+  if (rate === null || rate < 0) return { error: 'اكتب النسبة (رقم من صفر لفوق)' }
+  return { row: { name, rate, auto_apply: form.autoApply } }
+}
+
+/** A new tax, or (with id) a change: rate, stop/start, automatic or not. A used tax is stopped, never deleted. */
+export const saveTax = (
+  row: { name?: string; rate?: number; auto_apply?: boolean; is_active?: boolean },
+  id?: string,
+) =>
+  id
+    ? supabase.from('taxes').update(row).eq('id', id)
+    : supabase.from('taxes').insert({ name: row.name!, rate: row.rate!, auto_apply: row.auto_apply })

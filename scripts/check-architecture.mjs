@@ -24,6 +24,7 @@ export const LIB_DEPENDENCIES = {
   users: ['core'],
   customers: ['core'],
   lists: ['core'],
+  settings: ['core'],
   items: ['core'],
   systems: ['core', 'items'],
   quotes: ['core'],

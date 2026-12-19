@@ -1,18 +1,35 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { useAsync } from '../../lib/core/useAsync'
 import { num } from '../../lib/core/format'
-import { fetchItems } from '../../lib/items/items'
-import { addLine, lineRow } from '../../lib/quotes/quotes'
+import { fetchCurrentPrices, fetchItems } from '../../lib/items/items'
+import { choices, fetchList } from '../../lib/lists/lists'
+import { fetchSettings } from '../../lib/settings/settings'
+import { addLine, lineErrorText, lineRow } from '../../lib/quotes/quotes'
 
-/** Pick a material, type the quantity. The price comes from the price list by itself. */
+const blank = { materialId: '', quantity: '', colorId: '', supplierId: '' }
+
+/** Pick an item (and its colour or supplier when it needs one), type the quantity. The price comes from the price list. */
 export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded: () => void }) {
-  const materials = useAsync(fetchItems)
-  const [form, setForm] = useState({ materialId: '', quantity: '' })
+  const items = useAsync(fetchItems)
+  const colors = useAsync(() => fetchList('colors'))
+  const settings = useAsync(fetchSettings)
+  const [form, setForm] = useState(blank)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const usable = (materials.data ?? []).filter((m) => m.is_active && m.current_price !== null)
+  const usable = (items.data ?? []).filter((m) => m.is_active && (m.current_price !== null || m.price_varies_by_color))
   const picked = usable.find((m) => m.id === form.materialId)
+  const loadPrices = useCallback(
+    () => (form.materialId ? fetchCurrentPrices(form.materialId) : Promise.resolve({ data: [], error: null })),
+    [form.materialId],
+  )
+  const prices = useAsync(loadPrices)
+  const bySupplier = (prices.data ?? []).filter(
+    (p) =>
+      p.supplier_id && p.supplier_active && (p.color_id ?? '') === (picked?.price_varies_by_color ? form.colorId : ''),
+  )
+  const cheapest = [...bySupplier].sort((a, b) => a.net_price - b.net_price)[0]
+  const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch })
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -21,36 +38,63 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
     setBusy(true)
     const { error: err } = await addLine(built.row)
     setBusy(false)
-    if (err) return setError('ما اتضافتش، جرّب تاني')
+    if (err) return setError(lineErrorText(err.message))
     setError(null)
-    setForm({ materialId: '', quantity: '' })
+    setForm(blank)
     onAdded()
   }
 
   return (
     <form className="add-line" onSubmit={onSubmit}>
       <label className="field">
-        <span>الخامة</span>
-        <select value={form.materialId} onChange={(e) => setForm({ ...form, materialId: e.target.value })}>
-          <option value="">اختار الخامة</option>
+        <span>الصنف</span>
+        <select value={form.materialId} onChange={(e) => setForm({ ...blank, materialId: e.target.value })}>
+          <option value="">اختار الصنف</option>
           {[...new Set(usable.map((m) => m.category_name))].map((k) => (
             <optgroup key={k} label={k}>
               {usable
                 .filter((m) => m.category_name === k)
                 .map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.code} · {m.name} ({num(m.current_price!)} / {m.purchase_unit})
+                    {m.code} · {m.name}
+                    {m.current_price !== null && ` (${num(m.current_price)} / ${m.purchase_unit})`}
                   </option>
                 ))}
             </optgroup>
           ))}
         </select>
       </label>
+      {picked?.price_varies_by_color && (
+        <label className="field">
+          <span>اللون</span>
+          <select value={form.colorId} onChange={(e) => set({ colorId: e.target.value, supplierId: '' })}>
+            <option value="">اختار اللون</option>
+            {choices(colors.data).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {picked && settings.data?.allow_manual_supplier && bySupplier.length > 0 && (
+        <label className="field">
+          <span>المورد</span>
+          <select value={form.supplierId} onChange={(e) => set({ supplierId: e.target.value })}>
+            <option value="">حسب قواعد الشركة</option>
+            {bySupplier.map((p) => (
+              <option key={p.price_id} value={p.supplier_id!}>
+                {p.supplier_name} ({num(p.net_price)})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="field">
         <span>الكمية{picked ? ` (${picked.purchase_unit})` : ''}</span>
         <input
           value={form.quantity}
-          onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+          onChange={(e) => set({ quantity: e.target.value })}
           inputMode="decimal"
           dir="ltr"
         />
@@ -58,6 +102,14 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
       <button className="btn btn-primary" type="submit" disabled={busy}>
         <Plus size={18} aria-hidden="true" /> إضافة
       </button>
+      {settings.data?.suggest_lowest &&
+        cheapest &&
+        bySupplier.length > 1 &&
+        form.supplierId !== cheapest.supplier_id && (
+          <p className="muted small">
+            أرخص مورد: {cheapest.supplier_name} ({num(cheapest.net_price)} قبل الضريبة)
+          </p>
+        )}
       {error && (
         <p className="msg msg-error" role="alert">
           {error}

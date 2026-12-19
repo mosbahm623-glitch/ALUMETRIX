@@ -1,5 +1,6 @@
 import { supabase } from '../supabase'
 import { numberOrNull, textOrNull } from '../core/format'
+import type { PriceDisplay } from '../database.types'
 
 export type Status = 'draft' | 'issued'
 export const STATUS_LABEL: Record<Status, string> = { draft: 'مسودة', issued: 'معتمد' }
@@ -29,10 +30,13 @@ export type Quote = {
   list_total: number
   lines: number
   pricing: Pricing | null
+  net_total: number
+  tax_total: number
+  price_display: PriceDisplay
 }
 
 const QUOTE_COLUMNS =
-  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,status,issued_at,created_at,total,list_total,lines,pricing'
+  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
 
 /** Every quote, newest number first, each number's versions newest first. */
 export const fetchQuotes = () =>
@@ -45,6 +49,20 @@ export const fetchQuotes = () =>
 
 export const fetchQuote = (id: string) =>
   supabase.from('quote_list').select(QUOTE_COLUMNS).eq('id', id).returns<Quote[]>().maybeSingle()
+
+export type TaxLine = { name: string; rate: number; base: number; amount: number }
+
+/** The tax lines of a quote: an issued quote's own, a draft's as they would be today. */
+export const fetchTaxLines = (quoteId: string) =>
+  supabase.from('quote_tax_list').select('name,rate,base,amount').eq('quote_id', quoteId).returns<TaxLine[]>()
+
+/** What the customer sees as the quote's total, by the display mode it was made with. */
+export const quoteTotal = (q: Pick<Quote, 'net_total' | 'tax_total' | 'price_display'>) =>
+  q.price_display === 'net_only' ? q.net_total : q.net_total + q.tax_total
+
+/** One line's value in the quote's display mode: with tax added in "all prices include tax", otherwise before tax. */
+export const lineValue = (q: Pick<Quote, 'price_display'>, l: Pick<Line, 'net_amount'>, taxes: TaxLine[]) =>
+  q.price_display === 'gross' ? l.net_amount * (1 + taxes.reduce((sum, t) => sum + t.rate, 0) / 100) : l.net_amount
 
 /** "عرض 12" or "عرض 12 (نسخة 2)". */
 export const quoteTitle = (q: Pick<Quote, 'number' | 'version'>) =>
@@ -107,8 +125,8 @@ export const newVersion = (id: string, pricing: Pricing) =>
 export function versionErrorText(message: string): string {
   if (message.includes('material is stopped'))
     return 'فيه خامة في العرض ده متوقفة. شغّلها تاني من صفحة الأصناف، وبعدين اعمل النسخة الجديدة.'
-  if (message.includes('material has no price'))
-    return 'فيه خامة في العرض ده ملهاش سعر النهارده. سجّل سعرها من صفحة الأصناف، وبعدين اعمل النسخة الجديدة.'
+  if (message.includes('has no price') || message.includes('choose a supplier') || message.includes('choose a colour'))
+    return 'فيه صنف في العرض ده ملهاش سعر النهارده (للون أو للمورد). سجّل سعره من صفحة الأصناف، وبعدين اعمل النسخة الجديدة.'
   return 'فيه نسخة مسودة من العرض ده بالفعل، أو حصلت مشكلة. افتح قايمة العروض.'
 }
 
@@ -118,6 +136,12 @@ export type Line = {
   code: string
   name: string
   unit: string | null
+  color_name: string | null
+  supplier_name: string | null
+  supplier_method: 'manual' | 'default' | 'lowest' | 'general'
+  price_includes_tax: boolean
+  price_changed: boolean
+  net_amount: number
   quantity: number
   list_price: number
   price: number
@@ -132,26 +156,58 @@ export const fetchLines = (quoteId: string) =>
   supabase
     .from('quote_line_list')
     .select(
-      'id,material_id,code,name,unit,quantity,list_price,price,price_reason,price_changed_at,price_changed_by_name,amount',
+      'id,material_id,code,name,unit,color_name,supplier_name,supplier_method,price_includes_tax,price_changed,net_amount,quantity,list_price,price,price_reason,price_changed_at,price_changed_by_name,amount',
     )
     .eq('quote_id', quoteId)
     .order('created_at')
     .returns<Line[]>()
 
 /** A quantity typed in the add-line form, or an error message. */
+type NewLine = {
+  quote_id: string
+  material_id: string
+  quantity: number
+  color_id: string | null
+  supplier_id: string | null
+}
 export function lineRow(
   quoteId: string,
-  form: { materialId: string; quantity: string },
-): { error: string } | { row: { quote_id: string; material_id: string; quantity: number } } {
-  if (!form.materialId) return { error: 'اختار الخامة' }
+  form: { materialId: string; quantity: string; colorId: string; supplierId: string },
+): { error: string } | { row: NewLine } {
+  if (!form.materialId) return { error: 'اختار الصنف' }
   const quantity = numberOrNull(form.quantity)
   if (quantity === null || quantity <= 0) return { error: 'اكتب الكمية' }
-  return { row: { quote_id: quoteId, material_id: form.materialId, quantity } }
+  return {
+    row: {
+      quote_id: quoteId,
+      material_id: form.materialId,
+      quantity,
+      color_id: form.colorId || null,
+      supplier_id: form.supplierId || null,
+    },
+  }
+}
+
+export const METHOD_LABEL: Record<Line['supplier_method'], string> = {
+  manual: 'اختيار يدوي',
+  default: 'المورد الافتراضي',
+  lowest: 'أقل سعر',
+  general: 'سعر عام',
+}
+
+/** What to tell the person when a line can't be added, from the database's reason. */
+export function lineErrorText(message: string): string {
+  if (message.includes('choose a colour')) return 'الصنف ده سعره بيختلف باللون: اختار اللون.'
+  if (message.includes('colour has no price')) return 'اللون ده مالوش سعر للصنف ده. سجّل سعره من الأصناف والأسعار.'
+  if (message.includes('choose a supplier')) return 'اختار المورد: مفيش قاعدة بتختاره لوحدها وملوش سعر عام.'
+  if (message.includes('supplier has no price')) return 'المورد ده مالوش سعر للصنف واللون ده.'
+  if (message.includes('not allowed')) return 'الشركة مانعة تغيير المورد بالإيد.'
+  if (message.includes('has no price')) return 'الصنف ده ملوش سعر. سجّل سعره من الأصناف والأسعار.'
+  return 'ما اتضافتش، جرّب تاني'
 }
 
 /** The price comes from the price list by itself (the database sets it). */
-export const addLine = (row: { quote_id: string; material_id: string; quantity: number }) =>
-  supabase.from('quote_lines').insert(row)
+export const addLine = (row: NewLine) => supabase.from('quote_lines').insert(row)
 
 /** A change to a line: quantity and price. A price other than the list price needs a reason. */
 export function lineChange(

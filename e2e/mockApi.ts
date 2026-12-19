@@ -41,6 +41,9 @@ const ITEM = {
   current_price: 250,
   price_from: '2026-12-01',
   system_count: 2,
+  price_varies_by_color: false,
+  default_supplier_id: null,
+  missing_colors: 0,
 }
 
 const SYSTEM = {
@@ -54,8 +57,18 @@ const SYSTEM = {
   item_count: 1,
 }
 
+const SETTINGS = {
+  taxes_enabled: true,
+  price_display: 'net_plus_tax',
+  supplier_rules: ['default'],
+  suggest_lowest: false,
+  allow_manual_supplier: true,
+}
+
 const LISTS: Record<string, { id: string; name: string; sort: number; is_active: boolean }[]> = {
   material_families: [{ id: 'f1', name: 'ألومنيوم', sort: 1, is_active: true }],
+  colors: [{ id: 'k1', name: 'أبيض', sort: 1, is_active: true }],
+  suppliers: [{ id: 'sp1', name: 'مورد أ', sort: 1, is_active: true }],
   item_categories: [{ id: 'cat1', name: 'قطاع', sort: 1, is_active: true }],
   units: [
     { id: 'u1', name: 'عود', sort: 1, is_active: true },
@@ -85,6 +98,9 @@ const QUOTE = {
   total: 1200,
   list_total: 1250,
   lines: 1,
+  net_total: 1200,
+  tax_total: 168,
+  price_display: 'net_plus_tax',
 }
 
 const LINES = [
@@ -94,6 +110,12 @@ const LINES = [
     code: 'S-100',
     name: 'حلق جرار',
     unit: 'm',
+    color_name: null,
+    supplier_name: null,
+    supplier_method: 'general',
+    price_includes_tax: false,
+    price_changed: false,
+    net_amount: 1200,
     quantity: 5,
     list_price: 250,
     price: 240,
@@ -167,6 +189,14 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.endsWith('/system_item_list'))
       return json(route, [{ ...ITEM, link_id: 'l1', system_id: 's1', note: null }])
     if (path.endsWith('/change_log_list')) return json(route, [])
+    if (path.endsWith('/current_prices')) return json(route, [])
+    if (path.endsWith('/quote_tax_list'))
+      return json(route, [{ name: 'ضريبة القيمة المضافة', rate: 14, base: 1200, amount: 168 }])
+    if (path.endsWith('/taxes'))
+      return json(route, [
+        { id: 't1', name: 'ضريبة القيمة المضافة', rate: 14, sort: 1, is_active: true, auto_apply: true },
+      ])
+    if (path.endsWith('/company_settings')) return json(route, single ? SETTINGS : [SETTINGS])
     const list = Object.keys(LISTS).find((k) => path.endsWith(`/${k}`))
     if (list) return json(route, LISTS[list])
     if (path.endsWith('/material_prices')) return json(route, PRICES)
