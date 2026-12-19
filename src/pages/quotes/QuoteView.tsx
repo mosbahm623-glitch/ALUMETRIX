@@ -88,6 +88,12 @@ export default function QuoteView({ id }: { id: string }) {
           <div className="muted small">الشباك</div>
           <strong>{q.window_name}</strong>
         </div>
+        {q.model_name && (
+          <div>
+            <div className="muted small">الموديل</div>
+            <strong>{q.model_name}</strong>
+          </div>
+        )}
         {size && (
           <div>
             <div className="muted small">المقاس</div>

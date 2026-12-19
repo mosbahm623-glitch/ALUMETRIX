@@ -1,5 +1,6 @@
 // The shape of the database tables the app uses (written to match supabase/migrations).
 export type PriceDisplay = 'net_plus_tax' | 'gross' | 'net_only'
+import type { ModelInsert, ModelListRow, ModelRow } from './database.models'
 type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] }
 
 type CustomerRow = {
@@ -62,6 +63,7 @@ type QuoteRow = {
   created_at: string
   pricing: 'kept' | 'current' | null
   price_display: PriceDisplay | null
+  model_id: string | null
 }
 type QuoteLineRow = {
   id: string
@@ -159,6 +161,9 @@ export type Database = {
         }
       >
       item_categories: Table<ListRow, ListInsert>
+      product_types: Table<ListRow, ListInsert>
+      opening_types: Table<ListRow, ListInsert>
+      window_models: Table<ModelRow, ModelInsert>
       units: Table<ListRow, ListInsert>
       profile_systems: Table<
         {
@@ -180,7 +185,7 @@ export type Database = {
       quotes: Table<
         QuoteRow,
         Pick<QuoteRow, 'customer_id' | 'window_name'> &
-          Partial<Pick<QuoteRow, 'width_cm' | 'height_cm' | 'window_count' | 'notes' | 'status'>>
+          Partial<Pick<QuoteRow, 'width_cm' | 'height_cm' | 'window_count' | 'notes' | 'status' | 'model_id'>>
       >
       quote_lines: Table<
         QuoteLineRow,
@@ -216,6 +221,7 @@ export type Database = {
         }
         Relationships: []
       }
+      model_list: { Row: ModelListRow; Relationships: [] }
       system_list: {
         Row: {
           id: string
@@ -284,8 +290,10 @@ export type Database = {
           | 'issued_at'
           | 'created_at'
           | 'pricing'
+          | 'model_id'
         > & {
           price_display: PriceDisplay
+          model_name: string | null
           customer_name: string
           total: number
           list_total: number

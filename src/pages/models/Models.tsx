@@ -1,0 +1,136 @@
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import PageHead from '../../components/PageHead'
+import { useAuth } from '../../auth/AuthProvider'
+import { useAsync } from '../../lib/core/useAsync'
+import { fetchList } from '../../lib/lists/lists'
+import { deleteModel, fetchModels, rangeText, type Model } from '../../lib/models/models'
+import ModelDialog from './ModelDialog'
+
+/** The factory's models of windows and doors, each tied to a profile system. */
+export default function Models() {
+  const { can } = useAuth()
+  const canEdit = can('systems', 'edit')
+  const { data, loading, failed, reload } = useAsync(fetchModels)
+  const types = useAsync(() => fetchList('product_types'))
+  const [type, setType] = useState('')
+  const [dialog, setDialog] = useState<Model | 'new' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const rows = (data ?? []).filter((m) => !type || m.product_type_id === type)
+
+  async function remove(m: Model) {
+    if (!window.confirm(`تمسح الموديل "${m.name}"؟`)) return
+    const { error: err } = await deleteModel(m.id)
+    setError(
+      err
+        ? err.code === '23503'
+          ? 'الموديل ده اتستخدم في عروض أسعار، ماينفعش يتمسح. اوقفه بدل المسح.'
+          : 'ما اتمسحش، جرّب تاني'
+        : null,
+    )
+    if (!err) reload()
+  }
+
+  return (
+    <div className="page-stack">
+      <PageHead
+        title="الموديلات"
+        note="موديلات الشبابيك والأبواب، كل موديل مربوط بنظام قطاعات."
+        actions={
+          canEdit && (
+            <button className="btn btn-primary" onClick={() => setDialog('new')}>
+              <Plus size={18} aria-hidden="true" /> موديل جديد
+            </button>
+          )
+        }
+      />
+      <div className="segmented" role="tablist" aria-label="النوع">
+        <button role="tab" aria-selected={!type} className={!type ? 'on' : ''} onClick={() => setType('')}>
+          الكل
+        </button>
+        {(types.data ?? []).map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={type === t.id}
+            className={type === t.id ? 'on' : ''}
+            onClick={() => setType(t.id)}
+          >
+            {t.name}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p className="msg msg-error" role="alert">
+          {error}
+        </p>
+      )}
+      {loading ? (
+        <p className="muted">بيحمّل...</p>
+      ) : failed ? (
+        <p className="msg msg-error">ما قدرناش نجيب الموديلات، جرّب تاني</p>
+      ) : rows.length === 0 ? (
+        <p className="empty">لسه مفيش موديلات</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>الموديل</th>
+                <th>النوع</th>
+                <th>الفتح</th>
+                <th>الضلف</th>
+                <th>النظام</th>
+                <th>العرض</th>
+                <th>الارتفاع</th>
+                {canEdit && <th />}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((m) => (
+                <tr key={m.id} className={m.is_active ? undefined : 'row-off'}>
+                  <td>
+                    <strong>{m.name}</strong>
+                    {!m.is_active && <span className="chip">موقوف</span>}
+                    {m.description && <div className="muted small">{m.description}</div>}
+                    {m.features.length > 0 && (
+                      <div className="muted small">{m.features.map((f) => `${f.name}: ${f.value}`).join(' · ')}</div>
+                    )}
+                  </td>
+                  <td>{m.product_type_name}</td>
+                  <td>{m.opening_type_name}</td>
+                  <td>{m.sash_count}</td>
+                  <td>
+                    <a href={`#/systems/${m.system_id}`}>{m.system_name}</a>
+                  </td>
+                  <td>{rangeText(m.min_width_cm, m.max_width_cm)}</td>
+                  <td>{rangeText(m.min_height_cm, m.max_height_cm)}</td>
+                  {canEdit && (
+                    <td>
+                      <button className="link-btn small" onClick={() => setDialog(m)}>
+                        تعديل
+                      </button>{' '}
+                      <button className="link-btn small" onClick={() => void remove(m)}>
+                        مسح
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {dialog && (
+        <ModelDialog
+          model={dialog === 'new' ? null : dialog}
+          onClose={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null)
+            reload()
+          }}
+        />
+      )}
+    </div>
+  )
+}

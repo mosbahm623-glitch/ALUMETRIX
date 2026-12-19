@@ -23,6 +23,8 @@ export type Quote = {
   height_cm: number | null
   window_count: number
   notes: string | null
+  model_id: string | null
+  model_name: string | null
   status: Status
   issued_at: string | null
   created_at: string
@@ -36,7 +38,7 @@ export type Quote = {
 }
 
 const QUOTE_COLUMNS =
-  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
+  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,model_id,model_name,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
 
 /** Every quote, newest number first, each number's versions newest first. */
 export const fetchQuotes = () =>
@@ -91,6 +93,7 @@ export type QuoteForm = {
   height: string
   count: string
   notes: string
+  modelId: string
 }
 type QuoteRow = {
   customer_id: string
@@ -99,6 +102,7 @@ type QuoteRow = {
   height_cm: number | null
   window_count: number
   notes: string | null
+  model_id: string | null
 }
 
 /** The form as the database row, or an error message to show. Same rules the database checks. */
@@ -120,6 +124,7 @@ export function quoteRow(form: QuoteForm): { error: string } | { row: QuoteRow }
       height_cm: height,
       window_count: count,
       notes: textOrNull(form.notes),
+      model_id: form.modelId || null,
     },
   }
 }

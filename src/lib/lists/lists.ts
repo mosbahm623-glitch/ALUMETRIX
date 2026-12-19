@@ -1,8 +1,9 @@
 import { supabase } from '../supabase'
 import { textOrNull } from '../core/format'
 
-/** The simple lists a factory edits: material families, item categories, units, colours and suppliers. */
-export type ListName = 'material_families' | 'item_categories' | 'units' | 'colors' | 'suppliers'
+/** The simple lists a factory edits: material families, item categories, units, colours, suppliers, product types and opening methods. */
+export type ListName =
+  'material_families' | 'item_categories' | 'units' | 'colors' | 'suppliers' | 'product_types' | 'opening_types'
 export type ListEntry = { id: string; name: string; sort: number; is_active: boolean }
 
 export const LIST_TITLE: Record<ListName, string> = {
@@ -11,6 +12,8 @@ export const LIST_TITLE: Record<ListName, string> = {
   units: 'الوحدات',
   colors: 'الألوان',
   suppliers: 'الموردين',
+  product_types: 'أنواع المنتج (شباك، باب...)',
+  opening_types: 'طرق الفتح',
 }
 
 export const fetchList = (list: ListName) =>

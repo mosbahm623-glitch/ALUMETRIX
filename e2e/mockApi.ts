@@ -57,6 +57,28 @@ const SYSTEM = {
   item_count: 1,
 }
 
+const MODEL = {
+  id: 'md1',
+  system_id: 's1',
+  system_name: 'جرار 100',
+  family_id: 'f1',
+  family_name: 'ألومنيوم',
+  product_type_id: 'pt1',
+  product_type_name: 'شباك',
+  opening_type_id: 'ot1',
+  opening_type_name: 'سحاب',
+  name: 'جرار ضلفتين',
+  sash_count: 2,
+  description: 'للصالات',
+  min_width_cm: 100,
+  max_width_cm: 300,
+  min_height_cm: null,
+  max_height_cm: null,
+  features: [{ name: 'الزجاج', value: 'مزدوج' }],
+  is_active: true,
+  quote_count: 0,
+}
+
 const SETTINGS = {
   taxes_enabled: true,
   price_display: 'net_plus_tax',
@@ -73,6 +95,11 @@ const LISTS: Record<string, { id: string; name: string; sort: number; is_active:
   material_families: [{ id: 'f1', name: 'ألومنيوم', sort: 1, is_active: true }],
   colors: [{ id: 'k1', name: 'أبيض', sort: 1, is_active: true }],
   suppliers: [{ id: 'sp1', name: 'مورد أ', sort: 1, is_active: true }],
+  product_types: [
+    { id: 'pt1', name: 'شباك', sort: 1, is_active: true },
+    { id: 'pt2', name: 'باب', sort: 2, is_active: true },
+  ],
+  opening_types: [{ id: 'ot1', name: 'سحاب', sort: 1, is_active: true }],
   item_categories: [{ id: 'cat1', name: 'قطاع', sort: 1, is_active: true }],
   units: [
     { id: 'u1', name: 'عود', sort: 1, is_active: true },
@@ -189,6 +216,7 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.endsWith('/user_permissions')) return json(route, options.user ?? [])
     if (path.endsWith('/customers')) return json(route, CUSTOMERS)
     if (path.endsWith('/material_list')) return json(route, [ITEM])
+    if (path.endsWith('/model_list')) return json(route, [MODEL])
     if (path.endsWith('/system_list')) return json(route, [SYSTEM])
     if (path.endsWith('/system_item_list'))
       return json(route, [{ ...ITEM, link_id: 'l1', system_id: 's1', note: null }])

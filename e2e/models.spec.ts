@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test'
+import { mockApi, signIn } from './mockApi'
+
+test('adds a model tied to a system, with its opening method, sashes, sizes and properties', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'models')
+  await expect(page.getByRole('cell', { name: /جرار ضلفتين/ })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '100 – 300 سم' })).toBeVisible()
+  await page.getByRole('button', { name: 'موديل جديد' }).click()
+  await page.getByLabel('اسم الموديل').fill(' جرار ثلاث ضلف ')
+  await page.getByLabel('نظام القطاعات').selectOption({ label: 'جرار 100 (ألومنيوم)' })
+  await page.getByRole('dialog').getByLabel('النوع').selectOption({ label: 'شباك' })
+  await page.getByLabel('طريقة الفتح').selectOption({ label: 'سحاب' })
+  await page.getByLabel('عدد الضلف').fill('3')
+  await page.getByLabel('أقصى عرض (سم)').fill('450')
+  await page.getByRole('button', { name: 'خاصية جديدة' }).click()
+  await page.getByLabel('اسم الخاصية').fill('اللون')
+  await page.getByLabel('قيمة الخاصية').fill('أبيض')
+  await page.getByRole('button', { name: 'حفظ' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  expect(sent).toContainEqual({
+    method: 'POST',
+    path: '/rest/v1/window_models',
+    body: {
+      system_id: 's1',
+      product_type_id: 'pt1',
+      opening_type_id: 'ot1',
+      name: 'جرار ثلاث ضلف',
+      sash_count: 3,
+      description: null,
+      min_width_cm: null,
+      max_width_cm: 450,
+      min_height_cm: null,
+      max_height_cm: null,
+      features: [{ name: 'اللون', value: 'أبيض' }],
+      is_active: true,
+    },
+  })
+})
+
+test('a quote can name its model, which fills the window name', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'quotes')
+  await page.getByRole('button', { name: 'عرض جديد' }).click()
+  await page.getByLabel('العميل').selectOption({ label: 'أحمد سمير' })
+  await page.getByLabel('الموديل (اختياري)').selectOption({ label: 'جرار ضلفتين - جرار 100' })
+  await expect(page.getByLabel('اسم الشباك')).toHaveValue('جرار ضلفتين')
+  await expect(page.getByText(/سحاب · 2 ضلفة · العرض 100 – 300 سم/)).toBeVisible()
+  await page.getByRole('button', { name: 'حفظ' }).click()
+  expect(sent).toContainEqual(
+    expect.objectContaining({
+      path: '/rest/v1/quotes',
+      body: expect.objectContaining({ model_id: 'md1', window_name: 'جرار ضلفتين' }),
+    }),
+  )
+})

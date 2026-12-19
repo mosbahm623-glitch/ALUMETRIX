@@ -19,6 +19,7 @@ const form: QuoteForm = {
   height: '120',
   count: '2',
   notes: ' ',
+  modelId: '',
 }
 
 describe('quoteRow', () => {
@@ -31,8 +32,12 @@ describe('quoteRow', () => {
         height_cm: 120,
         window_count: 2,
         notes: null,
+        model_id: null,
       },
     })
+  })
+  it('keeps the chosen model', () => {
+    expect(quoteRow({ ...form, modelId: 'm1' })).toMatchObject({ row: { model_id: 'm1' } })
   })
   it('lets the size be empty and the count default to one', () => {
     expect(quoteRow({ ...form, width: '', height: '', count: '' })).toMatchObject({
