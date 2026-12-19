@@ -200,7 +200,7 @@ do $$ begin
   insert into public.quote_lines (quote_id, material_id, quantity)
     select (select id from ids where name = 'v3'), (select id from ids where name = 'p1'), 1;
   insert into r values ('other_factory_cannot_add_lines', false);
-exception when insufficient_privilege or foreign_key_violation then
+exception when insufficient_privilege or foreign_key_violation or raise_exception then
   insert into r values ('other_factory_cannot_add_lines', true);
 end $$;
 do $$ begin

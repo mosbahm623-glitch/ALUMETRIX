@@ -1,14 +1,16 @@
 import { supabase } from '../supabase'
 import { textOrNull } from '../core/format'
 
-/** The three simple lists a factory edits: material families, item categories and units. */
-export type ListName = 'material_families' | 'item_categories' | 'units'
+/** The simple lists a factory edits: material families, item categories, units, colours and suppliers. */
+export type ListName = 'material_families' | 'item_categories' | 'units' | 'colors' | 'suppliers'
 export type ListEntry = { id: string; name: string; sort: number; is_active: boolean }
 
 export const LIST_TITLE: Record<ListName, string> = {
   material_families: 'أنواع الخامة',
   item_categories: 'تصنيفات الأصناف',
   units: 'الوحدات',
+  colors: 'الألوان',
+  suppliers: 'الموردين',
 }
 
 export const fetchList = (list: ListName) =>

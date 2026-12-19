@@ -32,14 +32,14 @@ test('adds a material with a typed quantity and shows the changed price next to 
   await expect(page.getByRole('heading', { name: 'عرض 7' })).toBeVisible()
   await expect(page.getByText('خصم كمية')).toBeVisible()
   await expect(page.getByText('بأسعار القايمة: 1,250')).toBeVisible()
-  await page.getByLabel('الخامة').selectOption({ index: 1 })
+  await page.getByLabel('الصنف').selectOption({ index: 1 })
   await page.getByLabel(/الكمية/).fill('5.4')
   await page.getByRole('button', { name: 'إضافة' }).click()
   await expect.poll(() => sent.length).toBe(1)
   expect(sent[0]).toEqual({
     method: 'POST',
     path: '/rest/v1/quote_lines',
-    body: { quote_id: 'q1', material_id: 'm1', quantity: 5.4 },
+    body: { quote_id: 'q1', material_id: 'm1', quantity: 5.4, color_id: null, supplier_id: null },
   })
 })
 

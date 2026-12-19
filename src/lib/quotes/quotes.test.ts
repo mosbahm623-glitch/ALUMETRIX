@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { lineChange, lineRow, quoteRow, quoteTitle, versionErrorText, type QuoteForm } from './quotes'
+import {
+  lineChange,
+  lineErrorText,
+  lineRow,
+  lineValue,
+  quoteRow,
+  quoteTitle,
+  quoteTotal,
+  versionErrorText,
+  type QuoteForm,
+} from './quotes'
 
 const form: QuoteForm = {
   customerId: 'c1',
@@ -38,14 +48,45 @@ describe('quoteRow', () => {
 })
 
 describe('lineRow', () => {
-  it('needs a material and a quantity above zero', () => {
-    expect(lineRow('q1', { materialId: '', quantity: '2' })).toEqual({ error: 'اختار الخامة' })
-    expect(lineRow('q1', { materialId: 'm1', quantity: '0' })).toEqual({ error: 'اكتب الكمية' })
+  const form = { materialId: 'm1', quantity: '5.4', colorId: '', supplierId: '' }
+  it('needs an item and a quantity above zero', () => {
+    expect(lineRow('q1', { ...form, materialId: '' })).toEqual({ error: 'اختار الصنف' })
+    expect(lineRow('q1', { ...form, quantity: '0' })).toEqual({ error: 'اكتب الكمية' })
   })
   it('sends no price: the database takes it from the price list', () => {
-    expect(lineRow('q1', { materialId: 'm1', quantity: '5.4' })).toEqual({
-      row: { quote_id: 'q1', material_id: 'm1', quantity: 5.4 },
+    expect(lineRow('q1', form)).toEqual({
+      row: { quote_id: 'q1', material_id: 'm1', quantity: 5.4, color_id: null, supplier_id: null },
     })
+  })
+  it('sends the colour and the supplier when they were chosen', () => {
+    expect(lineRow('q1', { ...form, colorId: 'k1', supplierId: 's1' })).toMatchObject({
+      row: { color_id: 'k1', supplier_id: 's1' },
+    })
+  })
+})
+
+describe('quoteTotal', () => {
+  const q = { net_total: 100, tax_total: 14 }
+  it('adds the tax unless the quote shows prices before tax only', () => {
+    expect(quoteTotal({ ...q, price_display: 'net_plus_tax' })).toBe(114)
+    expect(quoteTotal({ ...q, price_display: 'gross' })).toBe(114)
+    expect(quoteTotal({ ...q, price_display: 'net_only' })).toBe(100)
+  })
+})
+
+describe('lineValue', () => {
+  it('adds the tax to the line only in the all-prices-include-tax mode', () => {
+    const taxes = [{ name: 'VAT', rate: 14, base: 100, amount: 14 }]
+    expect(lineValue({ price_display: 'gross' }, { net_amount: 100 }, taxes)).toBeCloseTo(114)
+    expect(lineValue({ price_display: 'net_plus_tax' }, { net_amount: 100 }, taxes)).toBe(100)
+  })
+})
+
+describe('lineErrorText', () => {
+  it('explains the reason in plain words', () => {
+    expect(lineErrorText('choose a colour')).toContain('اللون')
+    expect(lineErrorText('choose a supplier')).toContain('المورد')
+    expect(lineErrorText('something else')).toBe('ما اتضافتش، جرّب تاني')
   })
 })
 

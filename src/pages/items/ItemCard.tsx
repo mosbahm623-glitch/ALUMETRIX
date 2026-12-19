@@ -1,83 +1,81 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback } from 'react'
 import Dialog from '../../components/Dialog'
-import FormActions from '../../components/FormActions'
 import { useAsync } from '../../lib/core/useAsync'
-import { dateText, num, todayISO } from '../../lib/core/format'
-import { addPrice, fetchPrices, priceRow, type Item } from '../../lib/items/items'
+import { dateText, num } from '../../lib/core/format'
+import { fetchCurrentPrices, fetchPrices, type Item } from '../../lib/items/items'
 import { changeLines, fetchChanges } from '../../lib/items/changes'
+import { fetchList } from '../../lib/lists/lists'
+import PriceForm from './PriceForm'
 
 type Props = { item: Item; canPrice: boolean; onClose: () => void; onAdded: () => void }
 
-/** One item: its price history (staff add the next price) and everything that was ever changed on it. */
+/** One item: today's prices, the price history (staff add the next price) and everything that was ever changed on it. */
 export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
+  const current = useAsync(useCallback(() => fetchCurrentPrices(item.id), [item.id]))
   const prices = useAsync(useCallback(() => fetchPrices(item.id), [item.id]))
   const changes = useAsync(useCallback(() => fetchChanges(item.id), [item.id]))
-  const [form, setForm] = useState({ price: '', validFrom: todayISO(), note: '' })
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault()
-    const built = priceRow(item.id, form)
-    if ('error' in built) return setError(built.error)
-    setBusy(true)
-    const { error: err } = await addPrice(built.row)
-    setBusy(false)
-    if (err) return setError('ما اتحفظش، جرّب تاني')
-    setError(null)
-    setForm({ price: '', validFrom: todayISO(), note: '' })
-    prices.reload()
-    onAdded()
-  }
+  const colors = useAsync(() => fetchList('colors'))
+  const suppliers = useAsync(() => fetchList('suppliers'))
+  const name = (list: { id: string; name: string }[] | null, id: string | null, none: string) =>
+    id ? (list ?? []).find((x) => x.id === id)?.name : none
 
   const logged = (changes.data ?? []).filter((c) => c.action === 'insert' || changeLines(c).length > 0)
+  const priceText = (p: { price: number; includes_tax: boolean }) =>
+    `${num(p.price)}${p.includes_tax ? ' (شامل ضريبة)' : ''}`
   return (
     <Dialog title="بطاقة الصنف" subtitle={`${item.code} · ${item.name}`} onClose={onClose}>
       <p className="muted small">
         {item.category_name} · الشراء بـ{item.purchase_unit}، والاستخدام بـ{item.usage_unit}
         {item.conversion_factor !== 1 && ` (الواحدة = ${num(item.conversion_factor)})`}
       </p>
-      {canPrice && (
-        <form className="form" onSubmit={onSubmit}>
-          <div className="field-row">
-            <label className="field">
-              <span>السعر الجديد (لكل {item.purchase_unit})</span>
-              <input
-                value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
-                inputMode="decimal"
-                dir="ltr"
-                required
-              />
-            </label>
-            <label className="field">
-              <span>يبدأ من</span>
-              <input
-                type="date"
-                value={form.validFrom}
-                onChange={(e) => setForm({ ...form, validFrom: e.target.value })}
-                required
-              />
-            </label>
-          </div>
-          <label className="field">
-            <span>ملاحظة</span>
-            <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-          </label>
-          <FormActions busy={busy} error={error} onCancel={onClose} />
-        </form>
+      {item.price_varies_by_color && item.missing_colors > 0 && (
+        <p className="msg msg-error">فيه {item.missing_colors} لون مالوش سعر، والصنف مش هيتسعّر بيه.</p>
       )}
-      <h3>الأسعار</h3>
-      {prices.loading ? (
-        <p className="muted">بيحمّل...</p>
-      ) : (prices.data ?? []).length === 0 ? (
+      {canPrice && (
+        <PriceForm
+          item={item}
+          onCancel={onClose}
+          onAdded={() => {
+            current.reload()
+            prices.reload()
+            onAdded()
+          }}
+        />
+      )}
+      <h3>الأسعار الحالية</h3>
+      {(current.data ?? []).length === 0 ? (
         <p className="empty">لسه مفيش أسعار للصنف ده</p>
       ) : (
         <table className="table">
           <thead>
             <tr>
-              <th>من تاريخ</th>
+              {item.price_varies_by_color && <th>اللون</th>}
+              <th>المورد</th>
               <th>السعر (لكل {item.purchase_unit})</th>
+              <th>من تاريخ</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(current.data ?? []).map((p) => (
+              <tr key={p.price_id}>
+                {item.price_varies_by_color && <td>{p.color_name}</td>}
+                <td>{p.supplier_name ?? 'سعر عام'}</td>
+                <td>{priceText(p)}</td>
+                <td>{dateText(p.valid_from)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <h3>تاريخ الأسعار</h3>
+      {(prices.data ?? []).length === 0 ? null : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>من تاريخ</th>
+              {item.price_varies_by_color && <th>اللون</th>}
+              <th>المورد</th>
+              <th>السعر</th>
               <th>ملاحظة</th>
             </tr>
           </thead>
@@ -85,7 +83,9 @@ export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
             {(prices.data ?? []).map((p) => (
               <tr key={p.id}>
                 <td>{dateText(p.valid_from)}</td>
-                <td>{num(p.price)}</td>
+                {item.price_varies_by_color && <td>{name(colors.data, p.color_id, '')}</td>}
+                <td>{name(suppliers.data, p.supplier_id, 'سعر عام')}</td>
+                <td>{priceText(p)}</td>
                 <td>{p.note}</td>
               </tr>
             ))}

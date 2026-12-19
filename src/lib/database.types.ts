@@ -1,4 +1,5 @@
 // The shape of the database tables the app uses (written to match supabase/migrations).
+export type PriceDisplay = 'net_plus_tax' | 'gross' | 'net_only'
 type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] }
 
 type CustomerRow = {
@@ -22,6 +23,8 @@ type MaterialRow = {
   purchase_unit_id: string
   usage_unit_id: string
   conversion_factor: number
+  price_varies_by_color: boolean
+  default_supplier_id: string | null
   bar_length_mm: number | null
   weight_kg_per_m: number | null
   is_active: boolean
@@ -34,6 +37,10 @@ type PriceRow = {
   price: number
   valid_from: string
   note: string | null
+  color_id: string | null
+  supplier_id: string | null
+  includes_tax: boolean
+  tax_id: string | null
   created_by: string | null
   created_at: string
 }
@@ -54,6 +61,7 @@ type QuoteRow = {
   created_by: string | null
   created_at: string
   pricing: 'kept' | 'current' | null
+  price_display: PriceDisplay | null
 }
 type QuoteLineRow = {
   id: string
@@ -67,6 +75,8 @@ type QuoteLineRow = {
   price_changed_by: string | null
   price_changed_at: string | null
   source_line_id: string | null
+  color_id: string | null
+  supplier_id: string | null
   created_at: string
 }
 
@@ -97,13 +107,42 @@ export type Database = {
       materials: Table<
         MaterialRow,
         Pick<MaterialRow, 'code' | 'name' | 'category_id' | 'purchase_unit_id' | 'usage_unit_id'> &
-          Partial<Pick<MaterialRow, 'conversion_factor' | 'bar_length_mm' | 'weight_kg_per_m' | 'is_active'>>
+          Partial<
+            Pick<
+              MaterialRow,
+              | 'conversion_factor'
+              | 'bar_length_mm'
+              | 'weight_kg_per_m'
+              | 'is_active'
+              | 'price_varies_by_color'
+              | 'default_supplier_id'
+            >
+          >
       >
       material_prices: Table<
         PriceRow,
-        Pick<PriceRow, 'material_id' | 'price'> & Partial<Pick<PriceRow, 'valid_from' | 'note'>>
+        Pick<PriceRow, 'material_id' | 'price'> &
+          Partial<Pick<PriceRow, 'valid_from' | 'note' | 'color_id' | 'supplier_id' | 'includes_tax' | 'tax_id'>>
       >
       material_families: Table<ListRow, ListInsert>
+      colors: Table<ListRow, ListInsert>
+      suppliers: Table<ListRow & { phone: string | null; notes: string | null }, ListInsert>
+      taxes: Table<
+        ListRow & { rate: number; auto_apply: boolean },
+        ListInsert & { rate: number; auto_apply?: boolean }
+      >
+      company_settings: Table<
+        {
+          company_id: string
+          id: string
+          taxes_enabled: boolean
+          price_display: PriceDisplay
+          supplier_rules: string[]
+          suggest_lowest: boolean
+          allow_manual_supplier: boolean
+        },
+        { company_id: string }
+      >
       item_categories: Table<ListRow, ListInsert>
       units: Table<ListRow, ListInsert>
       profile_systems: Table<
@@ -131,7 +170,7 @@ export type Database = {
       quote_lines: Table<
         QuoteLineRow,
         Pick<QuoteLineRow, 'quote_id' | 'material_id' | 'quantity'> &
-          Partial<Pick<QuoteLineRow, 'price' | 'price_reason'>>
+          Partial<Pick<QuoteLineRow, 'price' | 'price_reason' | 'color_id' | 'supplier_id'>>
       >
     }
     Views: {
@@ -148,7 +187,10 @@ export type Database = {
           | 'bar_length_mm'
           | 'weight_kg_per_m'
           | 'is_active'
+          | 'price_varies_by_color'
+          | 'default_supplier_id'
         > & {
+          missing_colors: number
           category_name: string
           category_sort: number
           purchase_unit: string
@@ -174,6 +216,29 @@ export type Database = {
       }
       system_item_list: {
         Row: Record<string, unknown>
+        Relationships: []
+      }
+      current_prices: {
+        Row: {
+          price_id: string
+          material_id: string
+          color_id: string | null
+          color_name: string | null
+          supplier_id: string | null
+          supplier_name: string | null
+          supplier_active: boolean | null
+          price: number
+          includes_tax: boolean
+          tax_name: string | null
+          tax_rate: number
+          net_price: number
+          valid_from: string
+          note: string | null
+        }
+        Relationships: []
+      }
+      quote_tax_list: {
+        Row: { quote_id: string; name: string; rate: number; base: number; amount: number }
         Relationships: []
       }
       change_log_list: {
@@ -204,7 +269,15 @@ export type Database = {
           | 'issued_at'
           | 'created_at'
           | 'pricing'
-        > & { customer_name: string; total: number; list_total: number; lines: number }
+        > & {
+          price_display: PriceDisplay
+          customer_name: string
+          total: number
+          list_total: number
+          lines: number
+          net_total: number
+          tax_total: number
+        }
         Relationships: []
       }
       quote_line_list: {
@@ -220,7 +293,17 @@ export type Database = {
           | 'price_changed_at'
           | 'created_at'
         > &
-          Pick<MaterialRow, 'code' | 'name'> & { unit: string | null; price_changed_by_name: string | null; amount: number }
+          Pick<MaterialRow, 'code' | 'name'> & {
+            unit: string | null
+            price_changed_by_name: string | null
+            amount: number
+            net_amount: number
+            color_name: string | null
+            supplier_name: string | null
+            supplier_method: 'manual' | 'default' | 'lowest' | 'general'
+            price_includes_tax: boolean
+            price_changed: boolean
+          }
         Relationships: []
       }
     }

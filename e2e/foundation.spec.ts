@@ -39,7 +39,16 @@ test('shows the price in force and adds a new price without touching the old one
     {
       method: 'POST',
       path: '/rest/v1/material_prices',
-      body: { material_id: 'm1', price: 265, valid_from: '2026-12-15', note: null },
+      body: {
+        material_id: 'm1',
+        price: 265,
+        valid_from: '2026-12-15',
+        note: null,
+        color_id: null,
+        supplier_id: null,
+        includes_tax: false,
+        tax_id: null,
+      },
     },
   ])
 })
@@ -75,4 +84,26 @@ test('a user who may only view customers cannot add or open systems and items', 
   await expect(page.getByRole('link', { name: 'الإعدادات' })).toHaveCount(0)
   await page.goto('./#/items')
   await expect(page.getByRole('heading', { name: 'مفيش صلاحية للصفحة دي' })).toBeVisible()
+})
+
+test('the quote shows the tax lines and the total with tax', async ({ page }) => {
+  await mockApi(page)
+  await signIn(page, 'quotes/q1')
+  await expect(page.getByText('الإجمالي قبل الضريبة')).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: /ضريبة القيمة المضافة \(14%\)/ })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: '168' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: '1,368' })).toBeVisible()
+})
+
+test('the settings page shows taxes, supplier rules and the lists', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'settings')
+  await expect(page.getByRole('heading', { name: 'الضرائب والموردين' })).toBeVisible()
+  await expect(page.getByLabel('نسبة ضريبة القيمة المضافة')).toHaveValue('14')
+  await expect(page.getByText('1. المورد الافتراضي للصنف')).toBeVisible()
+  await page.getByRole('button', { name: 'إضافة: أقل سعر (قبل الضريبة)' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0].body).toMatchObject({ supplier_rules: ['default', 'lowest'] })
+  await expect(page.getByRole('heading', { name: 'الألوان' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'الموردين', exact: true })).toBeVisible()
 })

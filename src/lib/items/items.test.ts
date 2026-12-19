@@ -12,6 +12,8 @@ const form: ItemForm = {
   barLength: '6000',
   weight: '1.25',
   isActive: true,
+  variesByColor: false,
+  defaultSupplierId: '',
 }
 
 describe('itemRow', () => {
@@ -27,6 +29,8 @@ describe('itemRow', () => {
         bar_length_mm: 6000,
         weight_kg_per_m: 1.25,
         is_active: true,
+        price_varies_by_color: false,
+        default_supplier_id: null,
       },
     })
   })
@@ -49,12 +53,46 @@ describe('itemRow', () => {
 })
 
 describe('priceRow', () => {
+  const plain = { id: 'm1', price_varies_by_color: false }
+  const priceForm = {
+    price: '250.5',
+    validFrom: '2026-12-08',
+    note: ' ',
+    colorId: 'k1',
+    supplierId: '',
+    includesTax: false,
+    taxId: '',
+  }
   it('needs a price that is a number', () => {
-    expect(priceRow('m1', { price: 'abc', validFrom: '2026-12-08', note: '' })).toEqual({ error: 'اكتب السعر' })
+    expect(priceRow(plain, { ...priceForm, price: 'abc' })).toEqual({ error: 'اكتب السعر' })
   })
-  it('builds the row', () => {
-    expect(priceRow('m1', { price: '250.5', validFrom: '2026-12-08', note: ' ' })).toEqual({
-      row: { material_id: 'm1', price: 250.5, valid_from: '2026-12-08', note: null },
+  it('builds a general price, ignoring the colour for an item not priced by colour', () => {
+    expect(priceRow(plain, priceForm)).toEqual({
+      row: {
+        material_id: 'm1',
+        price: 250.5,
+        valid_from: '2026-12-08',
+        note: null,
+        color_id: null,
+        supplier_id: null,
+        includes_tax: false,
+        tax_id: null,
+      },
+    })
+  })
+  it('needs a colour for an item priced by colour', () => {
+    const coloured = { id: 'm1', price_varies_by_color: true }
+    expect(priceRow(coloured, { ...priceForm, colorId: '' })).toEqual({
+      error: 'الصنف ده سعره بيختلف باللون: اختار اللون',
+    })
+    expect(priceRow(coloured, { ...priceForm, supplierId: 's1' })).toMatchObject({
+      row: { color_id: 'k1', supplier_id: 's1' },
+    })
+  })
+  it('a price with tax inside needs the tax', () => {
+    expect(priceRow(plain, { ...priceForm, includesTax: true })).toEqual({ error: 'اختار الضريبة اللي جوه السعر' })
+    expect(priceRow(plain, { ...priceForm, includesTax: true, taxId: 't1' })).toMatchObject({
+      row: { includes_tax: true, tax_id: 't1' },
     })
   })
 })

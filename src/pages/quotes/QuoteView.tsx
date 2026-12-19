@@ -4,7 +4,18 @@ import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { dateText, num } from '../../lib/core/format'
-import { fetchLines, fetchQuote, quoteTitle, PRICING_LABEL, STATUS_LABEL, type Line } from '../../lib/quotes/quotes'
+import {
+  fetchLines,
+  fetchQuote,
+  fetchTaxLines,
+  lineValue,
+  METHOD_LABEL,
+  quoteTitle,
+  quoteTotal,
+  PRICING_LABEL,
+  STATUS_LABEL,
+  type Line,
+} from '../../lib/quotes/quotes'
 import AddLine from './AddLine'
 import IssueDialog from './IssueDialog'
 import LineDialog from './LineDialog'
@@ -16,7 +27,9 @@ export default function QuoteView({ id }: { id: string }) {
   const { can } = useAuth()
   const loadQuote = useCallback(() => fetchQuote(id), [id])
   const loadLines = useCallback(() => fetchLines(id), [id])
+  const loadTaxes = useCallback(() => fetchTaxLines(id), [id])
   const quote = useAsync(loadQuote)
+  const taxes = useAsync(loadTaxes)
   const lines = useAsync(loadLines)
   const [editingHead, setEditingHead] = useState(false)
   const [editingLine, setEditingLine] = useState<Line | null>(null)
@@ -28,6 +41,7 @@ export default function QuoteView({ id }: { id: string }) {
   const reload = () => {
     quote.reload()
     lines.reload()
+    taxes.reload()
   }
 
   if (quote.loading) return <p className="muted">بيحمّل...</p>
@@ -35,6 +49,8 @@ export default function QuoteView({ id }: { id: string }) {
 
   const size = [q.width_cm, q.height_cm].every((n) => n !== null) ? `${num(q.width_cm!)} × ${num(q.height_cm!)} سم` : ''
   const changed = q.total !== q.list_total
+  const taxLines = taxes.data ?? []
+  const mode = q.price_display
 
   return (
     <div className="page-stack">
@@ -116,12 +132,22 @@ export default function QuoteView({ id }: { id: string }) {
                       {l.code}
                     </span>{' '}
                     {l.name}
+                    {l.color_name && <span className="chip">{l.color_name}</span>}
+                    {l.supplier_name && (
+                      <div className="muted small">
+                        {l.supplier_name} · {METHOD_LABEL[l.supplier_method]}
+                      </div>
+                    )}
+                    {l.price_changed && canEdit && (
+                      <div className="price-change">سعر القايمة اتغيّر: امسح السطر وضيفه تاني لو عايزه</div>
+                    )}
                   </td>
                   <td>
                     {num(l.quantity)} {l.unit}
                   </td>
                   <td>
                     {num(l.price)}
+                    {l.price_includes_tax && <span className="muted small"> (شامل ضريبة)</span>}
                     {l.price !== l.list_price && (
                       <div className="price-change">
                         <s>{num(l.list_price)}</s> {l.price_reason}
@@ -129,7 +155,7 @@ export default function QuoteView({ id }: { id: string }) {
                       </div>
                     )}
                   </td>
-                  <td>{num(l.amount)}</td>
+                  <td>{num(lineValue(q, l, taxLines))}</td>
                   {canEdit && (
                     <td className="row-actions">
                       <button className="btn btn-ghost btn-sm" onClick={() => setEditingLine(l)}>
@@ -141,13 +167,32 @@ export default function QuoteView({ id }: { id: string }) {
               ))}
             </tbody>
             <tfoot>
-              <tr>
-                <th colSpan={3}>الإجمالي</th>
-                <th colSpan={canEdit ? 2 : 1}>
-                  {num(q.total)}
-                  {changed && <div className="price-change">بأسعار القايمة: {num(q.list_total)}</div>}
-                </th>
-              </tr>
+              {mode !== 'gross' && (
+                <tr>
+                  <th colSpan={3}>
+                    {mode === 'net_only' ? 'الإجمالي (الأسعار غير شاملة الضريبة)' : 'الإجمالي قبل الضريبة'}
+                  </th>
+                  <th colSpan={canEdit ? 2 : 1}>
+                    {num(q.net_total)}
+                    {changed && <div className="price-change">بأسعار القايمة: {num(q.list_total)}</div>}
+                  </th>
+                </tr>
+              )}
+              {mode === 'net_plus_tax' &&
+                taxLines.map((t) => (
+                  <tr key={t.name}>
+                    <th colSpan={3}>
+                      {t.name} ({num(t.rate)}%)
+                    </th>
+                    <th colSpan={canEdit ? 2 : 1}>{num(t.amount)}</th>
+                  </tr>
+                ))}
+              {mode !== 'net_only' && (
+                <tr>
+                  <th colSpan={3}>{mode === 'gross' ? 'الإجمالي (شامل الضريبة)' : 'الإجمالي شامل الضريبة'}</th>
+                  <th colSpan={canEdit ? 2 : 1}>{num(quoteTotal(q))}</th>
+                </tr>
+              )}
             </tfoot>
           </table>
         </div>

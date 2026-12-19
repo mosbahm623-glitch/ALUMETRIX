@@ -18,6 +18,7 @@ type Props = {
 export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) {
   const categories = useAsync(() => fetchList('item_categories'))
   const units = useAsync(() => fetchList('units'))
+  const suppliers = useAsync(() => fetchList('suppliers'))
   const [form, setForm] = useState(emptyItemForm(item ?? undefined))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -87,7 +88,7 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
           <span>كام وحدة استخدام في وحدة الشراء الواحدة</span>
           <input value={form.factor} onChange={(e) => set({ factor: e.target.value })} inputMode="decimal" dir="ltr" />
         </label>
-        {priced && <p className="muted small">الصنف ليه أسعار، فوحدة الشراء مش بتتغير.</p>}
+        {priced && <p className="muted small">الصنف ليه أسعار، فوحدة الشراء وطريقة التسعير باللون مش بيتغيروا.</p>}
         <div className="field-row">
           <label className="field">
             <span>طول العود (مم)</span>
@@ -108,6 +109,26 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
             />
           </label>
         </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={form.variesByColor}
+            disabled={priced}
+            onChange={(e) => set({ variesByColor: e.target.checked })}
+          />
+          <span>سعره بيختلف باللون (كل لون له سعر كامل، وبدون سعر اللون مفيش تسعير)</span>
+        </label>
+        <label className="field">
+          <span>المورد الافتراضي (اختياري)</span>
+          <select value={form.defaultSupplierId} onChange={(e) => set({ defaultSupplierId: e.target.value })}>
+            <option value="">من غير</option>
+            {choices(suppliers.data, form.defaultSupplierId).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
         {item && (
           <label className="check">
             <input type="checkbox" checked={form.isActive} onChange={(e) => set({ isActive: e.target.checked })} />
