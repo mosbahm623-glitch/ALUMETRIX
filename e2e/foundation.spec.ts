@@ -44,7 +44,7 @@ test('shows the price in force and adds a new price without touching the old one
   ])
 })
 
-test('adds a system and shows its items with the price in force', async ({ page }) => {
+test('adds a system', async ({ page }) => {
   const sent = await mockApi(page)
   await signIn(page, 'systems')
   await expect(page.getByRole('link', { name: 'جرار 100' })).toBeVisible()
@@ -57,7 +57,11 @@ test('adds a system and shows its items with the price in force', async ({ page 
     path: '/rest/v1/profile_systems',
     body: { family_id: 'f1', name: 'كومبين', maker: null, notes: null, is_active: true },
   })
-  await page.goto('./#/systems/s1')
+})
+
+test('a system page shows its items with the price in force', async ({ page }) => {
+  await mockApi(page)
+  await signIn(page, 'systems/s1')
   await expect(page.getByRole('heading', { name: 'جرار 100' })).toBeVisible()
   await expect(page.getByRole('cell', { name: '250 / عود' })).toBeVisible()
 })
