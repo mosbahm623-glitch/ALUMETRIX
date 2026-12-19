@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { ArrowRight, Copy, Lock, Pencil } from 'lucide-react'
+import { ArrowRight, Copy, Lock, Pencil, Printer } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
@@ -62,6 +62,9 @@ export default function QuoteView({ id }: { id: string }) {
         note={`${q.customer_name} · ${STATUS_LABEL[q.status]}${q.issued_at ? ` يوم ${dateText(q.issued_at.slice(0, 10))}` : ''}${q.pricing ? ` · ${PRICING_LABEL[q.pricing]}` : ''}`}
         actions={
           <>
+            <a className="btn btn-ghost" href={`#/quotes/${id}/print`}>
+              <Printer size={16} aria-hidden="true" /> طباعة / PDF
+            </a>
             {canEdit && (
               <button className="btn btn-ghost" onClick={() => setEditingHead(true)}>
                 <Pencil size={16} aria-hidden="true" /> تعديل البيانات

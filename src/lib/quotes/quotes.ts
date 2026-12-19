@@ -64,6 +64,22 @@ export const quoteTotal = (q: Pick<Quote, 'net_total' | 'tax_total' | 'price_dis
 export const lineValue = (q: Pick<Quote, 'price_display'>, l: Pick<Line, 'net_amount'>, taxes: TaxLine[]) =>
   q.price_display === 'gross' ? l.net_amount * (1 + taxes.reduce((sum, t) => sum + t.rate, 0) / 100) : l.net_amount
 
+/**
+ * The one row the customer sees for the quote's work: name, size, count, unit price and total. No material, cost or
+ * margin is part of it. The total is the quote's own (in the display mode it was made with); the unit price is that
+ * total shared over the count.
+ */
+export function printRow(
+  q: Pick<
+    Quote,
+    'window_name' | 'width_cm' | 'height_cm' | 'window_count' | 'net_total' | 'tax_total' | 'price_display'
+  >,
+) {
+  const total = q.price_display === 'gross' ? q.net_total + q.tax_total : q.net_total
+  const size = q.width_cm !== null && q.height_cm !== null ? `${q.width_cm} × ${q.height_cm} سم` : ''
+  return { name: q.window_name, size, count: q.window_count, unit: total / q.window_count, total }
+}
+
 /** "عرض 12" or "عرض 12 (نسخة 2)". */
 export const quoteTitle = (q: Pick<Quote, 'number' | 'version'>) =>
   q.version > 1 ? `عرض ${q.number} (نسخة ${q.version})` : `عرض ${q.number}`

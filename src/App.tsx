@@ -15,6 +15,7 @@ const Items = lazy(() => import('./pages/items/Items'))
 const Settings = lazy(() => import('./pages/settings/Settings'))
 const Quotes = lazy(() => import('./pages/quotes/Quotes'))
 const QuoteView = lazy(() => import('./pages/quotes/QuoteView'))
+const QuotePrint = lazy(() => import('./pages/quotes/QuotePrint'))
 const Users = lazy(() => import('./pages/users/Users'))
 
 function Content() {
@@ -28,6 +29,8 @@ function Content() {
   if (route === 'items') return <Items />
   if (route === 'settings') return <Settings />
   if (route === 'quotes') return <Quotes />
+  if (route.startsWith('quotes/') && route.endsWith('/print'))
+    return <QuotePrint id={route.slice('quotes/'.length, -'/print'.length)} />
   if (route.startsWith('quotes/')) return <QuoteView id={route.slice('quotes/'.length)} />
   if (route === 'users') return <Users />
   return <Home />

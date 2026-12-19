@@ -63,6 +63,10 @@ const SETTINGS = {
   supplier_rules: ['default'],
   suggest_lowest: false,
   allow_manual_supplier: true,
+  company_phone: '0222222222',
+  company_address: 'القاهرة',
+  tax_number: '123-456',
+  quote_terms: 'الدفع 50% مقدم',
 }
 
 const LISTS: Record<string, { id: string; name: string; sort: number; is_active: boolean }[]> = {

@@ -8,6 +8,9 @@ type CustomerRow = { name: string; phone: string | null; address: string | null;
 export const fetchCustomers = () =>
   supabase.from('customers').select('id,name,phone,address,notes').order('name').returns<Customer[]>()
 
+export const fetchCustomer = (id: string) =>
+  supabase.from('customers').select('id,name,phone,address,notes').eq('id', id).returns<Customer[]>().maybeSingle()
+
 /** The form as the database row, or an error message to show. */
 export function customerRow(form: CustomerForm): { error: string } | { row: CustomerRow } {
   const name = form.name.trim()

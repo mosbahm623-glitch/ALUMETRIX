@@ -5,6 +5,7 @@ import {
   lineRow,
   lineValue,
   quoteRow,
+  printRow,
   quoteTitle,
   quoteTotal,
   versionErrorText,
@@ -119,5 +120,24 @@ describe('versionErrorText', () => {
     expect(versionErrorText('material is stopped')).toContain('متوقفة')
     expect(versionErrorText('material has no price')).toContain('ملهاش سعر')
     expect(versionErrorText('duplicate key value')).toContain('نسخة مسودة')
+  })
+})
+
+describe('printRow', () => {
+  const q = { window_name: 'شباك', width_cm: 150, height_cm: 120, window_count: 2, net_total: 1000, tax_total: 140 }
+  it('shows the work with its size, count, unit price and total, without any material', () => {
+    expect(printRow({ ...q, price_display: 'net_plus_tax' })).toEqual({
+      name: 'شباك',
+      size: '150 × 120 سم',
+      count: 2,
+      unit: 500,
+      total: 1000,
+    })
+  })
+  it('in the all-prices-include-tax mode the row carries the tax', () => {
+    expect(printRow({ ...q, price_display: 'gross' })).toMatchObject({ unit: 570, total: 1140 })
+  })
+  it('leaves the size empty when it was not written', () => {
+    expect(printRow({ ...q, width_cm: null, price_display: 'net_only' }).size).toBe('')
   })
 })
