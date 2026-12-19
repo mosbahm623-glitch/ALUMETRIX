@@ -1,0 +1,1 @@
+import{c as e}from"./index-D8YQWMKl.js";var t=e();function n(e){let[n,r]=(0,t.useState)({data:null,failed:!1,loading:!0}),[i,a]=(0,t.useState)(0);(0,t.useEffect)(()=>{let t=!0;return e().then(({data:e,error:n})=>{t&&r({data:e,failed:!!n,loading:!1})}),()=>{t=!1}},[e,i]);let o=(0,t.useCallback)(()=>a(e=>e+1),[]);return{...n,reload:o}}export{n as t};
