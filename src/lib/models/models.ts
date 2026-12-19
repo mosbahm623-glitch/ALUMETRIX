@@ -80,7 +80,7 @@ export function modelRow(form: ModelForm): { error: string } | { row: ModelInser
   const sashes = numberOrNull(form.sashCount)
   const [minW, maxW, minH, maxH] = [form.minWidth, form.maxWidth, form.minHeight, form.maxHeight].map(limit)
   if (!form.systemId) return { error: 'اختار نظام القطاعات' }
-  if (!form.productTypeId) return { error: 'اختار النوع: شباك أو باب' }
+  if (!form.productTypeId) return { error: 'اختار نوع المنتج' }
   if (!form.openingTypeId) return { error: 'اختار طريقة الفتح' }
   if (!name) return { error: 'اكتب اسم الموديل' }
   if (sashes === null || sashes <= 0 || !Number.isInteger(sashes)) return { error: 'عدد الضلف لازم يكون رقم صحيح' }
