@@ -8,8 +8,9 @@ grant all on r, ids to anon, authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1"}', true);
 set local role authenticated;
 insert into public.customers (name, created_by) values ('Customer of A', '00000000-0000-4000-8000-0000000000a2');
-insert into public.materials (kind, code, name, unit, bar_length_mm, weight_kg_per_m)
-  values ('profile', 'A-100', 'Frame', 'kg', 6000, 1.2);
+insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id, bar_length_mm, weight_kg_per_m)
+  select 'A-100', 'Frame', c.id, u.id, u.id, 6000, 1.2 from public.item_categories c, public.units u
+  where c.name = 'قطاع' and u.name = 'كيلو';
 insert into ids select 'material_a', id from public.materials where code = 'A-100';
 insert into public.material_prices (material_id, price, valid_from)
   select id, v.price, current_date + v.days from ids, (values (200, -10), (250, -1), (300, 5)) v(price, days);
@@ -29,14 +30,15 @@ with u as (update public.material_prices set price = 1 returning 1)
 with d as (delete from public.material_prices returning 1)
   insert into r select 'price_cannot_be_deleted', count(*) = 0 from d;
 do $$ begin
-  update public.materials set unit = 'bar' where code = 'A-100';
+  update public.materials set purchase_unit_id = (select id from public.units where name = 'عود') where code = 'A-100';
   insert into r values ('priced_material_unit_locked', false);
 exception when raise_exception then insert into r values ('priced_material_unit_locked', true);
 end $$;
 do $$ begin
-  insert into public.materials (kind, code, name, unit) values ('profile', 'A-200', 'No bar length', 'bar');
-  insert into r values ('profile_needs_bar_length', false);
-exception when check_violation then insert into r values ('profile_needs_bar_length', true);
+  insert into public.materials (code, name, purchase_unit_id, usage_unit_id)
+    select 'A-200', 'No category', id, id from public.units where name = 'عود';
+  insert into r values ('item_needs_category', false);
+exception when not_null_violation then insert into r values ('item_needs_category', true);
 end $$;
 
 -- ===== admin of factory B sees and changes nothing of A =====

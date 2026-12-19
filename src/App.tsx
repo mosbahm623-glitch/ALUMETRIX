@@ -9,7 +9,10 @@ import NoAccess from './pages/NoAccess'
 import ChangePassword from './pages/ChangePassword'
 
 const Customers = lazy(() => import('./pages/customers/Customers'))
-const Materials = lazy(() => import('./pages/materials/Materials'))
+const Systems = lazy(() => import('./pages/systems/Systems'))
+const SystemPage = lazy(() => import('./pages/systems/SystemPage'))
+const Items = lazy(() => import('./pages/items/Items'))
+const Settings = lazy(() => import('./pages/settings/Settings'))
 const Quotes = lazy(() => import('./pages/quotes/Quotes'))
 const QuoteView = lazy(() => import('./pages/quotes/QuoteView'))
 const Users = lazy(() => import('./pages/users/Users'))
@@ -20,7 +23,10 @@ function Content() {
   const item = NAV.find((i) => i.path === route.split('/')[0])
   if (item && !canOpen(item, auth)) return <NoAccess />
   if (route === 'customers') return <Customers />
-  if (route === 'materials') return <Materials />
+  if (route === 'systems') return <Systems />
+  if (route.startsWith('systems/')) return <SystemPage id={route.slice('systems/'.length)} />
+  if (route === 'items') return <Items />
+  if (route === 'settings') return <Settings />
   if (route === 'quotes') return <Quotes />
   if (route.startsWith('quotes/')) return <QuoteView id={route.slice('quotes/'.length)} />
   if (route === 'users') return <Users />

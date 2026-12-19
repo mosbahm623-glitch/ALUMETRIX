@@ -51,9 +51,9 @@ describe('findViolations', () => {
     expect(findViolations(root)).toEqual([])
   })
   it('flags a lib folder that reaches into one it may not use', () => {
-    put('src/lib/customers/c.ts', `import { m } from '../materials/m'`)
+    put('src/lib/customers/c.ts', `import { m } from '../items/m'`)
     const [v] = findViolations(root)
-    expect(v.message).toMatch(/"customers" may not depend on "materials"/)
+    expect(v.message).toMatch(/"customers" may not depend on "items"/)
   })
   it('flags a lib folder that is not listed', () => {
     put('src/lib/newthing/n.ts', `import { c } from '../core/c'`)

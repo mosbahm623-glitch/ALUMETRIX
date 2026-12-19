@@ -8,7 +8,7 @@ set local role authenticated;
 with u as (update public.profiles set full_name = 'Renamed' where id = '00000000-0000-4000-8000-0000000000a3' returning 1)
   insert into r select 'admin_edits_own_factory_account', count(*) = 1 from u;
 insert into public.user_permissions (user_id, module, level)
-  values ('00000000-0000-4000-8000-0000000000a3', 'materials', 'edit');
+  values ('00000000-0000-4000-8000-0000000000a3', 'systems', 'edit');
 insert into r select 'admin_gives_page_rights', count(*) = 2 from public.user_permissions
   where user_id = '00000000-0000-4000-8000-0000000000a3';
 with u as (update public.profiles set full_name = 'x' where id = '00000000-0000-4000-8000-0000000000b1' returning 1)

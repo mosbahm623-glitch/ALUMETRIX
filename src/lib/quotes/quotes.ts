@@ -106,9 +106,9 @@ export const newVersion = (id: string, pricing: Pricing) =>
 /** What to tell the person when a new version can't be made, from the database's reason. */
 export function versionErrorText(message: string): string {
   if (message.includes('material is stopped'))
-    return 'فيه خامة في العرض ده متوقفة. شغّلها تاني من صفحة الخامات، وبعدين اعمل النسخة الجديدة.'
+    return 'فيه خامة في العرض ده متوقفة. شغّلها تاني من صفحة الأصناف، وبعدين اعمل النسخة الجديدة.'
   if (message.includes('material has no price'))
-    return 'فيه خامة في العرض ده ملهاش سعر النهارده. سجّل سعرها من صفحة الخامات، وبعدين اعمل النسخة الجديدة.'
+    return 'فيه خامة في العرض ده ملهاش سعر النهارده. سجّل سعرها من صفحة الأصناف، وبعدين اعمل النسخة الجديدة.'
   return 'فيه نسخة مسودة من العرض ده بالفعل، أو حصلت مشكلة. افتح قايمة العروض.'
 }
 
@@ -117,7 +117,7 @@ export type Line = {
   material_id: string
   code: string
   name: string
-  unit: 'kg' | 'bar' | 'm' | 'm2' | 'piece'
+  unit: string | null
   quantity: number
   list_price: number
   price: number

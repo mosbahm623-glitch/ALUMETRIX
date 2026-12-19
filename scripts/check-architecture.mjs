@@ -23,7 +23,9 @@ export const LIB_DEPENDENCIES = {
   core: [],
   users: ['core'],
   customers: ['core'],
-  materials: ['core'],
+  lists: ['core'],
+  items: ['core'],
+  systems: ['core', 'items'],
   quotes: ['core'],
 }
 

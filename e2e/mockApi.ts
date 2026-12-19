@@ -23,17 +23,44 @@ const CUSTOMERS = [
   { id: 'c2', name: 'شركة النور', phone: null, address: null, notes: null },
 ]
 
-const MATERIAL = {
+const ITEM = {
   id: 'm1',
-  kind: 'profile',
   code: 'S-100',
   name: 'حلق جرار',
-  unit: 'kg',
+  category_id: 'cat1',
+  category_name: 'قطاع',
+  category_sort: 1,
+  purchase_unit_id: 'u1',
+  purchase_unit: 'عود',
+  usage_unit_id: 'u2',
+  usage_unit: 'متر',
+  conversion_factor: 6,
   bar_length_mm: 6000,
   weight_kg_per_m: 1.2,
   is_active: true,
   current_price: 250,
   price_from: '2026-12-01',
+  system_count: 2,
+}
+
+const SYSTEM = {
+  id: 's1',
+  family_id: 'f1',
+  family_name: 'ألومنيوم',
+  name: 'جرار 100',
+  maker: 'الشركة',
+  notes: null,
+  is_active: true,
+  item_count: 1,
+}
+
+const LISTS: Record<string, { id: string; name: string; sort: number; is_active: boolean }[]> = {
+  material_families: [{ id: 'f1', name: 'ألومنيوم', sort: 1, is_active: true }],
+  item_categories: [{ id: 'cat1', name: 'قطاع', sort: 1, is_active: true }],
+  units: [
+    { id: 'u1', name: 'عود', sort: 1, is_active: true },
+    { id: 'u2', name: 'متر', sort: 2, is_active: true },
+  ],
 }
 
 const PRICES = [
@@ -135,7 +162,13 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     }
     if (path.endsWith('/user_permissions')) return json(route, options.user ?? [])
     if (path.endsWith('/customers')) return json(route, CUSTOMERS)
-    if (path.endsWith('/material_list')) return json(route, [MATERIAL])
+    if (path.endsWith('/material_list')) return json(route, [ITEM])
+    if (path.endsWith('/system_list')) return json(route, [SYSTEM])
+    if (path.endsWith('/system_item_list'))
+      return json(route, [{ ...ITEM, link_id: 'l1', system_id: 's1', note: null }])
+    if (path.endsWith('/change_log_list')) return json(route, [])
+    const list = Object.keys(LISTS).find((k) => path.endsWith(`/${k}`))
+    if (list) return json(route, LISTS[list])
     if (path.endsWith('/material_prices')) return json(route, PRICES)
     if (path.endsWith('/quote_list')) {
       const quote = options.issued ? { ...QUOTE, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : QUOTE

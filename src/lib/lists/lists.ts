@@ -1,0 +1,27 @@
+import { supabase } from '../supabase'
+import { textOrNull } from '../core/format'
+
+/** The three simple lists a factory edits: material families, item categories and units. */
+export type ListName = 'material_families' | 'item_categories' | 'units'
+export type ListEntry = { id: string; name: string; sort: number; is_active: boolean }
+
+export const LIST_TITLE: Record<ListName, string> = {
+  material_families: 'أنواع الخامة',
+  item_categories: 'تصنيفات الأصناف',
+  units: 'الوحدات',
+}
+
+export const fetchList = (list: ListName) =>
+  supabase.from(list).select('id,name,sort,is_active').order('sort').order('name').returns<ListEntry[]>()
+
+/** A new entry, or (with id) a rename / stop / restart. Entries are stopped, not deleted. */
+export function saveEntry(list: ListName, row: { name: string; is_active?: boolean }, id?: string) {
+  const name = textOrNull(row.name)
+  if (!name) return Promise.resolve({ error: { message: 'name' } })
+  const body = { ...row, name }
+  return Promise.resolve(id ? supabase.from(list).update(body).eq('id', id) : supabase.from(list).insert(body))
+}
+
+/** The entries to pick from: the active ones, plus the one already chosen even if it has since been stopped. */
+export const choices = (entries: ListEntry[] | null, chosen?: string) =>
+  (entries ?? []).filter((e) => e.is_active || e.id === chosen)

@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
 import { num } from '../../lib/core/format'
-import { UNIT_LABEL } from '../../lib/materials/materials'
 import { deleteLine, lineChange, updateLine, type Line } from '../../lib/quotes/quotes'
 
 type Props = { line: Line; onClose: () => void; onSaved: () => void }
@@ -43,7 +42,7 @@ export default function LineDialog({ line, onClose, onSaved }: Props) {
       <form className="form" onSubmit={onSubmit}>
         <div className="field-row">
           <label className="field">
-            <span>الكمية ({UNIT_LABEL[line.unit]})</span>
+            <span>الكمية ({line.unit})</span>
             <input value={form.quantity} onChange={set('quantity')} inputMode="decimal" dir="ltr" required />
           </label>
           <label className="field">
