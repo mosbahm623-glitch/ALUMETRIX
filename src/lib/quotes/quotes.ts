@@ -94,6 +94,15 @@ export const issueQuote = (id: string) => supabase.from('quotes').update({ statu
 /** A new draft of an issued quote: same number, today's prices, changed prices kept with their reason. */
 export const newVersion = (id: string) => supabase.rpc('new_quote_version', { p_quote: id })
 
+/** What to tell the person when a new version can't be made, from the database's reason. */
+export function versionErrorText(message: string): string {
+  if (message.includes('material is stopped'))
+    return 'فيه خامة في العرض ده متوقفة. شغّلها تاني من صفحة الخامات، وبعدين اعمل النسخة الجديدة.'
+  if (message.includes('material has no price'))
+    return 'فيه خامة في العرض ده ملهاش سعر النهارده. سجّل سعرها من صفحة الخامات، وبعدين اعمل النسخة الجديدة.'
+  return 'فيه نسخة مسودة من العرض ده بالفعل، أو حصلت مشكلة. افتح قايمة العروض.'
+}
+
 export type Line = {
   id: string
   material_id: string

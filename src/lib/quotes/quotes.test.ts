@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineChange, lineRow, quoteRow, quoteTitle, type QuoteForm } from './quotes'
+import { lineChange, lineRow, quoteRow, quoteTitle, versionErrorText, type QuoteForm } from './quotes'
 
 const form: QuoteForm = {
   customerId: 'c1',
@@ -70,5 +70,13 @@ describe('quoteTitle', () => {
   it('shows the version only from the second one', () => {
     expect(quoteTitle({ number: 7, version: 1 })).toBe('عرض 7')
     expect(quoteTitle({ number: 7, version: 2 })).toBe('عرض 7 (نسخة 2)')
+  })
+})
+
+describe('versionErrorText', () => {
+  it('names the reason the database gave', () => {
+    expect(versionErrorText('material is stopped')).toContain('متوقفة')
+    expect(versionErrorText('material has no price')).toContain('ملهاش سعر')
+    expect(versionErrorText('duplicate key value')).toContain('نسخة مسودة')
   })
 })

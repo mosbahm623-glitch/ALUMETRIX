@@ -25,10 +25,10 @@ Deno.serve(async (req) => {
   if (!auth.user) return reply({ error: 'unauthorized' }, 401)
   const { data: me } = await caller
     .from('profiles')
-    .select('role,is_active,company_id')
+    .select('role,is_active,must_change_password,company_id')
     .eq('id', auth.user.id)
     .maybeSingle()
-  if (!me || !me.is_active || (me.role !== 'admin' && me.role !== 'owner')) return reply({ error: 'forbidden' }, 403)
+  if (!me || !me.is_active || me.must_change_password || (me.role !== 'admin' && me.role !== 'owner')) return reply({ error: 'forbidden' }, 403)
 
   let body: { email?: string; password?: string; full_name?: string; role?: string }
   try {

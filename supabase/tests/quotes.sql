@@ -41,6 +41,12 @@ update public.quote_lines set price = 170, price_reason = 'Old stock' where pric
 insert into r select 'changed_price_keeps_original_and_who',
   (select list_price = 180 and price = 170 and price_changed_by = '00000000-0000-4000-8000-0000000000a1'
      and price_changed_at is not null from public.quote_lines where price_reason = 'Old stock');
+update public.quote_lines set quantity = 5.5, price_changed_by = '00000000-0000-4000-8000-0000000000a2', price_changed_at = '2000-01-01'
+  where price_reason = 'Old stock';
+insert into r select 'who_changed_price_cannot_be_forged',
+  (select price_changed_by = '00000000-0000-4000-8000-0000000000a1' and price_changed_at > '2001-01-01' from public.quote_lines
+   where price_reason = 'Old stock');
+update public.quote_lines set quantity = 5.4 where price_reason = 'Old stock';
 update public.quote_lines set list_price = 1 where price_reason = 'Old stock';
 insert into r select 'list_price_never_changes', (select list_price = 180 from public.quote_lines where price_reason = 'Old stock');
 insert into r select 'list_total_kept_next_to_total',
@@ -75,6 +81,8 @@ end $$;
 reset role;
 insert into public.material_prices (company_id, material_id, price)
   select company_id, id, 500 from public.materials where code = 'G1';
+-- the owner makes the new version: the changed price still shows the admin who changed it, and when
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a2"}', true);
 set local role authenticated;
 insert into ids select 'v2', public.new_quote_version((select id from ids where name = 'quote'));
 insert into r select 'new_version_same_number',
@@ -83,6 +91,12 @@ insert into r select 'new_version_uses_todays_price', (select price = 500 and li
   join public.materials m on m.id = l.material_id where m.code = 'G1' and l.quote_id = (select id from ids where name = 'v2'));
 insert into r select 'new_version_keeps_changed_price', (select price = 170 and price_reason = 'Old stock'
   from public.quote_lines where quote_id = (select id from ids where name = 'v2') and price_reason is not null);
+insert into r select 'new_version_keeps_who_changed_price',
+  (select n.price_changed_by = '00000000-0000-4000-8000-0000000000a1' and n.price_changed_at = o.price_changed_at
+   from public.quote_lines n join public.quote_lines o on o.id = n.source_line_id
+   where n.quote_id = (select id from ids where name = 'v2') and n.price_reason is not null);
+insert into r select 'new_version_made_by_owner', (select created_by = '00000000-0000-4000-8000-0000000000a2' from public.quotes
+  where id = (select id from ids where name = 'v2'));
 insert into r select 'old_version_untouched', (select total = 5.4 * 170 + 1.5 * 450 from public.quote_list
   where id = (select id from ids where name = 'quote'));
 do $$ begin
@@ -96,7 +110,24 @@ do $$ begin
   insert into r values ('cannot_empty_issued', false);
 exception when raise_exception then insert into r values ('cannot_empty_issued', true);
 end $$;
-insert into public.quotes (customer_id, window_name) select id, 'Second' from public.customers;
+insert into public.quotes (customer_id, window_name, created_by) select id, 'Second', '00000000-0000-4000-8000-0000000000a1' from public.customers;
+insert into r select 'quote_added_by_is_who_signed_in', (select created_by = '00000000-0000-4000-8000-0000000000a2' from public.quotes where window_name = 'Second');
+do $$ begin
+  insert into public.quote_lines (quote_id, material_id, quantity, source_line_id)
+    select q.id, l.material_id, 1, l.id from public.quotes q, public.quote_lines l
+    where q.window_name = 'Second' and l.quote_id = (select id from ids where name = 'quote') limit 1;
+  insert into r values ('copy_only_from_same_quote', false);
+exception when raise_exception then insert into r values ('copy_only_from_same_quote', true);
+end $$;
+insert into public.materials (kind, code, name, unit) values ('accessory', 'S1', 'Stopped', 'piece');
+insert into public.material_prices (material_id, price) select id, 10 from public.materials where code = 'S1';
+update public.materials set is_active = false where code = 'S1';
+do $$ begin
+  insert into public.quote_lines (quote_id, material_id, quantity)
+    select q.id, m.id, 1 from public.quotes q, public.materials m where q.window_name = 'Second' and m.code = 'S1';
+  insert into r values ('stopped_material_refused', false);
+exception when raise_exception then insert into r values ('stopped_material_refused', true);
+end $$;
 insert into r select 'next_quote_gets_next_number', (select max(number) = 2 from public.quotes);
 do $$ begin
   update public.quotes set status = 'issued' where window_name = 'Second';

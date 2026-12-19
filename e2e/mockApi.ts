@@ -117,7 +117,10 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     const method = req.method()
     const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object')
     if (path.startsWith('/auth/v1/token')) return json(route, SESSION)
-    if (path.startsWith('/auth/v1/user')) return json(route, SESSION.user)
+    if (path.startsWith('/auth/v1/user')) {
+      if (method === 'PUT') sent.push({ method, path, body: req.postDataJSON() })
+      return json(route, SESSION.user)
+    }
     if (path.startsWith('/auth/v1/')) return json(route, {})
     if (method !== 'GET' && method !== 'HEAD') {
       const body: unknown = req.postData() ? req.postDataJSON() : null
