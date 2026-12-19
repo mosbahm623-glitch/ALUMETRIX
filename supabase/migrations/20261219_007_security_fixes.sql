@@ -2,9 +2,12 @@
 -- who added a customer, a price or a quote; who changed a line's price and when, also when a new version copies it.
 -- A stopped material can't be put on a quote. Someone who must change their password sees nothing until they do,
 -- and the flag clears only when the password really changes.
+-- Safe to run again: every statement replaces or skips what is already there, and the whole file is one transaction.
+
+begin;
 
 -- ===== who added the row: always the signed-in person, and it never changes afterwards =====
-create function private.stamp_created_by() returns trigger
+create or replace function private.stamp_created_by() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' then
@@ -16,18 +19,18 @@ begin
 end;
 $$;
 revoke execute on function private.stamp_created_by() from public, anon, authenticated;
-create trigger stamp_created_by before insert or update on public.customers
+create or replace trigger stamp_created_by before insert or update on public.customers
   for each row execute function private.stamp_created_by();
-create trigger stamp_created_by before insert or update on public.material_prices
+create or replace trigger stamp_created_by before insert or update on public.material_prices
   for each row execute function private.stamp_created_by();
-create trigger stamp_created_by before insert or update on public.quotes
+create or replace trigger stamp_created_by before insert or update on public.quotes
   for each row execute function private.stamp_created_by();
 
 -- ===== lines: who changed the price comes only from the database =====
 -- A line copied into a new version points at the line it came from, so the database (not the app) carries over the
 -- changed price with its reason, who changed it and when.
-alter table public.quote_lines add column source_line_id uuid references public.quote_lines (id);
-create index quote_lines_source_idx on public.quote_lines (source_line_id);
+alter table public.quote_lines add column if not exists source_line_id uuid references public.quote_lines (id);
+create index if not exists quote_lines_source_idx on public.quote_lines (source_line_id);
 
 create or replace function private.quote_line_before() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -127,7 +130,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- The flag clears when the sign-in service saves a new password, not when the app says so.
-create function private.password_saved() returns trigger
+create or replace function private.password_saved() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.profiles set must_change_password = false where id = new.id and must_change_password;
@@ -135,8 +138,10 @@ begin
 end;
 $$;
 revoke execute on function private.password_saved() from public, anon, authenticated;
-create trigger password_saved after update of encrypted_password on auth.users
+create or replace trigger password_saved after update of encrypted_password on auth.users
   for each row when (new.encrypted_password is distinct from old.encrypted_password)
   execute function private.password_saved();
 
-drop function public.password_changed();
+drop function if exists public.password_changed();
+
+commit;

@@ -2,8 +2,12 @@
 --   kept:    every line exactly as on the version it came from: price, list price, reason, who changed it and when;
 --   current: every line at today's list price, with no changed prices.
 -- The version it came from is issued, so it is never touched either way, and each version keeps its own prices.
+-- Safe to run again: every statement replaces or skips what is already there, and the whole file is one transaction.
 
-alter table public.quotes add column pricing text check (pricing in ('kept', 'current'));
+begin;
+
+alter table public.quotes add column if not exists pricing text check (pricing in ('kept', 'current'));
+alter table public.quotes drop constraint if exists quotes_pricing_only_on_versions;
 alter table public.quotes add constraint quotes_pricing_only_on_versions check (pricing is null or version > 1);
 
 -- how a version was priced never changes after it is made
@@ -114,8 +118,8 @@ end;
 $$;
 
 -- ===== the new version itself: the person says how to price it =====
-drop function public.new_quote_version(uuid);
-create function public.new_quote_version(p_quote uuid, p_pricing text) returns uuid
+drop function if exists public.new_quote_version(uuid);
+create or replace function public.new_quote_version(p_quote uuid, p_pricing text) returns uuid
 language plpgsql security invoker set search_path = '' as $$
 declare
   v_old public.quotes;
@@ -156,3 +160,5 @@ left join lateral (
   select sum(l.quantity * l.price) as total, sum(l.quantity * l.list_price) as list_total, count(*) as lines
   from public.quote_lines l where l.quote_id = q.id
 ) t on true;
+
+commit;
