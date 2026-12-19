@@ -496,9 +496,7 @@ create policy quote_taxes_read on public.quote_taxes for select to authenticated
   using (company_id = (select private.my_company()) and (select private.can_view('quotes')));
 
 -- ===== lists for the screens =====
-drop view public.system_item_list;
-drop view public.material_list;
-create view public.material_list with (security_invoker = true) as
+create or replace view public.material_list with (security_invoker = true) as
 select m.id, m.code, m.name, m.category_id, c.name as category_name, c.sort as category_sort,
        m.purchase_unit_id, pu.name as purchase_unit, m.usage_unit_id, uu.name as usage_unit, m.conversion_factor,
        m.bar_length_mm, m.weight_kg_per_m, m.is_active, cp.price as current_price, cp.valid_from as price_from,
@@ -521,7 +519,7 @@ left join lateral (
   limit 1
 ) cp on true;
 
-create view public.system_item_list with (security_invoker = true) as
+create or replace view public.system_item_list with (security_invoker = true) as
 select si.id as link_id, si.system_id, s.name as system_name, s.family_id, si.note, ml.*
 from public.system_items si
 join public.profile_systems s on s.id = si.system_id
