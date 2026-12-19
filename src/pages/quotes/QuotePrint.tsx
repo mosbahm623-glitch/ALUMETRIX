@@ -42,29 +42,40 @@ export default function QuotePrint({ id }: { id: string }) {
         </button>
       </div>
       <article className="sheet" aria-label="عرض السعر">
-        <header className="sheet-head">
-          <div className="sheet-company">
+        <header className="sheet-band">
+          <div>
             <h1>{profile?.company ?? ''}</h1>
+            <div className="sheet-sub">عرض سعر</div>
+          </div>
+          <div className="sheet-number">
+            <span className="sheet-label">رقم العرض</span>
+            <strong>{quoteTitle(q)}</strong>
+          </div>
+        </header>
+
+        <section className="sheet-grid">
+          <div className="sheet-box">
+            <h2>بيانات الشركة</h2>
+            <div>{profile?.company ?? ''}</div>
             {info?.company_address && <div>{info.company_address}</div>}
             {info?.company_phone && <div dir="ltr">{info.company_phone}</div>}
             {info?.tax_number && <div>الرقم الضريبي: {info.tax_number}</div>}
           </div>
-          <div className="sheet-meta">
-            <h2>عرض سعر</h2>
-            <div>{quoteTitle(q)}</div>
-            <div>التاريخ: {when}</div>
-            {q.status === 'draft' && <span className="sheet-draft">مسودة غير معتمدة</span>}
+          <div className="sheet-box">
+            <h2>بيانات العميل</h2>
+            <strong>{q.customer_name}</strong>
+            {c?.phone && <div dir="ltr">{c.phone}</div>}
+            {c?.address && <div>{c.address}</div>}
           </div>
-        </header>
-
-        <section className="sheet-box">
-          <div className="sheet-label">السادة / العميل</div>
-          <strong>{q.customer_name}</strong>
-          {c?.phone && <div dir="ltr">{c.phone}</div>}
-          {c?.address && <div>{c.address}</div>}
+          <div className="sheet-box">
+            <h2>بيانات العرض</h2>
+            <div>التاريخ: {when}</div>
+            <div>الأعمال: {q.window_name}</div>
+            {q.status === 'draft' ? <span className="sheet-draft">مسودة غير معتمدة</span> : <div>الحالة: معتمد</div>}
+          </div>
         </section>
 
-        <table>
+        <table className="sheet-items">
           <thead>
             <tr>
               <th>م</th>
@@ -97,7 +108,7 @@ export default function QuotePrint({ id }: { id: string }) {
             )}
             {mode === 'net_plus_tax' &&
               (taxes.data ?? []).map((t) => (
-                <tr key={t.name}>
+                <tr key={t.name} className="tax">
                   <td>
                     {t.name} ({num(t.rate)}%)
                   </td>
@@ -114,29 +125,38 @@ export default function QuotePrint({ id }: { id: string }) {
         </table>
         {mode === 'net_only' && <div className="sheet-label">الأسعار غير شاملة الضريبة.</div>}
 
-        {q.notes && (
-          <section>
-            <h2>ملاحظات</h2>
-            <div className="sheet-text">{q.notes}</div>
-          </section>
-        )}
-        {info?.quote_terms && (
-          <section>
-            <h2>الشروط</h2>
-            <div className="sheet-text">{info.quote_terms}</div>
+        {(q.notes || info?.quote_terms) && (
+          <section className="sheet-grid two">
+            {q.notes && (
+              <div className="sheet-box">
+                <h2>ملاحظات</h2>
+                <div className="sheet-text">{q.notes}</div>
+              </div>
+            )}
+            {info?.quote_terms && (
+              <div className="sheet-box">
+                <h2>الشروط والأحكام</h2>
+                <div className="sheet-text">{info.quote_terms}</div>
+              </div>
+            )}
           </section>
         )}
 
         <div className="sheet-sign">
           <div>
+            <div className="sheet-label">عن الشركة</div>
             <div className="space" />
             <div className="line">{profile?.company ?? 'الشركة'}</div>
           </div>
           <div>
+            <div className="sheet-label">الموافقة والتوقيع</div>
             <div className="space" />
             <div className="line">توقيع العميل</div>
           </div>
         </div>
+        <footer className="sheet-foot">
+          {quoteTitle(q)} · {when}
+        </footer>
       </article>
     </div>
   )

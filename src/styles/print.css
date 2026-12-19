@@ -21,25 +21,35 @@
 .sheet h2 {
   margin: 0;
 }
-.sheet-head {
+.sheet-band {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 24px;
-  align-items: flex-start;
-  padding-bottom: 14px;
-  border-bottom: 3px solid #1d6377;
+  padding: 18px 22px;
+  background: #143f4c;
+  color: #fff;
+  border-radius: 8px;
+  border-bottom: 5px solid #a51d36;
 }
-.sheet-company h1 {
-  font-size: 22px;
-  color: #143f4c;
+.sheet-band h1 {
+  font-size: 24px;
+  color: #fff;
 }
-.sheet-meta {
+.sheet-sub {
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #cfe3e8;
+}
+.sheet-number {
   text-align: left;
-  min-width: 190px;
+  display: grid;
 }
-.sheet-meta h2 {
-  font-size: 22px;
-  color: #1d6377;
+.sheet-number .sheet-label {
+  color: #cfe3e8;
+}
+.sheet-number strong {
+  font-size: 20px;
 }
 .sheet-draft {
   display: inline-block;
@@ -53,15 +63,25 @@
   color: #5c6b78;
   font-size: 12px;
 }
-.sheet-parties {
+.sheet-grid {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.sheet-grid.two {
   grid-template-columns: 1fr 1fr;
-  gap: 18px;
 }
 .sheet-box {
   padding: 10px 14px;
   border: 1px solid #d9e0e6;
+  border-top: 3px solid #1d6377;
   border-radius: 8px;
+  background: #f8fafb;
+}
+.sheet-box h2 {
+  font-size: 13px;
+  color: #1d6377;
+  margin-bottom: 4px;
 }
 .sheet table {
   width: 100%;
@@ -69,14 +89,18 @@
 }
 .sheet th,
 .sheet td {
-  padding: 8px 10px;
+  padding: 9px 10px;
   border: 1px solid #d9e0e6;
   text-align: start;
   vertical-align: top;
 }
-.sheet thead th {
-  background: #e2eef1;
-  color: #143f4c;
+.sheet-items thead th {
+  background: #1d6377;
+  color: #fff;
+  border-color: #1d6377;
+}
+.sheet-items tbody tr:nth-child(even) td {
+  background: #f3f7f9;
 }
 .sheet .num {
   text-align: end;
@@ -84,17 +108,23 @@
 }
 .sheet-totals {
   margin-inline-start: auto;
-  width: min(100%, 340px);
+  width: min(100%, 360px);
 }
 .sheet-totals td:last-child {
   text-align: end;
   white-space: nowrap;
+  font-weight: 700;
+}
+.sheet-totals .tax td {
+  background: #e2eef1;
+  color: #143f4c;
 }
 .sheet-totals .grand td {
-  background: #143f4c;
+  background: #a51d36;
+  border-color: #a51d36;
   color: #fff;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 17px;
 }
 .sheet-text {
   white-space: pre-line;
@@ -108,6 +138,13 @@
 }
 .sheet-sign > div {
   text-align: center;
+}
+.sheet-foot {
+  text-align: center;
+  color: #5c6b78;
+  font-size: 11px;
+  border-top: 1px solid #d9e0e6;
+  padding-top: 8px;
 }
 .sheet-sign .space {
   height: 60px;
@@ -146,6 +183,10 @@
     border: 0;
     padding: 0;
     border-radius: 0;
+  }
+  .sheet {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .sheet tr,
   .sheet-box {
