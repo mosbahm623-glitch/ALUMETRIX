@@ -107,3 +107,23 @@ test('the settings page shows taxes, supplier rules and the lists', async ({ pag
   await expect(page.getByRole('heading', { name: 'الألوان' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'الموردين', exact: true })).toBeVisible()
 })
+
+test('the printed quote shows the work, the totals, terms and signatures, and no material costs', async ({ page }) => {
+  await mockApi(page)
+  await signIn(page, 'quotes/q1/print')
+  const sheet = page.getByRole('article', { name: 'عرض السعر' })
+  await expect(sheet.getByRole('heading', { name: 'مصنع التجربة' })).toBeVisible()
+  await expect(sheet.getByText('0222222222')).toBeVisible()
+  await expect(sheet.getByText('أحمد سمير')).toBeVisible()
+  await expect(sheet.getByRole('cell', { name: 'شباك جرار ضلفتين' })).toBeVisible()
+  await expect(sheet.getByRole('cell', { name: '150 × 120 سم' })).toBeVisible()
+  await expect(sheet.getByRole('cell', { name: 'إجمالي الأعمال قبل الضريبة' })).toBeVisible()
+  await expect(sheet.getByRole('cell', { name: /ضريبة القيمة المضافة \(14%\)/ })).toBeVisible()
+  await expect(sheet.getByRole('cell', { name: '1,368' })).toBeVisible()
+  await expect(sheet.getByText('الدفع 50% مقدم')).toBeVisible()
+  await expect(sheet.getByText('توقيع العميل')).toBeVisible()
+  // nothing about the materials, their prices or the price changes reaches the customer
+  await expect(sheet.getByText('حلق جرار')).toHaveCount(0)
+  await expect(sheet.getByText('خصم كمية')).toHaveCount(0)
+  await expect(sheet.getByText('بأسعار القايمة')).toHaveCount(0)
+})

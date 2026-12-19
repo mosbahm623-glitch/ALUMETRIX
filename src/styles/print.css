@@ -1,0 +1,242 @@
+/* The printed quote: an A4 sheet in Arabic. On screen it is a paper preview; when printing, only the sheet is kept. */
+.print-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sheet {
+  max-width: 794px;
+  min-height: 1123px;
+  margin: 0 auto;
+  background: #fff;
+  color: #16202a;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 0 0 22px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.sheet > :not(.sheet-band) {
+  margin-inline: 34px;
+}
+.sheet h1,
+.sheet h2 {
+  margin: 0;
+}
+.sheet-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 34px;
+  background: linear-gradient(120deg, #0d3340, #1d6377);
+  color: #fff;
+  border-bottom: 5px solid #c8a45a;
+}
+.sheet-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sheet-brand h1 {
+  font-size: 26px;
+  color: #fff;
+}
+.sheet-contact {
+  display: flex;
+  gap: 18px;
+  color: #d5e6ea;
+  font-size: 13px;
+}
+.sheet-title {
+  display: grid;
+  text-align: left;
+  padding-inline-start: 22px;
+  border-inline-start: 2px solid #c8a45a;
+}
+.sheet-title span {
+  font-size: 15px;
+  color: #e8d6a8;
+}
+.sheet-title strong {
+  font-size: 26px;
+}
+.sheet-strip {
+  display: flex;
+  gap: 28px;
+  padding: 8px 14px;
+  background: #eef3f5;
+  border-inline-start: 4px solid #a51d36;
+  color: #143f4c;
+  font-weight: 600;
+}
+.sheet-draft {
+  display: inline-block;
+  padding: 0 10px;
+  border: 1px solid #a8342a;
+  color: #a8342a;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.sheet-label {
+  color: #5c6b78;
+  font-size: 12px;
+}
+.sheet-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 14px;
+}
+.sheet-box {
+  padding: 12px 16px;
+  border: 1px solid #d9e0e6;
+  border-top: 3px solid #1d6377;
+  border-radius: 8px;
+  background: #f8fafb;
+}
+.sheet-box h2 {
+  font-size: 13px;
+  color: #1d6377;
+  margin-bottom: 4px;
+}
+.sheet-client {
+  font-size: 18px;
+  color: #0d3340;
+}
+.sheet .sheet-items {
+  width: calc(100% - 68px);
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sheet th,
+.sheet td {
+  padding: 10px 9px;
+  border: 1px solid #d9e0e6;
+  text-align: start;
+  vertical-align: top;
+}
+.sheet-items thead th {
+  background: #0d3340;
+  color: #fff;
+  border-color: #0d3340;
+  border-bottom: 3px solid #c8a45a;
+}
+.sheet-items tbody tr:nth-child(even) td {
+  background: #f3f7f9;
+}
+.sheet-items td {
+  font-size: 15px;
+}
+.sheet .num {
+  text-align: end;
+  white-space: nowrap;
+}
+.sheet-mid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 18px;
+  align-items: start;
+}
+.sheet-notes {
+  display: grid;
+  gap: 12px;
+}
+.sheet-totals td:last-child {
+  text-align: end;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.sheet-totals .tax td {
+  background: #e2eef1;
+  color: #143f4c;
+}
+.sheet-totals .grand td {
+  background: #a51d36;
+  border-color: #a51d36;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+  padding-block: 14px;
+}
+.sheet-text {
+  white-space: pre-line;
+}
+.sheet-sign {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  break-inside: avoid;
+}
+.sheet-sign > div {
+  text-align: center;
+}
+.sheet-sign .space {
+  height: 70px;
+}
+.sheet-sign .line {
+  border-top: 1px solid #16202a;
+  padding-top: 6px;
+}
+.sheet-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #5c6b78;
+  font-size: 11px;
+  border-top: 2px solid #1d6377;
+  padding-top: 8px;
+}
+.sheet-wordmark {
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #1d6377;
+  font-size: 13px;
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  .topbar,
+  .sidebar,
+  .scrim,
+  .print-actions,
+  .back-link {
+    display: none !important;
+  }
+  html,
+  body,
+  .app,
+  .content {
+    background: #fff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .content {
+    width: 210mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+  .sheet {
+    width: 210mm;
+    max-width: none;
+    min-height: 296mm;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet tr,
+  .sheet-box {
+    break-inside: avoid;
+  }
+}

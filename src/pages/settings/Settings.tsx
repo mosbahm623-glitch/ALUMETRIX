@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import PageHead from '../../components/PageHead'
 import { useAsync } from '../../lib/core/useAsync'
 import { fetchList, LIST_TITLE, saveEntry, type ListName } from '../../lib/lists/lists'
+import CompanyDetails from './CompanyDetails'
 import CompanySettings from './CompanySettings'
 import TaxEditor from './TaxEditor'
 
@@ -64,6 +65,7 @@ export default function Settings() {
         title="الإعدادات"
         note="القوائم دي بتتختار منها في الأنظمة والأصناف. اللي اتستخدم بيتوقف بدل ما يتمسح."
       />
+      <CompanyDetails />
       <CompanySettings />
       <TaxEditor />
       {LISTS.map((l) => (

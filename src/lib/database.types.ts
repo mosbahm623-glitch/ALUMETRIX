@@ -140,8 +140,23 @@ export type Database = {
           supplier_rules: string[]
           suggest_lowest: boolean
           allow_manual_supplier: boolean
+          company_phone: string | null
+          company_address: string | null
+          tax_number: string | null
+          quote_terms: string | null
         },
-        { company_id: string }
+        {
+          company_id: string
+          taxes_enabled?: boolean
+          price_display?: PriceDisplay
+          supplier_rules?: string[]
+          suggest_lowest?: boolean
+          allow_manual_supplier?: boolean
+          company_phone?: string | null
+          company_address?: string | null
+          tax_number?: string | null
+          quote_terms?: string | null
+        }
       >
       item_categories: Table<ListRow, ListInsert>
       units: Table<ListRow, ListInsert>

@@ -1,5 +1,5 @@
 import { supabase } from '../supabase'
-import { numberOrNull } from '../core/format'
+import { numberOrNull, textOrNull } from '../core/format'
 import type { PriceDisplay } from '../database.types'
 
 export type { PriceDisplay }
@@ -61,3 +61,37 @@ export const saveTax = (
   id
     ? supabase.from('taxes').update(row).eq('id', id)
     : supabase.from('taxes').insert({ name: row.name!, rate: row.rate!, auto_apply: row.auto_apply })
+
+/** What is printed at the top and the foot of every quote: the company's own details and standing terms. */
+export type CompanyInfo = {
+  company_phone: string | null
+  company_address: string | null
+  tax_number: string | null
+  quote_terms: string | null
+}
+export type CompanyInfoForm = { phone: string; address: string; taxNumber: string; terms: string }
+
+export const fetchCompanyInfo = () =>
+  supabase
+    .from('company_settings')
+    .select('company_phone,company_address,tax_number,quote_terms')
+    .returns<CompanyInfo[]>()
+    .maybeSingle()
+
+export const companyInfoForm = (c: CompanyInfo | null): CompanyInfoForm => ({
+  phone: c?.company_phone ?? '',
+  address: c?.company_address ?? '',
+  taxNumber: c?.tax_number ?? '',
+  terms: c?.quote_terms ?? '',
+})
+
+export const saveCompanyInfo = (f: CompanyInfoForm) =>
+  supabase
+    .from('company_settings')
+    .update({
+      company_phone: textOrNull(f.phone),
+      company_address: textOrNull(f.address),
+      tax_number: textOrNull(f.taxNumber),
+      quote_terms: textOrNull(f.terms),
+    })
+    .not('company_id', 'is', null)
