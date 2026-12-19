@@ -13,19 +13,18 @@ import {
 type Props = { quote: Quote; onClose: () => void; onMade: (id: string) => void }
 
 const NOTE: Record<Pricing, string> = {
-  kept: 'كل سطر زي ما هو بالظبط: السعر وسعر القايمة وقتها وسبب أي تغيير ومين غيّره.',
   current: 'كل سطر بسعر القايمة النهارده، من غير أي سعر متغيّر.',
+  kept: 'كل سطر زي ما هو بالظبط: السعر وسعر القايمة وقتها وسبب أي تغيير ومين غيّره.',
 }
 
-/** Before a new version is made, the person picks how it is priced. The issued quote itself never changes. */
+/** Before a new version is made, the person confirms how it is priced (today's prices unless they pick the old ones). The issued quote itself never changes. */
 export default function VersionDialog({ quote, onClose, onMade }: Props) {
-  const [pricing, setPricing] = useState<Pricing | null>(null)
+  const [pricing, setPricing] = useState<Pricing>('current')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!pricing) return setError('اختار الأسعار اللي النسخة الجديدة هتبدأ بيها')
     setBusy(true)
     const { data, error: err } = await newVersion(quote.id, pricing)
     setBusy(false)

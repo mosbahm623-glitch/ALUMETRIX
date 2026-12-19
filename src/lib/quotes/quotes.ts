@@ -4,11 +4,11 @@ import { numberOrNull, textOrNull } from '../core/format'
 export type Status = 'draft' | 'issued'
 export const STATUS_LABEL: Record<Status, string> = { draft: 'مسودة', issued: 'معتمد' }
 
-/** How a new version is priced, chosen before it is made: the old version's prices exactly, or today's list. */
+/** How a new version is priced, chosen before it is made: today's list (the default) or the old version's prices exactly. */
 export type Pricing = 'kept' | 'current'
 export const PRICING_LABEL: Record<Pricing, string> = {
-  kept: 'بأسعار النسخة القديمة',
   current: 'بأسعار النهارده',
+  kept: 'بأسعار النسخة القديمة',
 }
 
 export type Quote = {
