@@ -8,6 +8,17 @@ import { fetchCompanyInfo } from '../../lib/settings/settings'
 import { fetchQuote, fetchTaxLines, printRow, quoteTitle, quoteTotal } from '../../lib/quotes/quotes'
 import '../../styles/print.css'
 
+/** The mark of the sheet: a window frame with a sash, drawn here so no picture file is needed. */
+function WindowMark() {
+  return (
+    <svg className="sheet-mark" viewBox="0 0 48 48" width="56" height="56" aria-hidden="true">
+      <rect x="3" y="3" width="42" height="42" rx="6" fill="none" stroke="#fff" strokeWidth="3" />
+      <rect x="9" y="9" width="30" height="30" rx="2" fill="none" stroke="#c8a45a" strokeWidth="2.5" />
+      <path d="M24 9v30M9 24h30" stroke="#fff" strokeWidth="2.5" />
+    </svg>
+  )
+}
+
 /**
  * The quote as the customer receives it (A4, print or save as PDF): company, customer, the work with size, count, unit
  * price and total, then the total before tax, each tax, the final total, notes, terms and signatures. It reads only
@@ -43,35 +54,40 @@ export default function QuotePrint({ id }: { id: string }) {
       </div>
       <article className="sheet" aria-label="عرض السعر">
         <header className="sheet-band">
-          <div>
-            <h1>{profile?.company ?? ''}</h1>
-            <div className="sheet-sub">عرض سعر</div>
+          <div className="sheet-brand">
+            <WindowMark />
+            <div>
+              <h1>{profile?.company ?? ''}</h1>
+              {info?.company_address && <div>{info.company_address}</div>}
+              <div className="sheet-contact">
+                {info?.company_phone && <span dir="ltr">{info.company_phone}</span>}
+                {info?.tax_number && <span>الرقم الضريبي: {info.tax_number}</span>}
+              </div>
+            </div>
           </div>
-          <div className="sheet-number">
-            <span className="sheet-label">رقم العرض</span>
+          <div className="sheet-title">
+            <span>عرض سعر</span>
             <strong>{quoteTitle(q)}</strong>
           </div>
         </header>
+        <div className="sheet-strip">
+          <span>التاريخ: {when}</span>
+          <span>الأعمال: {q.window_name}</span>
+          {q.status === 'draft' ? <span className="sheet-draft">مسودة غير معتمدة</span> : <span>الحالة: معتمد</span>}
+        </div>
 
         <section className="sheet-grid">
           <div className="sheet-box">
-            <h2>بيانات الشركة</h2>
-            <div>{profile?.company ?? ''}</div>
-            {info?.company_address && <div>{info.company_address}</div>}
-            {info?.company_phone && <div dir="ltr">{info.company_phone}</div>}
-            {info?.tax_number && <div>الرقم الضريبي: {info.tax_number}</div>}
-          </div>
-          <div className="sheet-box">
-            <h2>بيانات العميل</h2>
-            <strong>{q.customer_name}</strong>
+            <h2>السادة / العميل</h2>
+            <strong className="sheet-client">{q.customer_name}</strong>
             {c?.phone && <div dir="ltr">{c.phone}</div>}
             {c?.address && <div>{c.address}</div>}
           </div>
           <div className="sheet-box">
             <h2>بيانات العرض</h2>
+            <div>رقم العرض: {quoteTitle(q)}</div>
             <div>التاريخ: {when}</div>
-            <div>الأعمال: {q.window_name}</div>
-            {q.status === 'draft' ? <span className="sheet-draft">مسودة غير معتمدة</span> : <div>الحالة: معتمد</div>}
+            <div>عدد الوحدات: {row.count}</div>
           </div>
         </section>
 
@@ -98,35 +114,8 @@ export default function QuotePrint({ id }: { id: string }) {
           </tbody>
         </table>
 
-        <table className="sheet-totals">
-          <tbody>
-            {mode !== 'gross' && (
-              <tr>
-                <td>{mode === 'net_only' ? 'إجمالي الأعمال (غير شامل الضريبة)' : 'إجمالي الأعمال قبل الضريبة'}</td>
-                <td>{num(q.net_total)}</td>
-              </tr>
-            )}
-            {mode === 'net_plus_tax' &&
-              (taxes.data ?? []).map((t) => (
-                <tr key={t.name} className="tax">
-                  <td>
-                    {t.name} ({num(t.rate)}%)
-                  </td>
-                  <td>{num(t.amount)}</td>
-                </tr>
-              ))}
-            {mode !== 'net_only' && (
-              <tr className="grand">
-                <td>{mode === 'gross' ? 'الإجمالي (شامل الضريبة)' : 'الإجمالي النهائي'}</td>
-                <td>{num(quoteTotal(q))}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-        {mode === 'net_only' && <div className="sheet-label">الأسعار غير شاملة الضريبة.</div>}
-
-        {(q.notes || info?.quote_terms) && (
-          <section className="sheet-grid two">
+        <section className="sheet-mid">
+          <div className="sheet-notes">
             {q.notes && (
               <div className="sheet-box">
                 <h2>ملاحظات</h2>
@@ -139,8 +128,40 @@ export default function QuotePrint({ id }: { id: string }) {
                 <div className="sheet-text">{info.quote_terms}</div>
               </div>
             )}
-          </section>
-        )}
+          </div>
+          <table className="sheet-totals">
+            <tbody>
+              {mode !== 'gross' && (
+                <tr>
+                  <td>{mode === 'net_only' ? 'إجمالي الأعمال (غير شامل الضريبة)' : 'إجمالي الأعمال قبل الضريبة'}</td>
+                  <td>{num(q.net_total)}</td>
+                </tr>
+              )}
+              {mode === 'net_plus_tax' &&
+                (taxes.data ?? []).map((t) => (
+                  <tr key={t.name} className="tax">
+                    <td>
+                      {t.name} ({num(t.rate)}%)
+                    </td>
+                    <td>{num(t.amount)}</td>
+                  </tr>
+                ))}
+              {mode !== 'net_only' && (
+                <tr className="grand">
+                  <td>{mode === 'gross' ? 'الإجمالي (شامل الضريبة)' : 'الإجمالي النهائي'}</td>
+                  <td>{num(quoteTotal(q))}</td>
+                </tr>
+              )}
+              {mode === 'net_only' && (
+                <tr>
+                  <td colSpan={2} className="sheet-label">
+                    الأسعار غير شاملة الضريبة.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </section>
 
         <div className="sheet-sign">
           <div>
@@ -155,7 +176,12 @@ export default function QuotePrint({ id }: { id: string }) {
           </div>
         </div>
         <footer className="sheet-foot">
-          {quoteTitle(q)} · {when}
+          <span>
+            {quoteTitle(q)} · {when}
+          </span>
+          <span dir="ltr" className="sheet-wordmark">
+            ALUMETRIX
+          </span>
         </footer>
       </article>
     </div>
