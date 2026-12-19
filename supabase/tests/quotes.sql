@@ -11,7 +11,8 @@ insert into public.customers (name) values ('Customer of A');
 insert into public.materials (kind, code, name, unit, bar_length_mm) values ('profile', 'P1', 'Frame', 'm', 6000);
 insert into public.materials (kind, code, name, unit) values ('glass', 'G1', 'Glass', 'm2');
 insert into public.materials (kind, code, name, unit) values ('accessory', 'A1', 'No price yet', 'piece');
-insert into public.material_prices (material_id, price) select id, 180 from public.materials where code = 'P1';
+insert into public.material_prices (material_id, price, valid_from)
+  select id, 180, current_date - 1 from public.materials where code = 'P1';
 insert into public.material_prices (material_id, price, valid_from)
   select id, 450, current_date - 1 from public.materials where code = 'G1';
 insert into public.quotes (customer_id, window_name, width_cm, height_cm)
@@ -77,35 +78,66 @@ do $$ begin
 exception when raise_exception then insert into r values ('issued_quote_cannot_go_back', true);
 end $$;
 
--- ===== new version: same number, today's prices, changed prices kept =====
+-- ===== new version, kept prices: every line exactly as on the issued version, even after the list changed =====
 reset role;
 insert into public.material_prices (company_id, material_id, price)
   select company_id, id, 500 from public.materials where code = 'G1';
+insert into public.material_prices (company_id, material_id, price, valid_from)
+  select company_id, id, 170, current_date from public.materials where code = 'P1';
 -- the owner makes the new version: the changed price still shows the admin who changed it, and when
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a2"}', true);
 set local role authenticated;
-insert into ids select 'v2', public.new_quote_version((select id from ids where name = 'quote'));
+do $$ begin
+  perform public.new_quote_version((select id from ids where name = 'quote'), null);
+  insert into r values ('new_version_needs_a_pricing_choice', false);
+exception when raise_exception then insert into r values ('new_version_needs_a_pricing_choice', true);
+end $$;
+insert into ids select 'v2', public.new_quote_version((select id from ids where name = 'quote'), 'kept');
 insert into r select 'new_version_same_number',
-  (select number = 1 and version = 2 and status = 'draft' from public.quotes where id = (select id from ids where name = 'v2'));
-insert into r select 'new_version_uses_todays_price', (select price = 500 and list_price = 500 from public.quote_lines l
-  join public.materials m on m.id = l.material_id where m.code = 'G1' and l.quote_id = (select id from ids where name = 'v2'));
-insert into r select 'new_version_keeps_changed_price', (select price = 170 and price_reason = 'Old stock'
-  from public.quote_lines where quote_id = (select id from ids where name = 'v2') and price_reason is not null);
-insert into r select 'new_version_keeps_who_changed_price',
-  (select n.price_changed_by = '00000000-0000-4000-8000-0000000000a1' and n.price_changed_at = o.price_changed_at
-   from public.quote_lines n join public.quote_lines o on o.id = n.source_line_id
-   where n.quote_id = (select id from ids where name = 'v2') and n.price_reason is not null);
+  (select number = 1 and version = 2 and status = 'draft' and pricing = 'kept' from public.quotes
+   where id = (select id from ids where name = 'v2'));
+insert into r select 'kept_version_copies_every_line_exactly', (
+  select count(*) = 2 and bool_and(n.list_price = o.list_price and n.price = o.price and n.quantity = o.quantity
+    and n.price_reason is not distinct from o.price_reason and n.price_changed_by is not distinct from o.price_changed_by
+    and n.price_changed_at is not distinct from o.price_changed_at)
+  from public.quote_lines n join public.quote_lines o on o.id = n.source_line_id
+  where n.quote_id = (select id from ids where name = 'v2'));
+-- today's list price of P1 is now 170, the same as the changed price: the reason and who changed it still stay
+insert into r select 'kept_version_keeps_reason_even_when_list_matches',
+  (select price = 170 and list_price = 180 and price_reason = 'Old stock'
+     and price_changed_by = '00000000-0000-4000-8000-0000000000a1'
+   from public.quote_lines where quote_id = (select id from ids where name = 'v2') and price_reason is not null);
+update public.quote_lines set quantity = 6 where quote_id = (select id from ids where name = 'v2') and price_reason is not null;
+insert into r select 'quantity_change_keeps_price_record',
+  (select price = 170 and price_reason = 'Old stock' and price_changed_by = '00000000-0000-4000-8000-0000000000a1'
+   from public.quote_lines where quote_id = (select id from ids where name = 'v2') and quantity = 6);
 insert into r select 'new_version_made_by_owner', (select created_by = '00000000-0000-4000-8000-0000000000a2' from public.quotes
   where id = (select id from ids where name = 'v2'));
-insert into r select 'old_version_untouched', (select total = 5.4 * 170 + 1.5 * 450 from public.quote_list
-  where id = (select id from ids where name = 'quote'));
+update public.quotes set pricing = 'current' where id = (select id from ids where name = 'v2');
+insert into r select 'pricing_choice_cannot_change', (select pricing = 'kept' from public.quotes
+  where id = (select id from ids where name = 'v2'));
+insert into r select 'old_version_untouched', (select total = 5.4 * 170 + 1.5 * 450 and list_total = 5.4 * 180 + 1.5 * 450
+  from public.quote_list where id = (select id from ids where name = 'quote'));
+update public.quotes set status = 'issued' where id = (select id from ids where name = 'v2');
+
+-- ===== new version, current prices: every line at today's list, no changed price carried over =====
+insert into ids select 'v3', public.new_quote_version((select id from ids where name = 'v2'), 'current');
+insert into r select 'current_version_uses_todays_prices', (
+  select count(*) = 2 and bool_and(n.price = n.list_price and n.price_reason is null and n.price_changed_by is null
+    and n.list_price = case m.code when 'G1' then 500 else 170 end)
+  from public.quote_lines n join public.materials m on m.id = n.material_id
+  where n.quote_id = (select id from ids where name = 'v3'));
+insert into r select 'current_version_keeps_quantities', (select sum(quantity) = 6 + 1.5 from public.quote_lines
+  where quote_id = (select id from ids where name = 'v3'));
+insert into r select 'each_version_keeps_its_own_prices', (
+  select array_agg(total order by version) = array[5.4 * 170 + 1.5 * 450, 6 * 170 + 1.5 * 450, 6 * 170 + 1.5 * 500]::numeric[]
+  from public.quote_list where number = 1);
 do $$ begin
-  perform public.new_quote_version((select id from ids where name = 'quote'));
+  perform public.new_quote_version((select id from ids where name = 'quote'), 'current');
   insert into r values ('one_draft_per_number', false);
 exception when unique_violation then insert into r values ('one_draft_per_number', true);
 end $$;
 do $$ begin
-  update public.quotes set status = 'issued' where id = (select id from ids where name = 'v2');
   delete from public.quote_lines where quote_id = (select id from ids where name = 'v2');
   insert into r values ('cannot_empty_issued', false);
 exception when raise_exception then insert into r values ('cannot_empty_issued', true);
@@ -158,13 +190,13 @@ with d as (delete from public.quote_lines returning 1)
   insert into r select 'other_factory_cannot_delete_lines', count(*) = 0 from d;
 do $$ begin
   insert into public.quote_lines (quote_id, material_id, quantity)
-    select (select id from ids where name = 'v2'), (select id from ids where name = 'p1'), 1;
+    select (select id from ids where name = 'v3'), (select id from ids where name = 'p1'), 1;
   insert into r values ('other_factory_cannot_add_lines', false);
 exception when insufficient_privilege or foreign_key_violation then
   insert into r values ('other_factory_cannot_add_lines', true);
 end $$;
 do $$ begin
-  perform public.new_quote_version((select id from ids where name = 'quote'));
+  perform public.new_quote_version((select id from ids where name = 'quote'), 'kept');
   insert into r values ('other_factory_cannot_copy_quote', false);
 exception when no_data_found then insert into r values ('other_factory_cannot_copy_quote', true);
 end $$;

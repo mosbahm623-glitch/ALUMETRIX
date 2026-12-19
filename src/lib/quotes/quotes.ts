@@ -4,6 +4,13 @@ import { numberOrNull, textOrNull } from '../core/format'
 export type Status = 'draft' | 'issued'
 export const STATUS_LABEL: Record<Status, string> = { draft: 'مسودة', issued: 'معتمد' }
 
+/** How a new version is priced, chosen before it is made: the old version's prices exactly, or today's list. */
+export type Pricing = 'kept' | 'current'
+export const PRICING_LABEL: Record<Pricing, string> = {
+  kept: 'بأسعار النسخة القديمة',
+  current: 'بأسعار النهارده',
+}
+
 export type Quote = {
   id: string
   number: number
@@ -21,10 +28,11 @@ export type Quote = {
   total: number
   list_total: number
   lines: number
+  pricing: Pricing | null
 }
 
 const QUOTE_COLUMNS =
-  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,status,issued_at,created_at,total,list_total,lines'
+  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,status,issued_at,created_at,total,list_total,lines,pricing'
 
 /** Every quote, newest number first, each number's versions newest first. */
 export const fetchQuotes = () =>
@@ -91,8 +99,9 @@ export const saveQuote = (row: QuoteRow, id?: string) =>
 /** Locks the quote for good. */
 export const issueQuote = (id: string) => supabase.from('quotes').update({ status: 'issued' }).eq('id', id)
 
-/** A new draft of an issued quote: same number, today's prices, changed prices kept with their reason. */
-export const newVersion = (id: string) => supabase.rpc('new_quote_version', { p_quote: id })
+/** A new draft of an issued quote, same number, priced the way the person chose. The issued one never changes. */
+export const newVersion = (id: string, pricing: Pricing) =>
+  supabase.rpc('new_quote_version', { p_quote: id, p_pricing: pricing })
 
 /** What to tell the person when a new version can't be made, from the database's reason. */
 export function versionErrorText(message: string): string {

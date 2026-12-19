@@ -79,8 +79,32 @@ test('an issued quote is locked and offers a new version', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'إضافة' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'تعديل', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'نسخة جديدة للتعديل' }).click()
+  const dialog = page.getByRole('dialog')
+  // nothing is made until the person picks how the new version is priced
+  await dialog.getByRole('button', { name: 'اعمل النسخة' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('اختار الأسعار')
+  expect(sent).toHaveLength(0)
+  await dialog.getByRole('radio', { name: /بأسعار النسخة القديمة/ }).check()
+  await dialog.getByRole('button', { name: 'اعمل النسخة' }).click()
   await expect.poll(() => sent.length).toBe(1)
-  expect(sent[0]).toEqual({ method: 'POST', path: '/rest/v1/rpc/new_quote_version', body: { p_quote: 'q1' } })
+  expect(sent[0]).toEqual({
+    method: 'POST',
+    path: '/rest/v1/rpc/new_quote_version',
+    body: { p_quote: 'q1', p_pricing: 'kept' },
+  })
+})
+
+test("a new version can start at today's prices", async ({ page }) => {
+  const sent = await mockApi(page, { issued: true })
+  await signIn(page, 'quotes/q1')
+  await page.getByRole('button', { name: 'نسخة جديدة للتعديل' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('radio', { name: /بأسعار النهارده/ })
+    .check()
+  await page.getByRole('dialog').getByRole('button', { name: 'اعمل النسخة' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toMatchObject({ body: { p_quote: 'q1', p_pricing: 'current' } })
 })
 
 test('a user without the quotes right does not see quotes', async ({ page }) => {
