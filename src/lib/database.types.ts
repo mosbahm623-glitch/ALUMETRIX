@@ -11,13 +11,17 @@ type CustomerRow = {
   created_by: string | null
   created_at: string
 }
+type ListRow = { id: string; company_id: string; name: string; sort: number; is_active: boolean; created_at: string }
+type ListInsert = { name: string; sort?: number; is_active?: boolean }
 type MaterialRow = {
   id: string
   company_id: string
-  kind: 'profile' | 'glass' | 'accessory'
   code: string
   name: string
-  unit: 'kg' | 'bar' | 'm' | 'm2' | 'piece'
+  category_id: string
+  purchase_unit_id: string
+  usage_unit_id: string
+  conversion_factor: number
   bar_length_mm: number | null
   weight_kg_per_m: number | null
   is_active: boolean
@@ -92,12 +96,32 @@ export type Database = {
       >
       materials: Table<
         MaterialRow,
-        Pick<MaterialRow, 'kind' | 'code' | 'name' | 'unit'> &
-          Partial<Pick<MaterialRow, 'bar_length_mm' | 'weight_kg_per_m' | 'is_active'>>
+        Pick<MaterialRow, 'code' | 'name' | 'category_id' | 'purchase_unit_id' | 'usage_unit_id'> &
+          Partial<Pick<MaterialRow, 'conversion_factor' | 'bar_length_mm' | 'weight_kg_per_m' | 'is_active'>>
       >
       material_prices: Table<
         PriceRow,
         Pick<PriceRow, 'material_id' | 'price'> & Partial<Pick<PriceRow, 'valid_from' | 'note'>>
+      >
+      material_families: Table<ListRow, ListInsert>
+      item_categories: Table<ListRow, ListInsert>
+      units: Table<ListRow, ListInsert>
+      profile_systems: Table<
+        {
+          id: string
+          company_id: string
+          family_id: string
+          name: string
+          maker: string | null
+          notes: string | null
+          is_active: boolean
+          created_at: string
+        },
+        { family_id: string; name: string; maker?: string | null; notes?: string | null; is_active?: boolean }
+      >
+      system_items: Table<
+        { id: string; company_id: string; system_id: string; material_id: string; note: string | null; created_at: string },
+        { system_id: string; material_id: string; note?: string | null }
       >
       quotes: Table<
         QuoteRow,
@@ -114,8 +138,54 @@ export type Database = {
       material_list: {
         Row: Pick<
           MaterialRow,
-          'id' | 'kind' | 'code' | 'name' | 'unit' | 'bar_length_mm' | 'weight_kg_per_m' | 'is_active'
-        > & { current_price: number | null; price_from: string | null }
+          | 'id'
+          | 'code'
+          | 'name'
+          | 'category_id'
+          | 'purchase_unit_id'
+          | 'usage_unit_id'
+          | 'conversion_factor'
+          | 'bar_length_mm'
+          | 'weight_kg_per_m'
+          | 'is_active'
+        > & {
+          category_name: string
+          category_sort: number
+          purchase_unit: string
+          usage_unit: string
+          current_price: number | null
+          price_from: string | null
+          system_count: number
+        }
+        Relationships: []
+      }
+      system_list: {
+        Row: {
+          id: string
+          family_id: string
+          family_name: string
+          name: string
+          maker: string | null
+          notes: string | null
+          is_active: boolean
+          item_count: number
+        }
+        Relationships: []
+      }
+      system_item_list: {
+        Row: Record<string, unknown>
+        Relationships: []
+      }
+      change_log_list: {
+        Row: {
+          id: number
+          table_name: string
+          row_id: string
+          action: 'insert' | 'update' | 'delete'
+          changes: Record<string, [unknown, unknown]>
+          changed_at: string
+          changed_by_name: string | null
+        }
         Relationships: []
       }
       quote_list: {
@@ -150,11 +220,12 @@ export type Database = {
           | 'price_changed_at'
           | 'created_at'
         > &
-          Pick<MaterialRow, 'code' | 'name' | 'unit'> & { price_changed_by_name: string | null; amount: number }
+          Pick<MaterialRow, 'code' | 'name'> & { unit: string | null; price_changed_by_name: string | null; amount: number }
         Relationships: []
       }
     }
     Functions: {
+      copy_system_items: { Args: { p_target: string; p_source: string }; Returns: number }
       new_quote_version: { Args: { p_quote: string; p_pricing: 'kept' | 'current' }; Returns: string }
     }
     Enums: Record<string, never>

@@ -4,7 +4,6 @@ import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { dateText, num } from '../../lib/core/format'
-import { UNIT_LABEL } from '../../lib/materials/materials'
 import { fetchLines, fetchQuote, quoteTitle, PRICING_LABEL, STATUS_LABEL, type Line } from '../../lib/quotes/quotes'
 import AddLine from './AddLine'
 import IssueDialog from './IssueDialog'
@@ -119,7 +118,7 @@ export default function QuoteView({ id }: { id: string }) {
                     {l.name}
                   </td>
                   <td>
-                    {num(l.quantity)} {UNIT_LABEL[l.unit]}
+                    {num(l.quantity)} {l.unit}
                   </td>
                   <td>
                     {num(l.price)}

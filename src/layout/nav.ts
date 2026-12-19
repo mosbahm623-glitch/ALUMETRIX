@@ -1,4 +1,4 @@
-import { FileText, Home, Package, UserCog, Users, type LucideIcon } from 'lucide-react'
+import { FileText, Home, Layers, Package, Settings, UserCog, Users, type LucideIcon } from 'lucide-react'
 import type { Module } from '../lib/users/permissions'
 
 export type NavItem = {
@@ -14,9 +14,11 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { path: 'home', label: 'الرئيسية', icon: Home },
   { path: 'customers', label: 'العملاء', icon: Users, module: 'customers' },
-  { path: 'materials', label: 'الخامات والأسعار', icon: Package, module: 'materials' },
+  { path: 'systems', label: 'الأنظمة', icon: Layers, module: 'systems' },
+  { path: 'items', label: 'الأصناف والأسعار', icon: Package, module: 'systems' },
   { path: 'quotes', label: 'عروض الأسعار', icon: FileText, module: 'quotes' },
   { path: 'users', label: 'المستخدمين', icon: UserCog, staffOnly: true },
+  { path: 'settings', label: 'الإعدادات', icon: Settings, staffOnly: true },
 ]
 
 type Access = { can: (module: Module) => boolean; isStaff: boolean }

@@ -2,14 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { useAsync } from '../../lib/core/useAsync'
 import { num } from '../../lib/core/format'
-import { fetchMaterials, KIND_LABEL, UNIT_LABEL, type Kind } from '../../lib/materials/materials'
+import { fetchItems } from '../../lib/items/items'
 import { addLine, lineRow } from '../../lib/quotes/quotes'
-
-const KINDS = Object.keys(KIND_LABEL) as Kind[]
 
 /** Pick a material, type the quantity. The price comes from the price list by itself. */
 export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded: () => void }) {
-  const materials = useAsync(fetchMaterials)
+  const materials = useAsync(fetchItems)
   const [form, setForm] = useState({ materialId: '', quantity: '' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,13 +33,13 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
         <span>الخامة</span>
         <select value={form.materialId} onChange={(e) => setForm({ ...form, materialId: e.target.value })}>
           <option value="">اختار الخامة</option>
-          {KINDS.map((k) => (
-            <optgroup key={k} label={KIND_LABEL[k]}>
+          {[...new Set(usable.map((m) => m.category_name))].map((k) => (
+            <optgroup key={k} label={k}>
               {usable
-                .filter((m) => m.kind === k)
+                .filter((m) => m.category_name === k)
                 .map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.code} · {m.name} ({num(m.current_price!)} / {UNIT_LABEL[m.unit]})
+                    {m.code} · {m.name} ({num(m.current_price!)} / {m.purchase_unit})
                   </option>
                 ))}
             </optgroup>
@@ -49,7 +47,7 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
         </select>
       </label>
       <label className="field">
-        <span>الكمية{picked ? ` (${UNIT_LABEL[picked.unit]})` : ''}</span>
+        <span>الكمية{picked ? ` (${picked.purchase_unit})` : ''}</span>
         <input
           value={form.quantity}
           onChange={(e) => setForm({ ...form, quantity: e.target.value })}

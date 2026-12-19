@@ -8,9 +8,15 @@ grant all on r, ids to anon, authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1"}', true);
 set local role authenticated;
 insert into public.customers (name) values ('Customer of A');
-insert into public.materials (kind, code, name, unit, bar_length_mm) values ('profile', 'P1', 'Frame', 'm', 6000);
-insert into public.materials (kind, code, name, unit) values ('glass', 'G1', 'Glass', 'm2');
-insert into public.materials (kind, code, name, unit) values ('accessory', 'A1', 'No price yet', 'piece');
+insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id, bar_length_mm)
+  select 'P1', 'Frame', c.id, u.id, u.id, 6000 from public.item_categories c, public.units u
+  where c.name = 'قطاع' and u.name = 'متر';
+insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
+  select 'G1', 'Glass', c.id, u.id, u.id from public.item_categories c, public.units u
+  where c.name = 'زجاج' and u.name = 'متر مربع';
+insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
+  select 'A1', 'No price yet', c.id, u.id, u.id from public.item_categories c, public.units u
+  where c.name = 'إكسسوار' and u.name = 'قطعة';
 insert into public.material_prices (material_id, price, valid_from)
   select id, 180, current_date - 1 from public.materials where code = 'P1';
 insert into public.material_prices (material_id, price, valid_from)
@@ -151,7 +157,9 @@ do $$ begin
   insert into r values ('copy_only_from_same_quote', false);
 exception when raise_exception then insert into r values ('copy_only_from_same_quote', true);
 end $$;
-insert into public.materials (kind, code, name, unit) values ('accessory', 'S1', 'Stopped', 'piece');
+insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
+  select 'S1', 'Stopped', c.id, u.id, u.id from public.item_categories c, public.units u
+  where c.name = 'إكسسوار' and u.name = 'قطعة';
 insert into public.material_prices (material_id, price) select id, 10 from public.materials where code = 'S1';
 update public.materials set is_active = false where code = 'S1';
 do $$ begin

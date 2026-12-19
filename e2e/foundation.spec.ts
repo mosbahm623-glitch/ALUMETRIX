@@ -27,9 +27,10 @@ test('adds a customer', async ({ page }) => {
 
 test('shows the price in force and adds a new price without touching the old ones', async ({ page }) => {
   const sent = await mockApi(page)
-  await signIn(page, 'materials')
-  await expect(page.getByRole('cell', { name: '250 / كيلو' })).toBeVisible()
-  await page.getByRole('button', { name: 'الأسعار' }).click()
+  await signIn(page, 'items')
+  await expect(page.getByRole('cell', { name: '250 / عود' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'مشترك في 2 أنظمة' })).toBeVisible()
+  await page.getByRole('button', { name: 'البطاقة' }).click()
   await expect(page.getByRole('cell', { name: 'زيادة المورد' })).toBeVisible()
   await page.getByLabel(/السعر الجديد/).fill('265')
   await page.getByLabel('يبدأ من').fill('2026-12-15')
@@ -43,12 +44,31 @@ test('shows the price in force and adds a new price without touching the old one
   ])
 })
 
-test('a user who may only view customers cannot add or open materials', async ({ page }) => {
+test('adds a system and shows its items with the price in force', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'systems')
+  await expect(page.getByRole('link', { name: 'جرار 100' })).toBeVisible()
+  await page.getByRole('button', { name: 'نظام جديد' }).click()
+  await page.getByRole('dialog').getByLabel('نوع الخامة').selectOption('f1')
+  await page.getByLabel('اسم النظام').fill(' كومبين ')
+  await page.getByRole('button', { name: 'حفظ' }).click()
+  expect(sent).toContainEqual({
+    method: 'POST',
+    path: '/rest/v1/profile_systems',
+    body: { family_id: 'f1', name: 'كومبين', maker: null, notes: null, is_active: true },
+  })
+  await page.goto('./#/systems/s1')
+  await expect(page.getByRole('heading', { name: 'جرار 100' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '250 / عود' })).toBeVisible()
+})
+
+test('a user who may only view customers cannot add or open systems and items', async ({ page }) => {
   await mockApi(page, { user: [{ module: 'customers', level: 'view' }] })
   await signIn(page, 'customers')
   await expect(page.getByRole('cell', { name: 'أحمد سمير' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'عميل جديد' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'الخامات والأسعار' })).toHaveCount(0)
-  await page.goto('./#/materials')
+  await expect(page.getByRole('link', { name: 'الأصناف والأسعار' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'الإعدادات' })).toHaveCount(0)
+  await page.goto('./#/items')
   await expect(page.getByRole('heading', { name: 'مفيش صلاحية للصفحة دي' })).toBeVisible()
 })

@@ -21,19 +21,19 @@ test('the admin makes an account with a temporary password', async ({ page }) =>
 test('the admin opens a page for a user and cannot edit his own account', async ({ page }) => {
   const sent = await mockApi(page)
   await signIn(page, 'users')
-  await expect(page.getByRole('cell', { name: 'الخامات والأسعار' })).toHaveCount(0)
+  await expect(page.getByRole('cell', { name: 'الأنظمة والأصناف' })).toHaveCount(0)
   await expect(page.getByRole('cell', { name: 'العملاء (عرض)' })).toBeVisible()
   // his own row does not open
   await page.getByRole('cell', { name: /محمود/ }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('cell', { name: 'سعيد' }).click()
-  await page.getByLabel('الخامات والأسعار').selectOption('edit')
+  await page.getByLabel('الأنظمة والأصناف').selectOption('edit')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
   expect(sent).toContainEqual({
     method: 'POST',
     path: '/rest/v1/user_permissions',
-    body: { user_id: '44444444-4444-4444-8444-444444444441', module: 'materials', level: 'edit' },
+    body: { user_id: '44444444-4444-4444-8444-444444444441', module: 'systems', level: 'edit' },
   })
   expect(sent.filter((s) => s.path === '/rest/v1/user_permissions')).toHaveLength(1)
 })
