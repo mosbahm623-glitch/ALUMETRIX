@@ -1,9 +1,16 @@
 import { supabase } from '../supabase'
 import { textOrNull } from '../core/format'
 
-/** The simple lists a factory edits: material families, item categories, units, colours, suppliers, product types and opening methods. */
+/** The simple lists a factory edits: material families, item categories, units, colours, suppliers, product types, opening methods and component types. */
 export type ListName =
-  'material_families' | 'item_categories' | 'units' | 'colors' | 'suppliers' | 'product_types' | 'opening_types'
+  | 'material_families'
+  | 'item_categories'
+  | 'units'
+  | 'colors'
+  | 'suppliers'
+  | 'product_types'
+  | 'opening_types'
+  | 'component_types'
 export type ListEntry = { id: string; name: string; sort: number; is_active: boolean }
 
 export const LIST_TITLE: Record<ListName, string> = {
@@ -13,6 +20,7 @@ export const LIST_TITLE: Record<ListName, string> = {
   colors: 'الألوان',
   suppliers: 'الموردين',
   product_types: 'أنواع المنتج',
+  component_types: 'أنواع مكونات الموديل',
   opening_types: 'طرق الفتح',
 }
 
