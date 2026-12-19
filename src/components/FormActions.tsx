@@ -3,10 +3,12 @@ export default function FormActions({
   busy,
   error,
   onCancel,
+  submitLabel = 'حفظ',
 }: {
   busy: boolean
   error: string | null
   onCancel: () => void
+  submitLabel?: string
 }) {
   return (
     <>
@@ -17,7 +19,7 @@ export default function FormActions({
       )}
       <div className="form-actions">
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? 'لحظة...' : 'حفظ'}
+          {busy ? 'لحظة...' : submitLabel}
         </button>
         <button className="btn btn-ghost" type="button" onClick={onCancel}>
           إلغاء

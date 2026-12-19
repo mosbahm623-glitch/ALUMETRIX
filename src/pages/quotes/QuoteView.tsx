@@ -5,19 +5,12 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { dateText, num } from '../../lib/core/format'
 import { UNIT_LABEL } from '../../lib/materials/materials'
-import {
-  fetchLines,
-  fetchQuote,
-  newVersion,
-  quoteTitle,
-  versionErrorText,
-  STATUS_LABEL,
-  type Line,
-} from '../../lib/quotes/quotes'
+import { fetchLines, fetchQuote, quoteTitle, PRICING_LABEL, STATUS_LABEL, type Line } from '../../lib/quotes/quotes'
 import AddLine from './AddLine'
 import IssueDialog from './IssueDialog'
 import LineDialog from './LineDialog'
 import QuoteDialog from './QuoteDialog'
+import VersionDialog from './VersionDialog'
 
 /** One quote: the window, the lines (material × quantity × price) and the total. */
 export default function QuoteView({ id }: { id: string }) {
@@ -29,20 +22,13 @@ export default function QuoteView({ id }: { id: string }) {
   const [editingHead, setEditingHead] = useState(false)
   const [editingLine, setEditingLine] = useState<Line | null>(null)
   const [issuing, setIssuing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [versioning, setVersioning] = useState(false)
   const q = quote.data
   const draft = q?.status === 'draft'
   const canEdit = can('quotes', 'edit') && draft
   const reload = () => {
     quote.reload()
     lines.reload()
-  }
-
-  async function makeVersion() {
-    setError(null)
-    const { data, error: err } = await newVersion(id)
-    if (err || !data) return setError(versionErrorText(err?.message ?? ''))
-    window.location.hash = `#/quotes/${data}`
   }
 
   if (quote.loading) return <p className="muted">بيحمّل...</p>
@@ -58,7 +44,7 @@ export default function QuoteView({ id }: { id: string }) {
       </a>
       <PageHead
         title={quoteTitle(q)}
-        note={`${q.customer_name} · ${STATUS_LABEL[q.status]}${q.issued_at ? ` يوم ${dateText(q.issued_at.slice(0, 10))}` : ''}`}
+        note={`${q.customer_name} · ${STATUS_LABEL[q.status]}${q.issued_at ? ` يوم ${dateText(q.issued_at.slice(0, 10))}` : ''}${q.pricing ? ` · ${PRICING_LABEL[q.pricing]}` : ''}`}
         actions={
           <>
             {canEdit && (
@@ -72,18 +58,13 @@ export default function QuoteView({ id }: { id: string }) {
               </button>
             )}
             {!draft && can('quotes', 'edit') && (
-              <button className="btn btn-primary" onClick={() => void makeVersion()}>
+              <button className="btn btn-primary" onClick={() => setVersioning(true)}>
                 <Copy size={16} aria-hidden="true" /> نسخة جديدة للتعديل
               </button>
             )}
           </>
         }
       />
-      {error && (
-        <p className="msg msg-error" role="alert">
-          {error}
-        </p>
-      )}
       <div className="quote-head">
         <div>
           <div className="muted small">الشباك</div>
@@ -190,6 +171,15 @@ export default function QuoteView({ id }: { id: string }) {
           onSaved={() => {
             setEditingLine(null)
             reload()
+          }}
+        />
+      )}
+      {versioning && (
+        <VersionDialog
+          quote={q}
+          onClose={() => setVersioning(false)}
+          onMade={(newId) => {
+            window.location.hash = `#/quotes/${newId}`
           }}
         />
       )}

@@ -49,6 +49,7 @@ type QuoteRow = {
   issued_by: string | null
   created_by: string | null
   created_at: string
+  pricing: 'kept' | 'current' | null
 }
 type QuoteLineRow = {
   id: string
@@ -132,6 +133,7 @@ export type Database = {
           | 'status'
           | 'issued_at'
           | 'created_at'
+          | 'pricing'
         > & { customer_name: string; total: number; list_total: number; lines: number }
         Relationships: []
       }
@@ -153,7 +155,7 @@ export type Database = {
       }
     }
     Functions: {
-      new_quote_version: { Args: { p_quote: string }; Returns: string }
+      new_quote_version: { Args: { p_quote: string; p_pricing: 'kept' | 'current' }; Returns: string }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
