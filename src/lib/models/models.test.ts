@@ -37,7 +37,7 @@ describe('modelRow', () => {
   })
   it('needs system, type, opening method and name', () => {
     expect(modelRow({ ...ok, systemId: '' })).toEqual({ error: 'اختار نظام القطاعات' })
-    expect(modelRow({ ...ok, productTypeId: '' })).toEqual({ error: 'اختار النوع: شباك أو باب' })
+    expect(modelRow({ ...ok, productTypeId: '' })).toEqual({ error: 'اختار نوع المنتج' })
     expect(modelRow({ ...ok, openingTypeId: '' })).toEqual({ error: 'اختار طريقة الفتح' })
     expect(modelRow({ ...ok, name: ' ' })).toEqual({ error: 'اكتب اسم الموديل' })
   })

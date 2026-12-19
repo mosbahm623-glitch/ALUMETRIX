@@ -12,7 +12,7 @@ export const LIST_TITLE: Record<ListName, string> = {
   units: 'الوحدات',
   colors: 'الألوان',
   suppliers: 'الموردين',
-  product_types: 'أنواع المنتج (شباك، باب...)',
+  product_types: 'أنواع المنتج',
   opening_types: 'طرق الفتح',
 }
 
@@ -26,6 +26,9 @@ export function saveEntry(list: ListName, row: { name: string; is_active?: boole
   const body = { ...row, name }
   return Promise.resolve(id ? supabase.from(list).update(body).eq('id', id) : supabase.from(list).insert(body))
 }
+
+/** Removes an entry nobody uses. Fails (foreign key, code 23503) when something still points at it: stop it instead. */
+export const deleteEntry = (list: ListName, id: string) => supabase.from(list).delete().eq('id', id)
 
 /** The entries to pick from: the active ones, plus the one already chosen even if it has since been stopped. */
 export const choices = (entries: ListEntry[] | null, chosen?: string) =>

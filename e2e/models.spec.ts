@@ -54,3 +54,26 @@ test('a quote can name its model, which fills the window name', async ({ page })
     }),
   )
 })
+
+test('the product types and opening methods can be added, renamed, stopped and deleted from settings', async ({
+  page,
+}) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'settings')
+  await expect(page.getByRole('heading', { name: 'أنواع المنتج' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'طرق الفتح' })).toBeVisible()
+  await page.getByLabel('إضافة إلى طرق الفتح').fill('رفع')
+  await page.getByRole('button', { name: 'إضافة' }).last().click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toMatchObject({ method: 'POST', path: '/rest/v1/opening_types', body: { name: 'رفع' } })
+  const row = page.getByRole('listitem').filter({ hasText: 'باب' })
+  await row.getByRole('button', { name: 'تعديل' }).click()
+  await page.getByLabel('اسم باب').fill('باب خارجي')
+  await page.locator('li form').getByRole('button', { name: 'حفظ' }).click()
+  await expect.poll(() => sent.length).toBe(2)
+  expect(sent[1]).toMatchObject({ method: 'PATCH', path: '/rest/v1/product_types', body: { name: 'باب خارجي' } })
+  page.once('dialog', (d) => void d.accept())
+  await page.getByRole('listitem').filter({ hasText: 'سحاب' }).getByRole('button', { name: 'مسح' }).click()
+  await expect.poll(() => sent.length).toBe(3)
+  expect(sent[2]).toMatchObject({ method: 'DELETE', path: '/rest/v1/opening_types' })
+})
