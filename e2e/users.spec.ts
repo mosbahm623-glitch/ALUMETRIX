@@ -55,5 +55,7 @@ test('first sign-in with a temporary password asks for a new one', async ({ page
   await page.getByLabel('كلمة السر الجديدة').fill('my-own-pass')
   await page.getByLabel('اكتبها تاني').fill('my-own-pass')
   await page.getByRole('button', { name: 'حفظ كلمة السر' }).click()
-  await expect.poll(() => sent.map((s) => s.path)).toContain('/rest/v1/rpc/password_changed')
+  // only the sign-in service gets the new password: the database clears the flag by itself
+  await expect.poll(() => sent).toContainEqual(expect.objectContaining({ method: 'PUT', path: '/auth/v1/user' }))
+  expect(sent.filter((s) => s.path.startsWith('/rest/'))).toHaveLength(0)
 })

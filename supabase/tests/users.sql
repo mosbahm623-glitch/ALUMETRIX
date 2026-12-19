@@ -65,10 +65,26 @@ do $$ begin
   insert into r values ('user_cannot_raise_own_rights', false);
 exception when insufficient_privilege then insert into r values ('user_cannot_raise_own_rights', true);
 end $$;
-update public.profiles set must_change_password = true where id = '00000000-0000-4000-8000-0000000000a3';
-select public.password_changed();
+
+-- ===== temporary password: no rights until the password really changes =====
+insert into r select 'user_has_rights_before', private.can_view('customers');
 reset role;
-insert into r select 'password_changed_clears_flag', not must_change_password
+select set_config('request.jwt.claims', '', true);
+update public.profiles set must_change_password = true where id = '00000000-0000-4000-8000-0000000000a3';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a3"}', true);
+set local role authenticated;
+insert into r select 'temporary_password_has_no_rights', not private.can_view('customers');
+insert into r select 'temporary_password_still_sees_own_profile', must_change_password
+  from public.profiles where id = '00000000-0000-4000-8000-0000000000a3';
+do $$ begin
+  perform public.password_changed();
+  insert into r values ('app_cannot_clear_password_flag', false);
+exception when undefined_function then insert into r values ('app_cannot_clear_password_flag', true);
+end $$;
+reset role;
+select set_config('request.jwt.claims', '', true);
+update auth.users set encrypted_password = 'new hash' where id = '00000000-0000-4000-8000-0000000000a3';
+insert into r select 'new_password_clears_flag', not must_change_password
   from public.profiles where id = '00000000-0000-4000-8000-0000000000a3';
 
 -- ===== the create-user function (service key) =====

@@ -7,12 +7,18 @@ grant all on r, ids to anon, authenticated;
 -- ===== admin of factory A adds a customer, a profile and three prices (past, recent, future) =====
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1"}', true);
 set local role authenticated;
-insert into public.customers (name) values ('Customer of A');
+insert into public.customers (name, created_by) values ('Customer of A', '00000000-0000-4000-8000-0000000000a2');
 insert into public.materials (kind, code, name, unit, bar_length_mm, weight_kg_per_m)
   values ('profile', 'A-100', 'Frame', 'kg', 6000, 1.2);
 insert into ids select 'material_a', id from public.materials where code = 'A-100';
 insert into public.material_prices (material_id, price, valid_from)
   select id, v.price, current_date + v.days from ids, (values (200, -10), (250, -1), (300, 5)) v(price, days);
+insert into r select 'customer_added_by_is_who_signed_in', created_by = '00000000-0000-4000-8000-0000000000a1' from public.customers where name = 'Customer of A';
+update public.customers set created_by = '00000000-0000-4000-8000-0000000000a2' where name = 'Customer of A';
+insert into r select 'customer_added_by_never_changes', created_by = '00000000-0000-4000-8000-0000000000a1' from public.customers where name = 'Customer of A';
+insert into public.material_prices (material_id, price, valid_from, created_by)
+  select id, 100, current_date - 20, '00000000-0000-4000-8000-0000000000a2' from ids;
+insert into r select 'price_added_by_is_who_signed_in', bool_and(created_by = '00000000-0000-4000-8000-0000000000a1') from public.material_prices;
 insert into r select 'admin_sees_own_customer', count(*) = 1 from public.customers;
 insert into r select 'new_row_gets_own_company',
   (select company_id from public.customers) = '00000000-0000-4000-8000-00000000c0a1';

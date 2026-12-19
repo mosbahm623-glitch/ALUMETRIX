@@ -61,6 +61,7 @@ type QuoteLineRow = {
   price_reason: string | null
   price_changed_by: string | null
   price_changed_at: string | null
+  source_line_id: string | null
   created_at: string
 }
 
@@ -152,7 +153,6 @@ export type Database = {
       }
     }
     Functions: {
-      password_changed: { Args: Record<string, never>; Returns: undefined }
       new_quote_version: { Args: { p_quote: string }; Returns: string }
     }
     Enums: Record<string, never>

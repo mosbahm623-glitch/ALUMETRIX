@@ -5,7 +5,15 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { dateText, num } from '../../lib/core/format'
 import { UNIT_LABEL } from '../../lib/materials/materials'
-import { fetchLines, fetchQuote, newVersion, quoteTitle, STATUS_LABEL, type Line } from '../../lib/quotes/quotes'
+import {
+  fetchLines,
+  fetchQuote,
+  newVersion,
+  quoteTitle,
+  versionErrorText,
+  STATUS_LABEL,
+  type Line,
+} from '../../lib/quotes/quotes'
 import AddLine from './AddLine'
 import IssueDialog from './IssueDialog'
 import LineDialog from './LineDialog'
@@ -33,7 +41,7 @@ export default function QuoteView({ id }: { id: string }) {
   async function makeVersion() {
     setError(null)
     const { data, error: err } = await newVersion(id)
-    if (err || !data) return setError('فيه نسخة مسودة من العرض ده بالفعل، أو حصلت مشكلة. افتح قايمة العروض.')
+    if (err || !data) return setError(versionErrorText(err?.message ?? ''))
     window.location.hash = `#/quotes/${data}`
   }
 

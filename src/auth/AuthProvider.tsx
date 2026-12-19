@@ -118,8 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setOwnPassword: async (password) => {
         const { error } = await supabase.auth.updateUser({ password })
         if (error) return translateAuthError(error.message)
-        const done = await supabase.rpc('password_changed')
-        if (done.error) return 'حصلت مشكلة، جرّب تاني'
+        // the database clears must_change_password by itself once the new password is saved
         await loadProfile(session?.user.id ?? null)
         return null
       },
