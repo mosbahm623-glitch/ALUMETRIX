@@ -6,7 +6,7 @@ import {
   materialRow,
   saveMaterial,
   UNIT_LABEL,
-  UNITS_FOR,
+  UNITS,
   type Kind,
   type Material,
   type MaterialForm,
@@ -20,7 +20,7 @@ export default function MaterialDialog({ material, kind, onClose, onSaved }: Pro
     kind: material?.kind ?? kind,
     code: material?.code ?? '',
     name: material?.name ?? '',
-    unit: material?.unit ?? UNITS_FOR[material?.kind ?? kind][0],
+    unit: material?.unit ?? (kind === 'glass' ? 'm2' : kind === 'profile' ? 'm' : 'piece'),
     barLength: material?.bar_length_mm?.toString() ?? '',
     weight: material?.weight_kg_per_m?.toString() ?? '',
     isActive: material?.is_active ?? true,
@@ -50,10 +50,7 @@ export default function MaterialDialog({ material, kind, onClose, onSaved }: Pro
           <select
             value={form.kind}
             disabled={locked}
-            onChange={(e) => {
-              const k = e.target.value as Kind
-              setForm({ ...form, kind: k, unit: UNITS_FOR[k][0] })
-            }}
+            onChange={(e) => setForm({ ...form, kind: e.target.value as Kind })}
           >
             {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
               <option key={k} value={k}>
@@ -79,7 +76,7 @@ export default function MaterialDialog({ material, kind, onClose, onSaved }: Pro
             disabled={locked}
             onChange={(e) => setForm({ ...form, unit: e.target.value as Unit })}
           >
-            {UNITS_FOR[form.kind].map((u) => (
+            {UNITS.map((u) => (
               <option key={u} value={u}>
                 {UNIT_LABEL[u]}
               </option>

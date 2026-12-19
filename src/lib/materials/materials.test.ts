@@ -35,8 +35,14 @@ describe('materialRow', () => {
     const r = materialRow({ ...profile, kind: 'glass', unit: 'm2' })
     expect(r).toMatchObject({ row: { bar_length_mm: null, weight_kg_per_m: null } })
   })
-  it('refuses a unit that does not fit the kind', () => {
-    expect(materialRow({ ...profile, kind: 'glass', unit: 'kg' })).toEqual({ error: 'اختار وحدة السعر' })
+  it('lets any kind use any unit, a pack included', () => {
+    expect(materialRow({ ...profile, kind: 'accessory', unit: 'pack' })).toMatchObject({ row: { unit: 'pack' } })
+  })
+  it('weighs only profiles: an accessory by the kilo needs no weight per metre', () => {
+    expect(materialRow({ ...profile, kind: 'accessory', weight: '' })).toMatchObject({ row: { unit: 'kg' } })
+  })
+  it('refuses a unit it does not know', () => {
+    expect(materialRow({ ...profile, unit: 'bar' as never })).toEqual({ error: 'اختار وحدة السعر' })
   })
 })
 

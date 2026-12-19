@@ -17,7 +17,7 @@ type MaterialRow = {
   kind: 'profile' | 'glass' | 'accessory'
   code: string
   name: string
-  unit: 'kg' | 'bar' | 'm' | 'm2' | 'piece'
+  unit: 'piece' | 'm' | 'm2' | 'kg' | 'pack'
   bar_length_mm: number | null
   weight_kg_per_m: number | null
   is_active: boolean
