@@ -11,11 +11,13 @@ test('the admin makes an account with a temporary password', async ({ page }) =>
   await page.getByLabel('الدور').selectOption('owner')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/functions/v1/create-user',
-    body: { full_name: 'كريم', email: 'karim@factory.com', password: 'temp12345', role: 'owner' },
-  })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/functions/v1/create-user',
+      body: { full_name: 'كريم', email: 'karim@factory.com', password: 'temp12345', role: 'owner' },
+    })
 })
 
 test('the admin opens a page for a user and cannot edit his own account', async ({ page }) => {
@@ -30,11 +32,13 @@ test('the admin opens a page for a user and cannot edit his own account', async 
   await page.getByLabel('الأنظمة والأصناف').selectOption('edit')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/rest/v1/user_permissions',
-    body: { user_id: '44444444-4444-4444-8444-444444444441', module: 'systems', level: 'edit' },
-  })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/rest/v1/user_permissions',
+      body: { user_id: '44444444-4444-4444-8444-444444444441', module: 'systems', level: 'edit' },
+    })
   expect(sent.filter((s) => s.path === '/rest/v1/user_permissions')).toHaveLength(1)
 })
 

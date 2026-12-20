@@ -12,19 +12,21 @@ test('starts a quote for a customer and opens it', async ({ page }) => {
   await page.getByLabel('الارتفاع (سم)').fill('120')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page).toHaveURL(/#\/quotes\/33333333/)
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/rest/v1/quotes',
-    body: {
-      customer_id: 'c1',
-      window_name: 'شباك المطبخ',
-      width_cm: 150,
-      height_cm: 120,
-      window_count: 1,
-      notes: null,
-      model_id: null,
-    },
-  })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/rest/v1/quotes',
+      body: {
+        customer_id: 'c1',
+        window_name: 'شباك المطبخ',
+        width_cm: 150,
+        height_cm: 120,
+        window_count: 1,
+        notes: null,
+        model_id: null,
+      },
+    })
 })
 
 test('adds a material with a typed quantity and shows the changed price next to the list price', async ({ page }) => {
@@ -51,17 +53,19 @@ test('a different price needs a reason', async ({ page }) => {
   await page.getByLabel('السعر', { exact: true }).fill('230')
   await page.getByLabel('سبب تغيير السعر').fill('')
   await page.getByRole('button', { name: 'حفظ' }).click()
-  expect(sent).toEqual([])
+  await expect.poll(() => sent).toEqual([])
   await page.getByLabel('سبب تغيير السعر').fill('عميل قديم')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
-  expect(sent).toEqual([
-    {
-      method: 'PATCH',
-      path: '/rest/v1/quote_lines',
-      body: { quantity: 5, price: 230, price_reason: 'عميل قديم' },
-    },
-  ])
+  await expect
+    .poll(() => sent)
+    .toEqual([
+      {
+        method: 'PATCH',
+        path: '/rest/v1/quote_lines',
+        body: { quantity: 5, price: 230, price_reason: 'عميل قديم' },
+      },
+    ])
 })
 
 test('issues a quote after asking once', async ({ page }) => {
@@ -70,7 +74,7 @@ test('issues a quote after asking once', async ({ page }) => {
   await page.getByRole('button', { name: 'اعتماد العرض' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'اعتماد' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
-  expect(sent).toEqual([{ method: 'PATCH', path: '/rest/v1/quotes', body: { status: 'issued' } }])
+  await expect.poll(() => sent).toEqual([{ method: 'PATCH', path: '/rest/v1/quotes', body: { status: 'issued' } }])
 })
 
 test('an issued quote is locked and offers a new version', async ({ page }) => {
@@ -83,7 +87,7 @@ test('an issued quote is locked and offers a new version', async ({ page }) => {
   const dialog = page.getByRole('dialog')
   // today's prices are picked unless the person chooses the old version's prices
   await expect(dialog.getByRole('radio', { name: /بأسعار النهارده/ })).toBeChecked()
-  expect(sent).toHaveLength(0)
+  await expect.poll(() => sent).toHaveLength(0)
   await dialog.getByRole('radio', { name: /بأسعار النسخة القديمة/ }).check()
   await dialog.getByRole('button', { name: 'اعمل النسخة' }).click()
   await expect.poll(() => sent.length).toBe(1)

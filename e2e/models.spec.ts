@@ -19,30 +19,34 @@ test('adds a model: a system, a type, an opening method and the variables that a
   await page.getByLabel('نوع الزجاج').selectOption({ label: 'مزدوج' })
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/rest/v1/window_models',
-    body: {
-      system_id: 's1',
-      product_type_id: 'pt1',
-      opening_type_id: 'ot1',
-      name: 'جرار ثلاث ضلف',
-      description: null,
-      is_active: true,
-    },
-  })
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/rest/v1/rpc/save_model_variables',
-    body: {
-      p_model: '33333333-3333-4333-8333-333333333333',
-      p_values: [
-        { variable_id: 'sash_count', value: '3' },
-        { variable_id: 'width', max: 450 },
-        { variable_id: 'glass_kind', value: 'op1' },
-      ],
-    },
-  })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/rest/v1/window_models',
+      body: {
+        system_id: 's1',
+        product_type_id: 'pt1',
+        opening_type_id: 'ot1',
+        name: 'جرار ثلاث ضلف',
+        description: null,
+        is_active: true,
+      },
+    })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/rest/v1/rpc/save_model_variables',
+      body: {
+        p_model: '33333333-3333-4333-8333-333333333333',
+        p_values: [
+          { variable_id: 'sash_count', value: '3' },
+          { variable_id: 'width', max: 450 },
+          { variable_id: 'glass_kind', value: 'op1' },
+        ],
+      },
+    })
 })
 
 test('a door sees the door-only variables', async ({ page }) => {
@@ -66,17 +70,21 @@ test('a quote can name its model, which fills the window name and shows the allo
   await page.getByLabel('المقابض').fill('2')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect.poll(() => sent.length).toBe(2)
-  expect(sent).toContainEqual(
-    expect.objectContaining({
-      path: '/rest/v1/quotes',
-      body: expect.objectContaining({ model_id: 'md1', window_name: 'جرار ضلفتين' }),
-    }),
-  )
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/rest/v1/rpc/save_quote_inputs',
-    body: { p_quote: '33333333-3333-4333-8333-333333333333', p_values: [{ variable_id: 'handles', value: '2' }] },
-  })
+  await expect
+    .poll(() => sent)
+    .toContainEqual(
+      expect.objectContaining({
+        path: '/rest/v1/quotes',
+        body: expect.objectContaining({ model_id: 'md1', window_name: 'جرار ضلفتين' }),
+      }),
+    )
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/rest/v1/rpc/save_quote_inputs',
+      body: { p_quote: '33333333-3333-4333-8333-333333333333', p_values: [{ variable_id: 'handles', value: '2' }] },
+    })
 })
 
 test('a quote shows the frozen copy of its model and a draft can refresh it', async ({ page }) => {
