@@ -27,3 +27,29 @@ test('on a phone no page and no table scrolls sideways, so every column and tota
   await expect(page.getByText('الإجمالي شامل الضريبة')).toBeVisible()
   expect(Math.max(0, ...(await sideways()).tables)).toBe(0)
 })
+
+test('a draft quote and its print preview fit a phone even with long item names, and numbers typed in Arabic digits are accepted', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const sent = await mockApi(page)
+  await signIn(page, 'quotes')
+  await page
+    .getByRole('link', { name: /عرض \d+/ })
+    .first()
+    .click()
+  await page.getByLabel('الصنف').selectOption('m1')
+  await page.getByLabel('الصنف').evaluate((el) => {
+    const o = document.createElement('option')
+    o.textContent = 'S-100 · حلق جرار ألوميتال سماكة مضاعفة للشبابيك الكبيرة (250 / عود)'
+    el.appendChild(o)
+  })
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth)
+  expect(await width()).toBeLessThanOrEqual(390)
+  await page.getByLabel(/الكمية/).fill('٣')
+  await page.getByRole('button', { name: 'إضافة' }).click()
+  await expect.poll(() => JSON.stringify(sent)).toContain('"quantity":3')
+  await page.evaluate(() => (location.hash = `${location.hash}/print`))
+  await expect(page.locator('.sheet')).toBeVisible()
+  expect(await width()).toBeLessThanOrEqual(390)
+})

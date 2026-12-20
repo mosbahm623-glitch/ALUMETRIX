@@ -204,6 +204,45 @@
   size: A4;
   margin: 0;
 }
+/* On a phone the paper preview folds into one column; printing keeps the A4 layout above */
+@media screen and (max-width: 640px) {
+  .sheet > :not(.sheet-band) {
+    margin-inline: 14px;
+  }
+  .sheet .sheet-items {
+    width: calc(100% - 28px);
+  }
+  .sheet-band {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 14px;
+  }
+  .sheet-brand,
+  .sheet-contact,
+  .sheet-strip,
+  .sheet-foot {
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+  .sheet-title {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .sheet-grid,
+  .sheet-mid,
+  .sheet-sign {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .sheet th,
+  .sheet td {
+    padding: 8px 5px;
+  }
+  .sheet-items td {
+    font-size: 14px;
+  }
+}
+
 @media print {
   .topbar,
   .sidebar,

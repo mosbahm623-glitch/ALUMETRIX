@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
-import { num } from '../../lib/core/format'
+import { num, numberOrNull } from '../../lib/core/format'
 import { deleteLine, lineChange, updateLine, type Line } from '../../lib/quotes/quotes'
 
 type Props = { line: Line; onClose: () => void; onSaved: () => void }
@@ -16,7 +16,7 @@ export default function LineDialog({ line, onClose, onSaved }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
-  const priceChanged = Number(form.price) !== line.list_price
+  const priceChanged = numberOrNull(form.price) !== line.list_price
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
