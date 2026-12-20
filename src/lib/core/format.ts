@@ -18,3 +18,7 @@ export const numberOrNull = (v: string) => {
   const n = Number(t)
   return Number.isFinite(n) ? n : null
 }
+
+/** "نسخة a1b2c3d · 20-12-2026": the commit and day this build was made, so anyone can tell which version they run. */
+export const versionText = () =>
+  `نسخة ${import.meta.env.VITE_APP_COMMIT ?? 'dev'} · ${dateText(import.meta.env.VITE_APP_BUILT ?? todayISO())}`

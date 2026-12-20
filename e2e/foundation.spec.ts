@@ -133,3 +133,9 @@ test('the printed quote shows the work, the totals, terms and signatures, and no
   await expect(sheet.getByText('خصم كمية')).toHaveCount(0)
   await expect(sheet.getByText('بأسعار القايمة')).toHaveCount(0)
 })
+
+test('the menu shows which version is running', async ({ page }) => {
+  await mockApi(page)
+  await signIn(page, 'home')
+  await expect(page.getByText(/^نسخة \S+ · \d{2}-\d{2}-\d{4}$/)).toBeVisible()
+})

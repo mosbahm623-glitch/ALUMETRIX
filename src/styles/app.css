@@ -162,6 +162,16 @@ textarea {
   border-inline-end: 1px solid var(--line);
   transition: transform 0.2s;
 }
+.app-version {
+  position: absolute;
+  inset-inline: 8px;
+  bottom: 12px;
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+  direction: rtl;
+}
 .is-closed .sidebar {
   transform: translateX(100%);
 }
