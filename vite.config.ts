@@ -3,10 +3,10 @@ import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
 
-// which build is running: the commit it was made from and the day it was built, shown at the bottom of the menu
-const commit = (() => {
+// which build is running: its number (how many changes main has had) and the day it was built, shown at the bottom of the menu
+const version = (() => {
   try {
-    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+    return execSync('git rev-list --count HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
       .toString()
       .trim()
   } catch {
@@ -18,7 +18,7 @@ const commit = (() => {
 export default defineConfig({
   base: '/ALUMETRIX/',
   define: {
-    'import.meta.env.VITE_APP_COMMIT': JSON.stringify(commit),
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(version),
     'import.meta.env.VITE_APP_BUILT': JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   // the tests never reach a real server: placeholders keep them runnable without a local .env file
