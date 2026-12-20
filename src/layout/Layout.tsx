@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { LogOut, Menu, Moon, Sun } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { LogoMark } from '../components/Logo'
+import { versionText } from '../lib/core/format'
 import { ROLE_LABEL } from '../lib/users/permissions'
 import { canOpen, NAV } from './nav'
 import { useRoute } from './route'
@@ -85,6 +86,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             )
           })}
         </nav>
+        <p className="app-version">{versionText()}</p>
       </aside>
 
       <main className="content">{children}</main>
