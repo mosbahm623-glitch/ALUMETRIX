@@ -11,10 +11,9 @@ import '../../styles/print.css'
 /** The mark of the sheet: a window frame with a sash, drawn here so no picture file is needed. */
 function WindowMark() {
   return (
-    <svg className="sheet-mark" viewBox="0 0 48 48" width="56" height="56" aria-hidden="true">
-      <rect x="3" y="3" width="42" height="42" rx="6" fill="none" stroke="#fff" strokeWidth="3" />
-      <rect x="9" y="9" width="30" height="30" rx="2" fill="none" stroke="#c8a45a" strokeWidth="2.5" />
-      <path d="M24 9v30M9 24h30" stroke="#fff" strokeWidth="2.5" />
+    <svg className="sheet-mark" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
+      <rect x="6" y="6" width="36" height="36" rx="3" fill="none" stroke="#0b1f33" strokeWidth="3" />
+      <path d="M24 6v36M6 24h36" stroke="#0b1f33" strokeWidth="3" />
     </svg>
   )
 }
@@ -43,7 +42,7 @@ export default function QuotePrint({ id }: { id: string }) {
   const mode = q.price_display
 
   return (
-    <div className="page-stack">
+    <div className="page-stack print-page">
       <a className="back-link" href={`#/quotes/${id}`}>
         <ArrowRight size={16} aria-hidden="true" /> رجوع للعرض
       </a>
@@ -54,27 +53,36 @@ export default function QuotePrint({ id }: { id: string }) {
       </div>
       <article className="sheet" aria-label="عرض السعر">
         <header className="sheet-band">
-          <div className="sheet-brand">
-            <WindowMark />
-            <div>
-              <h1>{profile?.company ?? ''}</h1>
-              {info?.company_address && <div>{info.company_address}</div>}
-              <div className="sheet-contact">
-                {info?.company_phone && <span dir="ltr">{info.company_phone}</span>}
-                {info?.tax_number && <span>الرقم الضريبي: {info.tax_number}</span>}
+          <div className="sheet-band-top">
+            <div className="sheet-brand">
+              <span className="sheet-logo">
+                <WindowMark />
+              </span>
+              <div>
+                <h1>{profile?.company ?? ''}</h1>
+                <div className="sheet-contact">
+                  {info?.company_address && <span>{info.company_address}</span>}
+                  {info?.company_phone && <span dir="ltr">{info.company_phone}</span>}
+                  {info?.tax_number && <span>الرقم الضريبي: {info.tax_number}</span>}
+                </div>
               </div>
             </div>
+            <div className="sheet-title">
+              <span>عرض سعر</span>
+              <strong>#{q.number}</strong>
+              {q.version > 1 && <span>نسخة {q.version}</span>}
+            </div>
           </div>
-          <div className="sheet-title">
-            <span>عرض سعر</span>
-            <strong>{quoteTitle(q)}</strong>
+          <div className="sheet-strip">
+            <span>
+              التاريخ: <b>{when}</b>
+            </span>
+            <span>
+              الأعمال: <b>{q.window_name}</b>
+            </span>
+            {q.status === 'draft' ? <span className="sheet-draft">مسودة غير معتمدة</span> : <span>معتمد</span>}
           </div>
         </header>
-        <div className="sheet-strip">
-          <span>التاريخ: {when}</span>
-          <span>الأعمال: {q.window_name}</span>
-          {q.status === 'draft' ? <span className="sheet-draft">مسودة غير معتمدة</span> : <span>الحالة: معتمد</span>}
-        </div>
 
         <section className="sheet-grid">
           <div className="sheet-box">
