@@ -11,31 +11,13 @@ insert into r select 'factory_gets_opening_types', count(*) = 8 from public.open
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1"}', true);
 set local role authenticated;
 insert into public.profile_systems (family_id, name) select id, 'Sys M' from public.material_families where name = 'ألومنيوم';
-insert into public.window_models (system_id, product_type_id, opening_type_id, name, sash_count, min_width_cm, max_width_cm,
-                                  features)
-  select s.id, t.id, o.id, 'Slider 2', 2, 100, 300, '[{"name":"glass","value":"double"}]'
+insert into public.window_models (system_id, product_type_id, opening_type_id, name)
+  select s.id, t.id, o.id, 'Slider 2'
   from public.profile_systems s, public.product_types t, public.opening_types o
   where s.name = 'Sys M' and t.name = 'شباك' and o.name = 'سحاب';
 insert into ids select 'model', id from public.window_models;
 insert into r select 'model_listed_with_names',
-  system_name = 'Sys M' and product_type_name = 'شباك' and opening_type_name = 'سحاب' and sash_count = 2
-  and features -> 0 ->> 'value' = 'double' from public.model_list;
-do $$ begin
-  insert into public.window_models (system_id, product_type_id, opening_type_id, name, min_width_cm, max_width_cm)
-    select s.id, t.id, o.id, 'Bad size', 300, 100
-    from public.profile_systems s, public.product_types t, public.opening_types o
-    where s.name = 'Sys M' and t.name = 'شباك' and o.name = 'سحاب';
-  insert into r values ('min_over_max_refused', false);
-exception when check_violation then insert into r values ('min_over_max_refused', true);
-end $$;
-do $$ begin
-  insert into public.window_models (system_id, product_type_id, opening_type_id, name, sash_count)
-    select s.id, t.id, o.id, 'Zero sashes', 0
-    from public.profile_systems s, public.product_types t, public.opening_types o
-    where s.name = 'Sys M' and t.name = 'شباك' and o.name = 'سحاب';
-  insert into r values ('zero_sashes_refused', false);
-exception when check_violation then insert into r values ('zero_sashes_refused', true);
-end $$;
+  system_name = 'Sys M' and product_type_name = 'شباك' and opening_type_name = 'سحاب' from public.model_list;
 insert into public.product_types (name) values ('بوابة');
 insert into r select 'new_type_added_without_code', count(*) = 3 from public.product_types;
 insert into r select 'model_change_logged', count(*) = 1 from public.change_log

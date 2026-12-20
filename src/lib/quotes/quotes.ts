@@ -1,6 +1,7 @@
 import { supabase } from '../supabase'
 import { numberOrNull, textOrNull } from '../core/format'
 import type { PriceDisplay } from '../database.types'
+import type { ModelSnapshot } from '../database.variables'
 
 export type Status = 'draft' | 'issued'
 export const STATUS_LABEL: Record<Status, string> = { draft: 'مسودة', issued: 'معتمد' }
@@ -25,6 +26,7 @@ export type Quote = {
   notes: string | null
   model_id: string | null
   model_name: string | null
+  model_snapshot: ModelSnapshot | null
   status: Status
   issued_at: string | null
   created_at: string
@@ -38,7 +40,7 @@ export type Quote = {
 }
 
 const QUOTE_COLUMNS =
-  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,model_id,model_name,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
+  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,model_id,model_name,model_snapshot,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
 
 /** Every quote, newest number first, each number's versions newest first. */
 export const fetchQuotes = () =>

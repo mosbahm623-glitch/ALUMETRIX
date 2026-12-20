@@ -6,13 +6,7 @@ export type ModelRow = {
   product_type_id: string
   opening_type_id: string
   name: string
-  sash_count: number
   description: string | null
-  min_width_cm: number | null
-  max_width_cm: number | null
-  min_height_cm: number | null
-  max_height_cm: number | null
-  features: { name: string; value: string }[]
   is_active: boolean
   created_at: string
 }
@@ -20,19 +14,7 @@ export type ModelInsert = Pick<ModelRow, 'system_id' | 'product_type_id' | 'open
   Partial<Omit<ModelRow, 'id' | 'company_id' | 'created_at'>>
 export type ModelListRow = Pick<
   ModelRow,
-  | 'id'
-  | 'system_id'
-  | 'product_type_id'
-  | 'opening_type_id'
-  | 'name'
-  | 'sash_count'
-  | 'description'
-  | 'min_width_cm'
-  | 'max_width_cm'
-  | 'min_height_cm'
-  | 'max_height_cm'
-  | 'features'
-  | 'is_active'
+  'id' | 'system_id' | 'product_type_id' | 'opening_type_id' | 'name' | 'description' | 'is_active'
 > & {
   system_name: string
   family_id: string

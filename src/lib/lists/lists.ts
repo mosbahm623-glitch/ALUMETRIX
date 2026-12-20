@@ -27,6 +27,9 @@ export const LIST_TITLE: Record<ListName, string> = {
 export const fetchList = (list: ListName) =>
   supabase.from(list).select('id,name,sort,is_active').order('sort').order('name').returns<ListEntry[]>()
 
+/** The units list, as one stable function so a page can hand it straight to `useAsync`. */
+export const fetchUnits = () => fetchList('units')
+
 /** A new entry, or (with id) a rename / stop / restart. Entries are stopped, not deleted. */
 export function saveEntry(list: ListName, row: { name: string; is_active?: boolean }, id?: string) {
   const name = textOrNull(row.name)

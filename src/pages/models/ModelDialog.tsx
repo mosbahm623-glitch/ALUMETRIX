@@ -1,30 +1,50 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, X } from 'lucide-react'
 import ChoiceSelect from '../../components/ChoiceSelect'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
+import VariableInputs from '../../components/VariableInputs'
 import { useAsync } from '../../lib/core/useAsync'
-import { fetchList } from '../../lib/lists/lists'
+import { fetchList, fetchUnits } from '../../lib/lists/lists'
 import { emptyModelForm, modelRow, saveModel, type Model } from '../../lib/models/models'
 import { fetchSystems } from '../../lib/systems/systems'
+import {
+  fetchModelVariables,
+  fetchOptions,
+  fetchVariables,
+  modelEntries,
+  modelValueArgs,
+  saveModelVariables,
+  variablesForModel,
+  type VarValues,
+} from '../../lib/variables/variables'
 
 type Props = { model: Model | null; onClose: () => void; onSaved: () => void }
 
-/** A model: its system, type, opening method, sashes, size limits, description and free properties. */
+/** A model: its system, type, opening method, description and the variables that apply to it (fixed values and size limits). */
 export default function ModelDialog({ model, onClose, onSaved }: Props) {
   const systems = useAsync(fetchSystems)
   const types = useAsync(() => fetchList('product_types'))
   const openings = useAsync(() => fetchList('opening_types'))
+  const variables = useAsync(fetchVariables)
+  const options = useAsync(fetchOptions)
+  const units = useAsync(fetchUnits)
+  const saved = useAsync(fetchModelVariables)
   const [form, setForm] = useState(emptyModelForm(model ?? undefined))
+  const [edits, setEdits] = useState<VarValues>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch })
-  const text = (k: 'name' | 'sashCount' | 'description' | 'minWidth' | 'maxWidth' | 'minHeight' | 'maxHeight') => ({
+  const text = (k: 'name' | 'description') => ({
     value: form[k],
     onChange: (e: { target: { value: string } }) => set({ [k]: e.target.value }),
   })
-  const setFeature = (i: number, patch: Partial<{ name: string; value: string }>) =>
-    set({ features: form.features.map((f, j) => (j === i ? { ...f, ...patch } : f)) })
+  // what the person typed over what is saved
+  const values: VarValues = { ...(model ? modelEntries(saved.data, model.id) : {}), ...edits }
+  const shown = variablesForModel(
+    variables.data,
+    { productTypeId: form.productTypeId, openingTypeId: form.openingTypeId },
+    (id) => id in values,
+  )
   const systemEntries = (systems.data ?? []).map((s) => ({
     id: s.id,
     name: `${s.name} (${s.family_name})`,
@@ -36,10 +56,15 @@ export default function ModelDialog({ model, onClose, onSaved }: Props) {
     e.preventDefault()
     const built = modelRow(form)
     if ('error' in built) return setError(built.error)
+    const vals = modelValueArgs(shown, values)
+    if ('error' in vals) return setError(vals.error)
+    if (!variables.data || !saved.data) return setError('استنى لحد ما المتغيرات تتحمّل')
     setBusy(true)
-    const { error: err } = await saveModel(built.row, model?.id)
+    const { data, error: err } = await saveModel(built.row, model?.id)
+    const { error: varErr } = !err && data ? await saveModelVariables(data.id, vals.args) : { error: null }
     setBusy(false)
     if (err) return setError(err.code === '23505' ? 'الاسم ده مستخدم لموديل تاني' : 'ما اتحفظش، جرّب تاني')
+    if (varErr) return setError('الموديل اتحفظ لكن القيم ما اتحفظتش. افتحه وجرّب تاني')
     onSaved()
   }
 
@@ -69,67 +94,19 @@ export default function ModelDialog({ model, onClose, onSaved }: Props) {
             entries={openings.data}
             onChange={(openingTypeId) => set({ openingTypeId })}
           />
-          <label className="field">
-            <span>عدد الضلف</span>
-            <input {...text('sashCount')} inputMode="numeric" dir="ltr" />
-          </label>
         </div>
-        <div className="field-row">
-          <label className="field">
-            <span>أقل عرض (سم)</span>
-            <input {...text('minWidth')} inputMode="decimal" dir="ltr" />
-          </label>
-          <label className="field">
-            <span>أقصى عرض (سم)</span>
-            <input {...text('maxWidth')} inputMode="decimal" dir="ltr" />
-          </label>
-          <label className="field">
-            <span>أقل ارتفاع (سم)</span>
-            <input {...text('minHeight')} inputMode="decimal" dir="ltr" />
-          </label>
-          <label className="field">
-            <span>أقصى ارتفاع (سم)</span>
-            <input {...text('maxHeight')} inputMode="decimal" dir="ltr" />
-          </label>
-        </div>
+        <VariableInputs
+          variables={shown}
+          values={values}
+          onChange={setEdits}
+          options={options.data}
+          units={units.data}
+          mode="limits"
+        />
         <label className="field">
           <span>الوصف</span>
           <textarea {...text('description')} rows={2} />
         </label>
-        <fieldset className="page-stack">
-          <legend>خصائص الموديل</legend>
-          {form.features.map((f, i) => (
-            <div className="field-row" key={i}>
-              <input
-                aria-label="اسم الخاصية"
-                placeholder="الخاصية (مثلاً: الزجاج)"
-                value={f.name}
-                onChange={(e) => setFeature(i, { name: e.target.value })}
-              />
-              <input
-                aria-label="قيمة الخاصية"
-                placeholder="القيمة (مثلاً: مزدوج 6+12+6)"
-                value={f.value}
-                onChange={(e) => setFeature(i, { value: e.target.value })}
-              />
-              <button
-                type="button"
-                className="btn btn-ghost"
-                aria-label="شيل الخاصية"
-                onClick={() => set({ features: form.features.filter((_, j) => j !== i) })}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => set({ features: [...form.features, { name: '', value: '' }] })}
-          >
-            <Plus size={16} aria-hidden="true" /> خاصية جديدة
-          </button>
-        </fieldset>
         {model && (
           <label className="check">
             <input type="checkbox" checked={form.isActive} onChange={(e) => set({ isActive: e.target.checked })} />

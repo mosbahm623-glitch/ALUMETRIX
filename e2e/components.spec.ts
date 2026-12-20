@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mockApi, signIn } from './mockApi'
 
-test('a model shows its components with the item from the library and the property values', async ({ page }) => {
+test('a model shows its components with the item from the library and the variable values', async ({ page }) => {
   await mockApi(page)
   await signIn(page, 'models')
   await page.getByRole('button', { name: 'المكونات' }).click()
@@ -18,6 +18,7 @@ test("adds a component: a type, an item from the library and its type's properti
   await page.getByRole('button', { name: 'مكوّن جديد' }).click()
   await page.getByLabel('نوع المكوّن').selectOption({ label: 'زجاج' })
   await page.getByLabel('الصنف من المكتبة').selectOption({ label: 'S-100 - حلق جرار' })
+  await page.getByLabel('كود المكوّن (للمعادلات بعدين، اختياري)').fill('glass1')
   await page.getByLabel('السمك').fill('ستة')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page.getByText('"السمك" لازم يكون رقم')).toBeVisible()
@@ -34,15 +35,16 @@ test("adds a component: a type, an item from the library and its type's properti
       p_type: 'ct1',
       p_material: 'm1',
       p_notes: null,
+      p_code: 'glass1',
       p_values: [
-        { property_id: 'cp1', value: '8' },
-        { property_id: 'cp2', value: 'مط' },
+        { variable_id: 'thickness', value: '8' },
+        { variable_id: 'finish', value: 'مط' },
       ],
     },
   })
 })
 
-test('settings: adds a component type and a property of a type, without code changes', async ({ page }) => {
+test('settings: adds a component type and a variable of a type, without code changes', async ({ page }) => {
   const sent = await mockApi(page)
   await signIn(page, 'settings')
   await page.getByLabel('إضافة إلى أنواع مكونات الموديل').fill('إكسسوار')
@@ -50,19 +52,61 @@ test('settings: adds a component type and a property of a type, without code cha
     .locator('form', { has: page.getByLabel('إضافة إلى أنواع مكونات الموديل') })
     .getByRole('button', { name: 'إضافة' })
     .click()
-  expect(sent).toContainEqual({ method: 'POST', path: '/rest/v1/component_types', body: { name: 'إكسسوار' } })
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toEqual({ method: 'POST', path: '/rest/v1/component_types', body: { name: 'إكسسوار' } })
+  await page.getByRole('tab', { name: 'خصائص المكونات' }).click()
   await page.getByLabel('نوع المكوّن').selectOption({ label: 'زجاج' })
-  await expect(page.getByText('السمك (رقم)')).toBeVisible()
-  await page.getByLabel('إضافة خاصية').fill('اللون')
-  await page.getByLabel('نوع الخاصية').selectOption({ label: 'نص' })
-  await page
-    .locator('form', { has: page.getByLabel('إضافة خاصية') })
-    .getByRole('button', { name: 'إضافة' })
-    .click()
-  expect(sent).toContainEqual({
+  await expect(page.getByText(/السمك/)).toBeVisible()
+  await page.getByRole('button', { name: 'متغير جديد' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('الاسم').fill('اللون')
+  await dialog.getByLabel('الكود (إنجليزي، للمعادلات)').fill('color')
+  await dialog.getByLabel('النوع').selectOption({ label: 'نص' })
+  await dialog.getByRole('button', { name: 'حفظ' }).click()
+  await expect.poll(() => sent.length).toBe(2)
+  expect(sent[1]).toEqual({
     method: 'POST',
-    path: '/rest/v1/component_properties',
-    body: { component_type_id: 'ct1', name: 'اللون', kind: 'text' },
+    path: '/rest/v1/variable_definitions',
+    body: {
+      scope: 'component',
+      component_type_id: 'ct1',
+      name: 'اللون',
+      code: 'color',
+      kind: 'text',
+      unit_id: null,
+      source: 'fixed',
+      size_role: null,
+      product_type_id: null,
+      opening_type_id: null,
+      is_required: false,
+      is_active: true,
+    },
+  })
+})
+
+test('settings: adds a model variable typed with each quote, tied to the width, for windows only', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'settings')
+  await page.getByRole('button', { name: 'متغير جديد' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('الاسم').fill('الارتفاع')
+  await dialog.getByLabel('الكود (إنجليزي، للمعادلات)').fill('height')
+  await dialog.getByLabel('مصدر القيمة').selectOption({ index: 1 })
+  await dialog.getByLabel('مقاس الشباك نفسه؟').selectOption({ label: 'ارتفاع الشباك' })
+  await dialog.getByLabel('ينطبق على نوع المنتج').selectOption({ label: 'شباك' })
+  await dialog.getByRole('button', { name: 'حفظ' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toMatchObject({
+    method: 'POST',
+    path: '/rest/v1/variable_definitions',
+    body: {
+      scope: 'model',
+      code: 'height',
+      kind: 'number',
+      source: 'input',
+      size_role: 'height',
+      product_type_id: 'pt1',
+    },
   })
 })
 

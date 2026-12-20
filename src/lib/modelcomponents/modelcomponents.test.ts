@@ -1,25 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import {
-  componentArgs,
-  emptyComponentForm,
-  propertiesOf,
-  valuesText,
-  type ComponentProperty,
-  type ModelComponent,
-} from './modelcomponents'
+import { componentArgs, emptyComponentForm, valuesText, type ModelComponent } from './modelcomponents'
+import type { Variable } from '../variables/variables'
 
-const prop = (id: string, kind: 'text' | 'number', type = 't1', active = true): ComponentProperty => ({
+const variable = (id: string, kind: 'text' | 'number', required = false): Variable => ({
   id,
-  component_type_id: type,
+  scope: 'component',
+  component_type_id: 't1',
   name: `خاصية ${id}`,
+  code: id,
   kind,
+  unit_id: null,
+  source: 'fixed',
+  size_role: null,
+  product_type_id: null,
+  opening_type_id: null,
+  is_required: required,
   sort: 0,
-  is_active: active,
+  is_active: true,
 })
-const thickness = prop('p1', 'number')
-const finish = prop('p2', 'text')
-const other = prop('p3', 'text', 't2')
-const stopped = prop('p4', 'text', 't1', false)
+const thickness = variable('p1', 'number')
+const finish = variable('p2', 'text')
+const form = (patch: object = {}) => ({ ...emptyComponentForm(), typeId: 't1', ...patch })
+const val = (value: string) => ({ value, min: '', max: '' })
 
 describe('componentArgs', () => {
   it('needs a type', () => {
@@ -27,47 +29,43 @@ describe('componentArgs', () => {
   })
 
   it('builds the call: trimmed values, blank ones dropped, no item as null, new component has no id', () => {
-    const form = { typeId: 't1', materialId: '', notes: '  ', values: { p1: ' 6 ', p2: '  ' } }
-    expect(componentArgs(form, 'm', [thickness, finish])).toEqual({
+    const f = form({ notes: '  ', values: { p1: val(' 6 '), p2: val('  ') } })
+    expect(componentArgs(f, 'm', [thickness, finish])).toEqual({
       args: {
         p_id: null,
         p_model: 'm',
         p_type: 't1',
         p_material: null,
         p_notes: null,
-        p_values: [{ property_id: 'p1', value: '6' }],
+        p_code: null,
+        p_values: [{ variable_id: 'p1', value: '6' }],
       },
     })
   })
 
-  it('keeps the id when editing and the chosen item', () => {
-    const form = { typeId: 't1', materialId: 'item1', notes: ' ملاحظة ', values: {} }
-    const built = componentArgs(form, 'm', [], 'c1')
-    expect(built).toMatchObject({ args: { p_id: 'c1', p_material: 'item1', p_notes: 'ملاحظة' } })
+  it('keeps the id when editing, the chosen item and the code', () => {
+    const built = componentArgs(form({ materialId: 'item1', notes: ' ملاحظة ', code: ' glass1 ' }), 'm', [], 'c1')
+    expect(built).toMatchObject({ args: { p_id: 'c1', p_material: 'item1', p_notes: 'ملاحظة', p_code: 'glass1' } })
   })
 
-  it('refuses text in a number property, naming it', () => {
-    const form = { typeId: 't1', materialId: '', notes: '', values: { p1: 'ست' } }
-    expect(componentArgs(form, 'm', [thickness])).toEqual({ error: '"خاصية p1" لازم يكون رقم' })
+  it('refuses a bad code', () => {
+    expect('error' in componentArgs(form({ code: 'Glass 1' }), 'm', [])).toBe(true)
   })
 
-  it('ignores values typed for a property the type does not show', () => {
-    const form = { typeId: 't1', materialId: '', notes: '', values: { p3: 'x' } }
-    expect(componentArgs(form, 'm', [thickness])).toMatchObject({ args: { p_values: [] } })
+  it('refuses text in a number variable, naming it', () => {
+    expect(componentArgs(form({ values: { p1: val('ست') } }), 'm', [thickness])).toEqual({
+      error: '"خاصية p1" لازم يكون رقم',
+    })
   })
-})
 
-describe('propertiesOf', () => {
-  const all = [thickness, finish, other, stopped]
-  it("lists the type's active properties only", () => {
-    expect(propertiesOf(all, 't1').map((p) => p.id)).toEqual(['p1', 'p2'])
+  it('refuses a missing required value', () => {
+    expect(componentArgs(form(), 'm', [variable('p3', 'text', true)])).toEqual({ error: '"خاصية p3" مطلوب' })
   })
-  it('keeps a stopped property that already holds a value', () => {
-    const form = { ...emptyComponentForm(), typeId: 't1', values: { p4: 'x' } }
-    expect(propertiesOf(all, 't1', form).map((p) => p.id)).toEqual(['p1', 'p2', 'p4'])
-  })
-  it('is empty with no properties loaded', () => {
-    expect(propertiesOf(null, 't1')).toEqual([])
+
+  it('ignores values typed for a variable the type does not show', () => {
+    expect(componentArgs(form({ values: { p9: val('x') } }), 'm', [thickness])).toMatchObject({
+      args: { p_values: [] },
+    })
   })
 })
 
@@ -75,18 +73,25 @@ describe('emptyComponentForm / valuesText', () => {
   const c: ModelComponent = {
     id: 'c1',
     model_id: 'm',
+    code: 'glass1',
     component_type_id: 't1',
     component_type_name: 'زجاج',
     material_id: 'i1',
     material_code: 'G1',
     material_name: 'شفاف',
     notes: 'ن',
-    values: [{ property_id: 'p1', value: '6' }],
+    values: [{ variable_id: 'p1', value: '6' }],
   }
   it('fills the form from a component', () => {
-    expect(emptyComponentForm(c)).toEqual({ typeId: 't1', materialId: 'i1', notes: 'ن', values: { p1: '6' } })
+    expect(emptyComponentForm(c)).toEqual({
+      typeId: 't1',
+      materialId: 'i1',
+      code: 'glass1',
+      notes: 'ن',
+      values: { p1: val('6') },
+    })
   })
-  it('names each value by its property', () => {
-    expect(valuesText(c, [thickness])).toBe('خاصية p1: 6')
+  it('names each value by its variable', () => {
+    expect(valuesText(c, [thickness], null)).toBe('خاصية p1: 6')
   })
 })
