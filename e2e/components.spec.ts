@@ -26,22 +26,24 @@ test("adds a component: a type, an item from the library and its type's properti
   await page.getByLabel('التشطيب').fill('مط')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page.getByRole('button', { name: 'مكوّن جديد' })).toBeVisible()
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/rest/v1/rpc/save_model_component',
-    body: {
-      p_id: null,
-      p_model: 'md1',
-      p_type: 'ct1',
-      p_material: 'm1',
-      p_notes: null,
-      p_code: 'glass1',
-      p_values: [
-        { variable_id: 'thickness', value: '8' },
-        { variable_id: 'finish', value: 'مط' },
-      ],
-    },
-  })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/rest/v1/rpc/save_model_component',
+      body: {
+        p_id: null,
+        p_model: 'md1',
+        p_type: 'ct1',
+        p_material: 'm1',
+        p_notes: null,
+        p_code: 'glass1',
+        p_values: [
+          { variable_id: 'thickness', value: '8' },
+          { variable_id: 'finish', value: 'مط' },
+        ],
+      },
+    })
 })
 
 test('settings: adds a component type and a variable of a type, without code changes', async ({ page }) => {

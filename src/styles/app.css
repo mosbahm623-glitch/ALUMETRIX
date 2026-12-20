@@ -351,6 +351,23 @@ textarea {
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
+/* on a phone every column must show without sideways scrolling: cells wrap and the padding is tighter */
+@media (max-width: 640px) {
+  .table th,
+  .table td {
+    padding: 8px 6px;
+    white-space: normal;
+    font-size: 0.9rem;
+  }
+  .table .row-actions {
+    flex-wrap: wrap;
+    max-width: 7rem;
+  }
+  .table td input:not([type='checkbox']) {
+    width: 100%;
+    min-width: 0;
+  }
+}
 .cell-start {
   text-align: end;
 }
@@ -385,7 +402,8 @@ textarea {
 }
 .field > input,
 .field > select,
-.field > textarea {
+.field > textarea,
+.toolbar > select {
   min-height: 42px;
   padding: 8px 12px;
   border: 1px solid var(--line);

@@ -18,11 +18,13 @@ test('adds a customer', async ({ page }) => {
   await page.getByLabel('التليفون').fill('0122')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/rest/v1/customers',
-    body: { name: 'محمد علي', phone: '0122', address: null, notes: null },
-  })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/rest/v1/customers',
+      body: { name: 'محمد علي', phone: '0122', address: null, notes: null },
+    })
 })
 
 test('shows the price in force and adds a new price without touching the old ones', async ({ page }) => {
@@ -35,22 +37,24 @@ test('shows the price in force and adds a new price without touching the old one
   await page.getByLabel(/السعر الجديد/).fill('265')
   await page.getByLabel('يبدأ من').fill('2026-12-15')
   await page.getByRole('button', { name: 'حفظ' }).click()
-  expect(sent).toEqual([
-    {
-      method: 'POST',
-      path: '/rest/v1/material_prices',
-      body: {
-        material_id: 'm1',
-        price: 265,
-        valid_from: '2026-12-15',
-        note: null,
-        color_id: null,
-        supplier_id: null,
-        includes_tax: false,
-        tax_id: null,
+  await expect
+    .poll(() => sent)
+    .toEqual([
+      {
+        method: 'POST',
+        path: '/rest/v1/material_prices',
+        body: {
+          material_id: 'm1',
+          price: 265,
+          valid_from: '2026-12-15',
+          note: null,
+          color_id: null,
+          supplier_id: null,
+          includes_tax: false,
+          tax_id: null,
+        },
       },
-    },
-  ])
+    ])
 })
 
 test('adds a system', async ({ page }) => {
@@ -61,11 +65,13 @@ test('adds a system', async ({ page }) => {
   await page.getByRole('dialog').getByLabel('نوع الخامة').selectOption('f1')
   await page.getByLabel('اسم النظام').fill(' كومبين ')
   await page.getByRole('button', { name: 'حفظ' }).click()
-  expect(sent).toContainEqual({
-    method: 'POST',
-    path: '/rest/v1/profile_systems',
-    body: { family_id: 'f1', name: 'كومبين', maker: null, notes: null, is_active: true },
-  })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/rest/v1/profile_systems',
+      body: { family_id: 'f1', name: 'كومبين', maker: null, notes: null, is_active: true },
+    })
 })
 
 test('a system page shows its items with the price in force', async ({ page }) => {
