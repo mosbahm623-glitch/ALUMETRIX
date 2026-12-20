@@ -324,6 +324,10 @@
   }
 }
 
+@page {
+  size: A4;
+  margin: 0;
+}
 @media print {
   .print-page {
     max-width: none;
