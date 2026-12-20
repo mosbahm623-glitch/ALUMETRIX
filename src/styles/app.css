@@ -414,6 +414,8 @@ textarea {
 .field > select,
 .field > textarea,
 .toolbar > select {
+  min-width: 0;
+  max-width: 100%;
   min-height: 42px;
   padding: 8px 12px;
   border: 1px solid var(--line);
@@ -713,7 +715,7 @@ textarea {
 }
 @media (max-width: 640px) {
   .add-line {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .price-change {

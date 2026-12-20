@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAsync } from '../../lib/core/useAsync'
+import { numberOrNull } from '../../lib/core/format'
 import { fetchTaxes, saveTax, taxRow } from '../../lib/settings/settings'
 
 /** The taxes of the factory: name, rate, automatic on every quote or not. A used tax is stopped, never deleted. */
@@ -46,9 +47,8 @@ export default function TaxEditor() {
                       inputMode="decimal"
                       dir="ltr"
                       onBlur={(e) => {
-                        const rate = Number(e.target.value)
-                        if (Number.isFinite(rate) && rate >= 0 && rate !== t.rate)
-                          void saveTax({ rate }, t.id).then(reload)
+                        const rate = numberOrNull(e.target.value)
+                        if (rate !== null && rate >= 0 && rate !== t.rate) void saveTax({ rate }, t.id).then(reload)
                       }}
                     />
                   </td>
