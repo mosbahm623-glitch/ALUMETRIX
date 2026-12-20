@@ -3,8 +3,9 @@ import { Plus } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { fetchList } from '../../lib/lists/lists'
-import { deleteModel, fetchModels, rangeText, type Model } from '../../lib/models/models'
+import { fetchList, fetchUnits } from '../../lib/lists/lists'
+import { deleteModel, fetchModels, type Model } from '../../lib/models/models'
+import { fetchModelVariables, fetchOptions, fetchVariables, modelSummary } from '../../lib/variables/variables'
 import ComponentsDialog from './ComponentsDialog'
 import ModelDialog from './ModelDialog'
 
@@ -14,6 +15,10 @@ export default function Models() {
   const canEdit = can('systems', 'edit')
   const { data, loading, failed, reload } = useAsync(fetchModels)
   const types = useAsync(() => fetchList('product_types'))
+  const units = useAsync(fetchUnits)
+  const variables = useAsync(fetchVariables)
+  const options = useAsync(fetchOptions)
+  const values = useAsync(fetchModelVariables)
   const [type, setType] = useState('')
   const [dialog, setDialog] = useState<Model | 'new' | null>(null)
   const [parts, setParts] = useState<Model | null>(null)
@@ -81,10 +86,8 @@ export default function Models() {
                 <th>الموديل</th>
                 <th>النوع</th>
                 <th>الفتح</th>
-                <th>الضلف</th>
                 <th>النظام</th>
-                <th>العرض</th>
-                <th>الارتفاع</th>
+                <th>المواصفات</th>
                 <th />
               </tr>
             </thead>
@@ -95,18 +98,13 @@ export default function Models() {
                     <strong>{m.name}</strong>
                     {!m.is_active && <span className="chip">موقوف</span>}
                     {m.description && <div className="muted small">{m.description}</div>}
-                    {m.features.length > 0 && (
-                      <div className="muted small">{m.features.map((f) => `${f.name}: ${f.value}`).join(' · ')}</div>
-                    )}
                   </td>
                   <td>{m.product_type_name}</td>
                   <td>{m.opening_type_name}</td>
-                  <td>{m.sash_count}</td>
                   <td>
                     <a href={`#/systems/${m.system_id}`}>{m.system_name}</a>
                   </td>
-                  <td>{rangeText(m.min_width_cm, m.max_width_cm)}</td>
-                  <td>{rangeText(m.min_height_cm, m.max_height_cm)}</td>
+                  <td className="small">{modelSummary(values.data, m.id, variables.data, options.data, units.data)}</td>
                   <td>
                     <button className="link-btn small" onClick={() => setParts(m)}>
                       المكونات
@@ -136,6 +134,7 @@ export default function Models() {
           onClose={() => setDialog(null)}
           onSaved={() => {
             setDialog(null)
+            values.reload()
             reload()
           }}
         />

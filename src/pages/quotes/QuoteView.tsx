@@ -17,6 +17,7 @@ import {
   type Line,
 } from '../../lib/quotes/quotes'
 import AddLine from './AddLine'
+import ModelSpec from './ModelSpec'
 import IssueDialog from './IssueDialog'
 import LineDialog from './LineDialog'
 import QuoteDialog from './QuoteDialog'
@@ -111,6 +112,9 @@ export default function QuoteView({ id }: { id: string }) {
           </div>
         )}
       </div>
+      {q.model_snapshot && (
+        <ModelSpec quoteId={id} snapshot={q.model_snapshot} canRefresh={draft && canEdit} onRefreshed={reload} />
+      )}
       {!draft && <p className="muted small">العرض ده معتمد ومقفول. لو محتاج تغيير، اعمل نسخة جديدة.</p>}
 
       {canEdit && <AddLine quoteId={id} onAdded={reload} />}

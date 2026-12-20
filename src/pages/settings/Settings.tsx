@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import PageHead from '../../components/PageHead'
 import { useAsync } from '../../lib/core/useAsync'
 import { deleteEntry, fetchList, LIST_TITLE, saveEntry, type ListEntry, type ListName } from '../../lib/lists/lists'
-import ComponentProperties from './ComponentProperties'
+import Variables from './Variables'
 import CompanyDetails from './CompanyDetails'
 import CompanySettings from './CompanySettings'
 import TaxEditor from './TaxEditor'
@@ -124,7 +124,7 @@ export default function Settings() {
       <CompanyDetails />
       <CompanySettings />
       <TaxEditor />
-      <ComponentProperties />
+      <Variables />
       {LISTS.map((l) => (
         <ListEditor key={l} list={l} />
       ))}

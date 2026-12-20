@@ -3,15 +3,15 @@ import { Plus } from 'lucide-react'
 import Dialog from '../../components/Dialog'
 import { useAsync } from '../../lib/core/useAsync'
 import { fetchItems } from '../../lib/items/items'
-import { fetchList } from '../../lib/lists/lists'
+import { fetchList, fetchUnits } from '../../lib/lists/lists'
 import type { Model } from '../../lib/models/models'
 import {
   deleteComponent,
   fetchComponents,
-  fetchProperties,
   valuesText,
   type ModelComponent,
 } from '../../lib/modelcomponents/modelcomponents'
+import { fetchOptions, fetchVariables } from '../../lib/variables/variables'
 import ComponentForm from './ComponentForm'
 
 type Props = { model: Model; canEdit: boolean; onClose: () => void }
@@ -20,7 +20,9 @@ type Props = { model: Model; canEdit: boolean; onClose: () => void }
 export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
   const load = useAsync(() => fetchComponents(model.id))
   const types = useAsync(() => fetchList('component_types'))
-  const properties = useAsync(fetchProperties)
+  const variables = useAsync(fetchVariables)
+  const options = useAsync(fetchOptions)
+  const units = useAsync(fetchUnits)
   const items = useAsync(fetchItems)
   const [editing, setEditing] = useState<ModelComponent | 'new' | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -57,8 +59,16 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
             {(load.data ?? []).map((c) => (
               <li key={c.id}>
                 <strong>{c.component_type_name}</strong>
+                {c.code && (
+                  <span className="muted small" dir="ltr">
+                    {' '}
+                    [{c.code}]
+                  </span>
+                )}
                 {c.material_name && ` — ${c.material_code} - ${c.material_name}`}
-                {c.values.length > 0 && <div className="muted small">{valuesText(c, properties.data)}</div>}
+                {c.values.length > 0 && (
+                  <div className="muted small">{valuesText(c, variables.data, options.data)}</div>
+                )}
                 {c.notes && <div className="muted small">{c.notes}</div>}
                 {canEdit && (
                   <>
@@ -86,7 +96,9 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
             component={editing === 'new' ? null : editing}
             types={types.data}
             items={itemEntries}
-            properties={properties.data}
+            variables={variables.data}
+            options={options.data}
+            units={units.data}
             onClose={() => setEditing(null)}
             onSaved={() => {
               setEditing(null)

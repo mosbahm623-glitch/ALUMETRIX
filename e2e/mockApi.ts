@@ -68,13 +68,7 @@ const MODEL = {
   opening_type_id: 'ot1',
   opening_type_name: 'سحاب',
   name: 'جرار ضلفتين',
-  sash_count: 2,
   description: 'للصالات',
-  min_width_cm: 100,
-  max_width_cm: 300,
-  min_height_cm: null,
-  max_height_cm: null,
-  features: [{ name: 'الزجاج', value: 'مزدوج' }],
   is_active: true,
   quote_count: 0,
 }
@@ -108,9 +102,37 @@ const LISTS: Record<string, { id: string; name: string; sort: number; is_active:
   ],
 }
 
-const PROPERTIES = [
-  { id: 'cp1', component_type_id: 'ct1', name: 'السمك', kind: 'number', sort: 1, is_active: true },
-  { id: 'cp2', component_type_id: 'ct1', name: 'التشطيب', kind: 'text', sort: 2, is_active: true },
+const variable = (id: string, scope: string, name: string, patch: object = {}) => ({
+  id,
+  scope,
+  component_type_id: scope === 'component' ? 'ct1' : null,
+  name,
+  code: id,
+  kind: 'number',
+  unit_id: null,
+  source: 'fixed',
+  size_role: null,
+  product_type_id: null,
+  opening_type_id: null,
+  is_required: false,
+  sort: 1,
+  is_active: true,
+  ...patch,
+})
+const VARIABLES = [
+  variable('sash_count', 'model', 'عدد الضلف'),
+  variable('width', 'model', 'العرض', { source: 'input', size_role: 'width', unit_id: 'u2', sort: 2 }),
+  variable('handles', 'model', 'المقابض', { source: 'input', sort: 3 }),
+  variable('lock_points', 'model', 'نقط القفل', { product_type_id: 'pt2', sort: 4 }),
+  variable('glass_kind', 'model', 'نوع الزجاج', { kind: 'choice', sort: 5 }),
+  variable('thickness', 'component', 'السمك'),
+  variable('finish', 'component', 'التشطيب', { kind: 'text', sort: 2 }),
+]
+const OPTIONS = [{ id: 'op1', variable_id: 'glass_kind', name: 'مزدوج', sort: 1, is_active: true }]
+const MODEL_VARIABLES = [
+  { model_id: 'md1', variable_id: 'sash_count', value: '2', min_value: null, max_value: null },
+  { model_id: 'md1', variable_id: 'width', value: null, min_value: 100, max_value: 300 },
+  { model_id: 'md1', variable_id: 'handles', value: null, min_value: 1, max_value: 4 },
 ]
 
 const COMPONENT = {
@@ -121,8 +143,9 @@ const COMPONENT = {
   material_id: 'm1',
   material_code: 'S-100',
   material_name: 'حلق جرار',
+  code: 'glass1',
   notes: null,
-  values: [{ property_id: 'cp1', value: '6' }],
+  values: [{ variable_id: 'thickness', value: '6' }],
 }
 
 const PRICES = [
@@ -150,6 +173,60 @@ const QUOTE = {
   net_total: 1200,
   tax_total: 168,
   price_display: 'net_plus_tax',
+}
+
+const SNAPSHOT = {
+  captured_at: '2026-12-08T10:00:00Z',
+  model: {
+    id: 'md1',
+    name: 'جرار ضلفتين',
+    description: null,
+    system: { id: 's1', name: 'جرار 100', family: 'ألومنيوم' },
+    product_type: { id: 'pt1', name: 'شباك' },
+    opening_type: { id: 'ot1', name: 'سحاب' },
+  },
+  variables: [
+    {
+      variable_id: 'sash_count',
+      code: 'sash_count',
+      name: 'عدد الضلف',
+      kind: 'number',
+      unit: null,
+      source: 'fixed',
+      size_role: null,
+      required: false,
+      value: '2',
+      min: null,
+      max: null,
+    },
+    {
+      variable_id: 'width',
+      code: 'width',
+      name: 'العرض',
+      kind: 'number',
+      unit: 'متر',
+      source: 'input',
+      size_role: 'width',
+      required: false,
+      value: null,
+      min: 100,
+      max: 300,
+    },
+    {
+      variable_id: 'handles',
+      code: 'handles',
+      name: 'المقابض',
+      kind: 'number',
+      unit: null,
+      source: 'input',
+      size_role: null,
+      required: false,
+      value: null,
+      min: 1,
+      max: 4,
+    },
+  ],
+  components: [],
 }
 
 const LINES = [
@@ -192,6 +269,8 @@ type Options = {
   mustChange?: boolean
   /** the quote on show is issued (locked) */
   issued?: boolean
+  /** the quote names a model and holds its frozen copy */
+  model?: boolean
 }
 
 const json = (route: Route, data: unknown, status = 200) =>
@@ -238,7 +317,9 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.endsWith('/system_list')) return json(route, [SYSTEM])
     if (path.endsWith('/system_item_list'))
       return json(route, [{ ...ITEM, link_id: 'l1', system_id: 's1', note: null }])
-    if (path.endsWith('/component_properties')) return json(route, PROPERTIES)
+    if (path.endsWith('/variable_definitions')) return json(route, VARIABLES)
+    if (path.endsWith('/variable_options')) return json(route, OPTIONS)
+    if (path.endsWith('/model_variables')) return json(route, MODEL_VARIABLES)
     if (path.endsWith('/model_component_list')) return json(route, [COMPONENT])
     if (path.endsWith('/change_log_list')) return json(route, [])
     if (path.endsWith('/current_prices')) return json(route, [])
@@ -253,7 +334,10 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (list) return json(route, LISTS[list])
     if (path.endsWith('/material_prices')) return json(route, PRICES)
     if (path.endsWith('/quote_list')) {
-      const quote = options.issued ? { ...QUOTE, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : QUOTE
+      const base = options.model
+        ? { ...QUOTE, model_id: 'md1', model_name: 'جرار ضلفتين', model_snapshot: SNAPSHOT }
+        : { ...QUOTE, model_id: null, model_name: null, model_snapshot: null }
+      const quote = options.issued ? { ...base, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : base
       return json(route, single ? quote : [quote])
     }
     if (path.endsWith('/quote_line_list')) return json(route, LINES)

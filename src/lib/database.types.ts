@@ -2,6 +2,7 @@
 export type PriceDisplay = 'net_plus_tax' | 'gross' | 'net_only'
 import type { ModelInsert, ModelListRow, ModelRow } from './database.models'
 import type { ComponentTables, ModelComponentListRow, SaveComponentArgs } from './database.components'
+import type { ModelSnapshot, VariableFunctions, VariableTables } from './database.variables'
 type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] }
 
 type CustomerRow = {
@@ -65,6 +66,7 @@ type QuoteRow = {
   pricing: 'kept' | 'current' | null
   price_display: PriceDisplay | null
   model_id: string | null
+  model_snapshot: ModelSnapshot | null
 }
 type QuoteLineRow = {
   id: string
@@ -85,7 +87,8 @@ type QuoteLineRow = {
 
 export type Database = {
   public: {
-    Tables: ComponentTables & {
+    Tables: ComponentTables &
+      VariableTables & {
       companies: Table<{ id: string; name: string; is_active: boolean; created_at: string }, { name: string }>
       profiles: Table<
         {
@@ -293,6 +296,7 @@ export type Database = {
           | 'created_at'
           | 'pricing'
           | 'model_id'
+          | 'model_snapshot'
         > & {
           price_display: PriceDisplay
           model_name: string | null
@@ -335,6 +339,7 @@ export type Database = {
     Functions: {
       copy_system_items: { Args: { p_target: string; p_source: string }; Returns: number }
       save_model_component: { Args: SaveComponentArgs; Returns: string }
+    } & VariableFunctions & {
       new_quote_version: { Args: { p_quote: string; p_pricing: 'kept' | 'current' }; Returns: string }
     }
     Enums: Record<string, never>

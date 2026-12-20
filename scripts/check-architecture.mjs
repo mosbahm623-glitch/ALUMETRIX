@@ -29,7 +29,8 @@ export const LIB_DEPENDENCIES = {
   systems: ['core', 'items'],
   quotes: ['core'],
   models: ['core'],
-  modelcomponents: ['core'],
+  modelcomponents: ['core', 'variables'],
+  variables: ['core'],
 }
 
 export function listSourceFiles(dir) {

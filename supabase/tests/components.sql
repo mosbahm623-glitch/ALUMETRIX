@@ -10,10 +10,10 @@ insert into r select 'no_component_types_seeded', count(*) = 0 from public.compo
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1"}', true);
 set local role authenticated;
 insert into public.component_types (name) values ('Frame'), ('Glass');
-insert into public.component_properties (component_type_id, name, kind)
-  select id, 'Thickness', 'number' from public.component_types where name = 'Glass';
-insert into public.component_properties (component_type_id, name, kind)
-  select id, 'Finish', 'text' from public.component_types where name = 'Glass';
+insert into public.variable_definitions (scope, component_type_id, name, code, kind)
+  select 'component', id, 'Thickness', 'thickness', 'number' from public.component_types where name = 'Glass';
+insert into public.variable_definitions (scope, component_type_id, name, code, kind)
+  select 'component', id, 'Finish', 'finish', 'text' from public.component_types where name = 'Glass';
 insert into public.profile_systems (family_id, name) select id, 'Sys C' from public.material_families where name = 'ألومنيوم';
 insert into public.window_models (system_id, product_type_id, opening_type_id, name)
   select s.id, t.id, o.id, 'Model C'
@@ -25,16 +25,16 @@ insert into public.materials (code, name, category_id, purchase_unit_id, usage_u
 insert into ids select 'model', id from public.window_models;
 insert into ids select 'glass_type', id from public.component_types where name = 'Glass';
 insert into ids select 'frame_type', id from public.component_types where name = 'Frame';
-insert into ids select 'thickness', id from public.component_properties where name = 'Thickness';
-insert into ids select 'finish', id from public.component_properties where name = 'Finish';
+insert into ids select 'thickness', id from public.variable_definitions where name = 'Thickness';
+insert into ids select 'finish', id from public.variable_definitions where name = 'Finish';
 insert into ids select 'item', id from public.materials where code = 'GL1';
 
 -- a component with an item and two values (a blank one is skipped)
 insert into ids select 'comp', public.save_model_component(null, (select id from ids where name = 'model'),
   (select id from ids where name = 'glass_type'), (select id from ids where name = 'item'), ' double ',
   jsonb_build_array(
-    jsonb_build_object('property_id', (select id from ids where name = 'thickness'), 'value', ' 6 '),
-    jsonb_build_object('property_id', (select id from ids where name = 'finish'), 'value', '')));
+    jsonb_build_object('variable_id', (select id from ids where name = 'thickness'), 'value', ' 6 '),
+    jsonb_build_object('variable_id', (select id from ids where name = 'finish'), 'value', '')), null);
 insert into r select 'component_listed_with_item_from_library',
   component_type_name = 'Glass' and material_code = 'GL1' and material_name = 'Clear glass' and notes = 'double'
   and jsonb_array_length(values) = 1 and values -> 0 ->> 'value' = '6' from public.model_component_list;
@@ -46,7 +46,7 @@ insert into r select 'item_rename_flows_through', material_name = 'Tempered glas
 -- editing replaces the values
 select public.save_model_component((select id from ids where name = 'comp'), (select id from ids where name = 'model'),
   (select id from ids where name = 'glass_type'), null,  null,
-  jsonb_build_array(jsonb_build_object('property_id', (select id from ids where name = 'finish'), 'value', 'matt')));
+  jsonb_build_array(jsonb_build_object('variable_id', (select id from ids where name = 'finish'), 'value', 'matt')), null);
 insert into r select 'edit_replaces_values',
   material_id is null and notes is null and jsonb_array_length(values) = 1 and values -> 0 ->> 'value' = 'matt'
   from public.model_component_list;
@@ -55,14 +55,14 @@ insert into r select 'edit_replaces_values',
 do $$ begin
   perform public.save_model_component(null, (select id from ids where name = 'model'),
     (select id from ids where name = 'glass_type'), null, null,
-    jsonb_build_array(jsonb_build_object('property_id', (select id from ids where name = 'thickness'), 'value', 'six')));
+    jsonb_build_array(jsonb_build_object('variable_id', (select id from ids where name = 'thickness'), 'value', 'six')), null);
   insert into r values ('number_property_refuses_text', false);
 exception when check_violation then insert into r values ('number_property_refuses_text', true);
 end $$;
 do $$ begin
   perform public.save_model_component(null, (select id from ids where name = 'model'),
     (select id from ids where name = 'frame_type'), null, null,
-    jsonb_build_array(jsonb_build_object('property_id', (select id from ids where name = 'thickness'), 'value', '6')));
+    jsonb_build_array(jsonb_build_object('variable_id', (select id from ids where name = 'thickness'), 'value', '6')), null);
   insert into r values ('foreign_property_refused', false);
 exception when check_violation then insert into r values ('foreign_property_refused', true);
 end $$;
@@ -76,9 +76,9 @@ exception when foreign_key_violation then insert into r values ('used_type_canno
 end $$;
 select public.save_model_component((select id from ids where name = 'comp'), (select id from ids where name = 'model'),
   (select id from ids where name = 'glass_type'), (select id from ids where name = 'item'), null,
-  jsonb_build_array(jsonb_build_object('property_id', (select id from ids where name = 'thickness'), 'value', '8.5')));
+  jsonb_build_array(jsonb_build_object('variable_id', (select id from ids where name = 'thickness'), 'value', '8.5')), null);
 do $$ begin
-  delete from public.component_properties where name = 'Thickness';
+  delete from public.variable_definitions where name = 'Thickness';
   insert into r values ('used_property_cannot_be_deleted', false);
 exception when foreign_key_violation then insert into r values ('used_property_cannot_be_deleted', true);
 end $$;
@@ -94,7 +94,7 @@ insert into r select 'component_change_logged', count(*) >= 1 from public.change
 -- deleting an unused-by-quotes model takes its components and values with it
 delete from public.window_models where name = 'Model C';
 insert into r select 'model_delete_removes_components',
-  (select count(*) from public.model_components) = 0 and (select count(*) from public.model_component_values) = 0;
+  (select count(*) from public.model_components) = 0 and (select count(*) from public.component_variable_values) = 0;
 
 -- ===== user A: quotes page only: reads, cannot change =====
 reset role;
@@ -105,7 +105,7 @@ insert into public.window_models (system_id, product_type_id, opening_type_id, n
   from public.profile_systems s, public.product_types t, public.opening_types o
   where s.name = 'Sys C' and t.name = 'شباك' and o.name = 'سحاب';
 select public.save_model_component(null, (select id from public.window_models where name = 'Model D'),
-  (select id from ids where name = 'frame_type'), null, null, '[]'::jsonb);
+  (select id from ids where name = 'frame_type'), null, null, '[]'::jsonb, null);
 reset role;
 insert into public.user_permissions (user_id, module, level) values
   ('00000000-0000-4000-8000-0000000000a3', 'quotes', 'edit');
@@ -121,7 +121,7 @@ exception when others then insert into r values ('user_cannot_add_component_type
 end $$;
 do $$ begin
   perform public.save_model_component(null, (select id from public.window_models where name = 'Model D'),
-    (select id from ids where name = 'frame_type'), null, null, '[]'::jsonb);
+    (select id from ids where name = 'frame_type'), null, null, '[]'::jsonb, null);
   insert into r values ('user_cannot_add_component', false);
 exception when others then insert into r values ('user_cannot_add_component', true);
 end $$;
@@ -134,7 +134,7 @@ insert into r select 'factory_b_sees_no_components', count(*) = 0 from public.mo
 insert into r select 'factory_b_sees_no_component_types', count(*) = 0 from public.component_types;
 do $$ begin
   perform public.save_model_component(null, (select id from public.window_models where name = 'Model D'),
-    (select id from ids where name = 'frame_type'), null, null, '[]'::jsonb);
+    (select id from ids where name = 'frame_type'), null, null, '[]'::jsonb, null);
   insert into r values ('factory_b_cannot_add_to_a_model', false);
 exception when others then insert into r values ('factory_b_cannot_add_to_a_model', true);
 end $$;

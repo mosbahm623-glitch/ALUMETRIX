@@ -1,11 +1,23 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import ChoiceSelect from '../../components/ChoiceSelect'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
 import { useAsync } from '../../lib/core/useAsync'
 import { fetchCustomers } from '../../lib/customers/customers'
-import { fetchModels, rangeText } from '../../lib/models/models'
+import { fetchUnits } from '../../lib/lists/lists'
+import { fetchModels } from '../../lib/models/models'
 import { quoteRow, saveQuote, type Quote } from '../../lib/quotes/quotes'
+import VariableInputs from '../../components/VariableInputs'
+import {
+  fetchModelVariables,
+  fetchOptions,
+  fetchQuoteInputs,
+  fetchVariables,
+  plainValueArgs,
+  rangeText,
+  saveQuoteInputs,
+  type VarValues,
+} from '../../lib/variables/variables'
 
 type Props = { quote: Quote | null; onClose: () => void; onSaved: (id: string) => void }
 
@@ -15,6 +27,17 @@ const text = (n: number | null) => (n === null ? '' : String(n))
 export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
   const customers = useAsync(fetchCustomers)
   const models = useAsync(fetchModels)
+  const variables = useAsync(fetchVariables)
+  const modelValues = useAsync(fetchModelVariables)
+  const options = useAsync(fetchOptions)
+  const units = useAsync(fetchUnits)
+  const quoteId = quote?.id
+  const loadSaved = useCallback(
+    () => (quoteId ? fetchQuoteInputs(quoteId) : Promise.resolve({ data: [], error: null })),
+    [quoteId],
+  )
+  const saved = useAsync(loadSaved)
+  const [inputs, setInputs] = useState<VarValues>({})
   const [form, setForm] = useState({
     customerId: quote?.customer_id ?? '',
     windowName: quote?.window_name ?? '',
@@ -29,6 +52,30 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
 
   const model = (models.data ?? []).find((m) => m.id === form.modelId)
+  // the typed values of this window's input variables (those of its own model, not the size)
+  const typed: VarValues = {
+    ...Object.fromEntries((saved.data ?? []).map((i) => [i.variable_id, { value: i.value, min: '', max: '' }])),
+    ...inputs,
+  }
+  const frozen = quote?.model_snapshot && form.modelId === quote.model_id ? quote.model_snapshot : null
+  const inputVariables = (variables.data ?? []).filter(
+    (v) =>
+      v.scope === 'model' &&
+      v.source === 'input' &&
+      !v.size_role &&
+      v.is_active &&
+      (frozen
+        ? frozen.variables.some((x) => x.variable_id === v.id)
+        : (modelValues.data ?? []).some((r) => r.model_id === form.modelId && r.variable_id === v.id)),
+  )
+  /** The allowed range of the window's width or height: from the frozen copy of the quote, else the model now. */
+  function sizeRange(role: 'width' | 'height'): string {
+    const f = frozen?.variables.find((v) => v.size_role === role)
+    if (frozen) return f ? rangeText(f.min, f.max) : ''
+    const def = (variables.data ?? []).find((v) => v.size_role === role)
+    const row = (modelValues.data ?? []).find((r) => r.model_id === form.modelId && r.variable_id === def?.id)
+    return row ? rangeText(row.min_value, row.max_value) : ''
+  }
   const modelEntries = (models.data ?? []).map((m) => ({
     id: m.id,
     name: `${m.name} - ${m.system_name}`,
@@ -48,8 +95,18 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
     if ('error' in built) return setError(built.error)
     setBusy(true)
     const { data, error: err } = await saveQuote(built.row, quote?.id)
+    if (err || !data) {
+      setBusy(false)
+      return setError(err?.code === 'P0001' ? 'المقاس برا حدود الموديل' : 'ما اتحفظش، جرّب تاني')
+    }
+    const vals = plainValueArgs(inputVariables, typed)
+    if ('error' in vals) {
+      setBusy(false)
+      return setError(vals.error)
+    }
+    const { error: inputErr } = form.modelId ? await saveQuoteInputs(data.id, vals.args) : { error: null }
     setBusy(false)
-    if (err || !data) return setError('ما اتحفظش، جرّب تاني')
+    if (inputErr) return setError('العرض اتحفظ لكن القيم الإضافية ما اتحفظتش، جرّب تاني')
     onSaved(data.id)
   }
 
@@ -79,26 +136,18 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
           onChange={pickModel}
           empty="بدون موديل"
         />
-        {model && (
-          <p className="muted small">
-            {[model.product_type_name, model.opening_type_name, `${model.sash_count} ضلفة`].join(' · ')}
-            {(model.min_width_cm ?? model.max_width_cm) !== null &&
-              ` · العرض ${rangeText(model.min_width_cm, model.max_width_cm)}`}
-            {(model.min_height_cm ?? model.max_height_cm) !== null &&
-              ` · الارتفاع ${rangeText(model.min_height_cm, model.max_height_cm)}`}
-          </p>
-        )}
+        {model && <p className="muted small">{[model.product_type_name, model.opening_type_name].join(' · ')}</p>}
         <label className="field">
           <span>اسم الشباك</span>
           <input value={form.windowName} onChange={set('windowName')} placeholder="مثلاً: شباك جرار ضلفتين" required />
         </label>
         <div className="field-row">
           <label className="field">
-            <span>العرض (سم)</span>
+            <span>العرض (سم){sizeRange('width') && ` — المسموح ${sizeRange('width')}`}</span>
             <input value={form.width} onChange={set('width')} inputMode="decimal" dir="ltr" />
           </label>
           <label className="field">
-            <span>الارتفاع (سم)</span>
+            <span>الارتفاع (سم){sizeRange('height') && ` — المسموح ${sizeRange('height')}`}</span>
             <input value={form.height} onChange={set('height')} inputMode="decimal" dir="ltr" />
           </label>
           <label className="field">
@@ -106,6 +155,14 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
             <input value={form.count} onChange={set('count')} inputMode="numeric" dir="ltr" />
           </label>
         </div>
+        <VariableInputs
+          variables={inputVariables}
+          values={typed}
+          onChange={setInputs}
+          options={options.data}
+          units={units.data}
+          mode="value"
+        />
         <label className="field">
           <span>ملاحظات</span>
           <textarea value={form.notes} onChange={set('notes')} rows={2} />

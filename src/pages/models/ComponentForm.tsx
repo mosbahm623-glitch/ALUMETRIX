@@ -2,14 +2,14 @@ import { useState, type FormEvent } from 'react'
 import ChoiceSelect from '../../components/ChoiceSelect'
 import FormActions from '../../components/FormActions'
 import type { ListEntry } from '../../lib/lists/lists'
+import VariableInputs from '../../components/VariableInputs'
 import {
   componentArgs,
   emptyComponentForm,
-  propertiesOf,
   saveComponent,
-  type ComponentProperty,
   type ModelComponent,
 } from '../../lib/modelcomponents/modelcomponents'
+import { variablesForComponent, type Variable, type VariableOption } from '../../lib/variables/variables'
 
 type Props = {
   modelId: string
@@ -17,17 +17,29 @@ type Props = {
   types: ListEntry[] | null
   /** the items library as pick-list entries */
   items: ListEntry[]
-  properties: ComponentProperty[] | null
+  variables: Variable[] | null
+  options: VariableOption[] | null
+  units: ListEntry[] | null
   onClose: () => void
   onSaved: () => void
 }
 
 /** One component of a model: its type, the item it uses from the library, a note and its type's property values. */
-export default function ComponentForm({ modelId, component, types, items, properties, onClose, onSaved }: Props) {
+export default function ComponentForm({
+  modelId,
+  component,
+  types,
+  items,
+  variables,
+  options,
+  units,
+  onClose,
+  onSaved,
+}: Props) {
   const [form, setForm] = useState(emptyComponentForm(component ?? undefined))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const shown = propertiesOf(properties, form.typeId, form)
+  const shown = variablesForComponent(variables, form.typeId, (id) => !!form.values[id]?.value.trim())
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -57,17 +69,18 @@ export default function ComponentForm({ modelId, component, types, items, proper
           onChange={(materialId) => setForm({ ...form, materialId })}
         />
       </div>
-      {shown.map((p) => (
-        <label className="field" key={p.id}>
-          <span>{p.name}</span>
-          <input
-            value={form.values[p.id] ?? ''}
-            inputMode={p.kind === 'number' ? 'decimal' : undefined}
-            dir={p.kind === 'number' ? 'ltr' : undefined}
-            onChange={(e) => setForm({ ...form, values: { ...form.values, [p.id]: e.target.value } })}
-          />
-        </label>
-      ))}
+      <label className="field">
+        <span>كود المكوّن (للمعادلات بعدين، اختياري)</span>
+        <input value={form.code} dir="ltr" onChange={(e) => setForm({ ...form, code: e.target.value })} />
+      </label>
+      <VariableInputs
+        variables={shown}
+        values={form.values}
+        onChange={(values) => setForm({ ...form, values })}
+        options={options}
+        units={units}
+        mode="value"
+      />
       <label className="field">
         <span>ملاحظات</span>
         <textarea value={form.notes} rows={2} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
