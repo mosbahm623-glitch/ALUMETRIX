@@ -25,52 +25,54 @@ export default function TaxEditor() {
       {loading ? (
         <p className="muted">بيحمّل...</p>
       ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>الاسم</th>
-              <th>النسبة %</th>
-              <th>تلقائية على العروض</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {(data ?? []).map((t) => (
-              <tr key={t.id} className={t.is_active ? undefined : 'row-off'}>
-                <td>{t.name}</td>
-                <td>
-                  <input
-                    aria-label={`نسبة ${t.name}`}
-                    defaultValue={t.rate}
-                    inputMode="decimal"
-                    dir="ltr"
-                    onBlur={(e) => {
-                      const rate = Number(e.target.value)
-                      if (Number.isFinite(rate) && rate >= 0 && rate !== t.rate)
-                        void saveTax({ rate }, t.id).then(reload)
-                    }}
-                  />
-                </td>
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={`${t.name} تلقائية`}
-                    checked={t.auto_apply}
-                    onChange={(e) => void saveTax({ auto_apply: e.target.checked }, t.id).then(reload)}
-                  />
-                </td>
-                <td>
-                  <button
-                    className="link-btn small"
-                    onClick={() => void saveTax({ is_active: !t.is_active }, t.id).then(reload)}
-                  >
-                    {t.is_active ? 'إيقاف' : 'تشغيل'}
-                  </button>
-                </td>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>النسبة %</th>
+                <th>تلقائية على العروض</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {(data ?? []).map((t) => (
+                <tr key={t.id} className={t.is_active ? undefined : 'row-off'}>
+                  <td>{t.name}</td>
+                  <td>
+                    <input
+                      aria-label={`نسبة ${t.name}`}
+                      defaultValue={t.rate}
+                      inputMode="decimal"
+                      dir="ltr"
+                      onBlur={(e) => {
+                        const rate = Number(e.target.value)
+                        if (Number.isFinite(rate) && rate >= 0 && rate !== t.rate)
+                          void saveTax({ rate }, t.id).then(reload)
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`${t.name} تلقائية`}
+                      checked={t.auto_apply}
+                      onChange={(e) => void saveTax({ auto_apply: e.target.checked }, t.id).then(reload)}
+                    />
+                  </td>
+                  <td>
+                    <button
+                      className="link-btn small"
+                      onClick={() => void saveTax({ is_active: !t.is_active }, t.id).then(reload)}
+                    >
+                      {t.is_active ? 'إيقاف' : 'تشغيل'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <p className="muted small">تغيير النسبة بيأثر على العروض الجاية بس، والعروض المعتمدة بتفضل زي ما هي.</p>
       <form className="toolbar" onSubmit={add}>
