@@ -1,0 +1,100 @@
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import Dialog from '../../components/Dialog'
+import { useAsync } from '../../lib/core/useAsync'
+import { fetchItems } from '../../lib/items/items'
+import { fetchList } from '../../lib/lists/lists'
+import type { Model } from '../../lib/models/models'
+import {
+  deleteComponent,
+  fetchComponents,
+  fetchProperties,
+  valuesText,
+  type ModelComponent,
+} from '../../lib/modelcomponents/modelcomponents'
+import ComponentForm from './ComponentForm'
+
+type Props = { model: Model; canEdit: boolean; onClose: () => void }
+
+/** The components of one model: each is a type, an item from the library and its type's property values. */
+export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
+  const load = useAsync(() => fetchComponents(model.id))
+  const types = useAsync(() => fetchList('component_types'))
+  const properties = useAsync(fetchProperties)
+  const items = useAsync(fetchItems)
+  const [editing, setEditing] = useState<ModelComponent | 'new' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const itemEntries = (items.data ?? []).map((i) => ({
+    id: i.id,
+    name: `${i.code} - ${i.name}`,
+    sort: 0,
+    is_active: i.is_active,
+  }))
+
+  async function remove(c: ModelComponent) {
+    if (!window.confirm(`تمسح المكوّن "${c.component_type_name}"؟`)) return
+    const { error: err } = await deleteComponent(c.id)
+    setError(err ? 'ما اتمسحش، جرّب تاني' : null)
+    if (!err) load.reload()
+  }
+
+  return (
+    <Dialog title="مكونات الموديل" subtitle={model.name} onClose={onClose}>
+      <div className="page-stack">
+        {error && (
+          <p className="msg msg-error" role="alert">
+            {error}
+          </p>
+        )}
+        {load.loading ? (
+          <p className="muted">بيحمّل...</p>
+        ) : load.failed ? (
+          <p className="msg msg-error">ما قدرناش نجيب المكونات، جرّب تاني</p>
+        ) : (load.data ?? []).length === 0 ? (
+          <p className="empty">لسه مفيش مكونات للموديل ده</p>
+        ) : (
+          <ul className="plain-list">
+            {(load.data ?? []).map((c) => (
+              <li key={c.id}>
+                <strong>{c.component_type_name}</strong>
+                {c.material_name && ` — ${c.material_code} - ${c.material_name}`}
+                {c.values.length > 0 && <div className="muted small">{valuesText(c, properties.data)}</div>}
+                {c.notes && <div className="muted small">{c.notes}</div>}
+                {canEdit && (
+                  <>
+                    <button className="link-btn small" onClick={() => setEditing(c)}>
+                      تعديل
+                    </button>{' '}
+                    <button className="link-btn small" onClick={() => void remove(c)}>
+                      مسح
+                    </button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canEdit && editing === null && (
+          <button className="btn btn-ghost" onClick={() => setEditing('new')}>
+            <Plus size={16} aria-hidden="true" /> مكوّن جديد
+          </button>
+        )}
+        {editing !== null && (
+          <ComponentForm
+            key={editing === 'new' ? 'new' : editing.id}
+            modelId={model.id}
+            component={editing === 'new' ? null : editing}
+            types={types.data}
+            items={itemEntries}
+            properties={properties.data}
+            onClose={() => setEditing(null)}
+            onSaved={() => {
+              setEditing(null)
+              load.reload()
+            }}
+          />
+        )}
+      </div>
+    </Dialog>
+  )
+}

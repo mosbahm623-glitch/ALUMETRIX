@@ -100,11 +100,29 @@ const LISTS: Record<string, { id: string; name: string; sort: number; is_active:
     { id: 'pt2', name: 'باب', sort: 2, is_active: true },
   ],
   opening_types: [{ id: 'ot1', name: 'سحاب', sort: 1, is_active: true }],
+  component_types: [{ id: 'ct1', name: 'زجاج', sort: 1, is_active: true }],
   item_categories: [{ id: 'cat1', name: 'قطاع', sort: 1, is_active: true }],
   units: [
     { id: 'u1', name: 'عود', sort: 1, is_active: true },
     { id: 'u2', name: 'متر', sort: 2, is_active: true },
   ],
+}
+
+const PROPERTIES = [
+  { id: 'cp1', component_type_id: 'ct1', name: 'السمك', kind: 'number', sort: 1, is_active: true },
+  { id: 'cp2', component_type_id: 'ct1', name: 'التشطيب', kind: 'text', sort: 2, is_active: true },
+]
+
+const COMPONENT = {
+  id: 'mc1',
+  model_id: 'md1',
+  component_type_id: 'ct1',
+  component_type_name: 'زجاج',
+  material_id: 'm1',
+  material_code: 'S-100',
+  material_name: 'حلق جرار',
+  notes: null,
+  values: [{ property_id: 'cp1', value: '6' }],
 }
 
 const PRICES = [
@@ -220,6 +238,8 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.endsWith('/system_list')) return json(route, [SYSTEM])
     if (path.endsWith('/system_item_list'))
       return json(route, [{ ...ITEM, link_id: 'l1', system_id: 's1', note: null }])
+    if (path.endsWith('/component_properties')) return json(route, PROPERTIES)
+    if (path.endsWith('/model_component_list')) return json(route, [COMPONENT])
     if (path.endsWith('/change_log_list')) return json(route, [])
     if (path.endsWith('/current_prices')) return json(route, [])
     if (path.endsWith('/quote_tax_list'))

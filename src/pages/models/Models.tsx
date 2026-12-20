@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { fetchList } from '../../lib/lists/lists'
 import { deleteModel, fetchModels, rangeText, type Model } from '../../lib/models/models'
+import ComponentsDialog from './ComponentsDialog'
 import ModelDialog from './ModelDialog'
 
 /** The factory's models of windows and doors, each tied to a profile system. */
@@ -15,6 +16,7 @@ export default function Models() {
   const types = useAsync(() => fetchList('product_types'))
   const [type, setType] = useState('')
   const [dialog, setDialog] = useState<Model | 'new' | null>(null)
+  const [parts, setParts] = useState<Model | null>(null)
   const [error, setError] = useState<string | null>(null)
   const rows = (data ?? []).filter((m) => !type || m.product_type_id === type)
 
@@ -83,7 +85,7 @@ export default function Models() {
                 <th>النظام</th>
                 <th>العرض</th>
                 <th>الارتفاع</th>
-                {canEdit && <th />}
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -105,22 +107,29 @@ export default function Models() {
                   </td>
                   <td>{rangeText(m.min_width_cm, m.max_width_cm)}</td>
                   <td>{rangeText(m.min_height_cm, m.max_height_cm)}</td>
-                  {canEdit && (
-                    <td>
-                      <button className="link-btn small" onClick={() => setDialog(m)}>
-                        تعديل
-                      </button>{' '}
-                      <button className="link-btn small" onClick={() => void remove(m)}>
-                        مسح
-                      </button>
-                    </td>
-                  )}
+                  <td>
+                    <button className="link-btn small" onClick={() => setParts(m)}>
+                      المكونات
+                    </button>
+                    {canEdit && (
+                      <>
+                        {' '}
+                        <button className="link-btn small" onClick={() => setDialog(m)}>
+                          تعديل
+                        </button>{' '}
+                        <button className="link-btn small" onClick={() => void remove(m)}>
+                          مسح
+                        </button>
+                      </>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      {parts && <ComponentsDialog model={parts} canEdit={canEdit} onClose={() => setParts(null)} />}
       {dialog && (
         <ModelDialog
           model={dialog === 'new' ? null : dialog}

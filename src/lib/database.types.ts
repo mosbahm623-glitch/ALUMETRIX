@@ -1,6 +1,7 @@
 // The shape of the database tables the app uses (written to match supabase/migrations).
 export type PriceDisplay = 'net_plus_tax' | 'gross' | 'net_only'
 import type { ModelInsert, ModelListRow, ModelRow } from './database.models'
+import type { ComponentTables, ModelComponentListRow, SaveComponentArgs } from './database.components'
 type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] }
 
 type CustomerRow = {
@@ -84,7 +85,7 @@ type QuoteLineRow = {
 
 export type Database = {
   public: {
-    Tables: {
+    Tables: ComponentTables & {
       companies: Table<{ id: string; name: string; is_active: boolean; created_at: string }, { name: string }>
       profiles: Table<
         {
@@ -163,7 +164,7 @@ export type Database = {
       item_categories: Table<ListRow, ListInsert>
       product_types: Table<ListRow, ListInsert>
       opening_types: Table<ListRow, ListInsert>
-      window_models: Table<ModelRow, ModelInsert>
+            window_models: Table<ModelRow, ModelInsert>
       units: Table<ListRow, ListInsert>
       profile_systems: Table<
         {
@@ -222,6 +223,7 @@ export type Database = {
         Relationships: []
       }
       model_list: { Row: ModelListRow; Relationships: [] }
+      model_component_list: { Row: ModelComponentListRow; Relationships: [] }
       system_list: {
         Row: {
           id: string
@@ -332,6 +334,7 @@ export type Database = {
     }
     Functions: {
       copy_system_items: { Args: { p_target: string; p_source: string }; Returns: number }
+      save_model_component: { Args: SaveComponentArgs; Returns: string }
       new_quote_version: { Args: { p_quote: string; p_pricing: 'kept' | 'current' }; Returns: string }
     }
     Enums: Record<string, never>
