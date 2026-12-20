@@ -4,11 +4,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { execSync } from 'node:child_process'
 
 // which build is running: its number (how many changes main has had) and the day it was built, shown at the bottom of the menu
+// numbering started at v.12 on the build that was the 20th change on main; every change after it adds one
+const FIRST_NUMBER = 12
+const FIRST_NUMBER_AT_CHANGE = 20
 const version = (() => {
   try {
-    return execSync('git rev-list --count HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
-      .toString()
-      .trim()
+    const changes = Number(execSync('git rev-list --count HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString())
+    return String(changes - FIRST_NUMBER_AT_CHANGE + FIRST_NUMBER)
   } catch {
     return 'dev'
   }

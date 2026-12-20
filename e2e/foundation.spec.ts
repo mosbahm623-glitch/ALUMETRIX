@@ -137,5 +137,5 @@ test('the printed quote shows the work, the totals, terms and signatures, and no
 test('the menu shows which version is running', async ({ page }) => {
   await mockApi(page)
   await signIn(page, 'home')
-  await expect(page.getByText(/^نسخة (\d+|dev) · \d{2}-\d{2}-\d{4}$/)).toBeVisible()
+  await expect(page.getByText(/^v\.(\d+|dev) · \d{2}-\d{2}-\d{4}$/)).toBeVisible()
 })
