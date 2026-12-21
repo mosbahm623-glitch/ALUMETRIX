@@ -367,8 +367,11 @@ textarea {
   .table td {
     padding: 8px 6px;
     white-space: normal;
-    overflow-wrap: anywhere;
     font-size: 0.9rem;
+  }
+  /* only free text (codes, names) may break inside a word; numbers, dates, status and headings never do */
+  .table .wrap-long {
+    overflow-wrap: anywhere;
   }
   .table .row-actions {
     flex-wrap: wrap;

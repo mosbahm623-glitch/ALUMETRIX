@@ -66,3 +66,28 @@ test('the item library on a phone keeps its card and edit buttons in view with a
   const box = await page.getByRole('button', { name: 'البطاقة' }).boundingBox()
   expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true)
 })
+
+test('on a phone short words and numbers in the tables are never broken in the middle', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockApi(page, { longItem: true, issued: true })
+  await signIn(page, 'quotes')
+  // each stays on one line: the text's own box has one row of lines, not two
+  const oneLine = async (text: string | RegExp) => {
+    const rows = await page
+      .locator('.table-wrap')
+      .getByText(text)
+      .first()
+      .evaluate((e) => {
+        const r = document.createRange()
+        r.selectNodeContents(e)
+        return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size
+      })
+    expect(rows, String(text)).toBe(1)
+  }
+  await oneLine('معتمد')
+  await oneLine('الإجمالي')
+  await page.evaluate(() => (location.hash = '#/items'))
+  await expect(page.locator('.content h1, .content h2').first()).toBeVisible()
+  await oneLine('التصنيف')
+  await oneLine('البطاقة')
+})
