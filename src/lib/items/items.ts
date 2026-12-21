@@ -181,6 +181,16 @@ export type PriceForm = {
   taxId: string
 }
 
+export const emptyPriceForm = (validFrom: string): PriceForm => ({
+  price: '',
+  validFrom,
+  note: '',
+  colorId: '',
+  supplierId: '',
+  includesTax: false,
+  taxId: '',
+})
+
 export function priceRow(
   item: Pick<Item, 'id' | 'price_varies_by_color'>,
   form: PriceForm,
@@ -202,6 +212,15 @@ export function priceRow(
       tax_id: form.includesTax ? form.taxId : null,
     },
   }
+}
+
+/**
+ * The first price typed in the new-item form (for an item with one price, not by colour): null when left empty, else
+ * the same checks as any price. The row's item id is filled in once the item exists.
+ */
+export function firstPrice(price: string, validFrom: string): { error: string } | { row: PriceRow } | null {
+  if (!price.trim()) return null
+  return priceRow({ id: '', price_varies_by_color: false }, { ...emptyPriceForm(validFrom), price })
 }
 
 /** Prices are only ever added: the old ones stay as they were. */

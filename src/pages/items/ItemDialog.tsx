@@ -3,7 +3,8 @@ import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
 import { choices } from '../../lib/lists/lists'
 import { useList } from '../../lib/lists/useList'
-import { emptyItemForm, itemRow, saveItem, type Item } from '../../lib/items/items'
+import { todayISO } from '../../lib/core/format'
+import { addPrice, emptyItemForm, firstPrice, itemRow, saveItem, type Item } from '../../lib/items/items'
 import { linkItem } from '../../lib/systems/systems'
 
 type Props = {
@@ -14,12 +15,19 @@ type Props = {
   onSaved: () => void
 }
 
-/** A new library item, or a change to one. The price is added separately (the item card). */
+/**
+ * A new library item, or a change to one. A new item with one price (not by colour) can take its first price here;
+ * later prices, and every price of an item priced by colour, are added from the item card.
+ */
 export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) {
   const categories = useList('item_categories')
   const units = useList('units')
   const suppliers = useList('suppliers')
   const [form, setForm] = useState(emptyItemForm(item ?? undefined))
+  const [price, setPrice] = useState('')
+  const [validFrom, setValidFrom] = useState(todayISO)
+  // set once the item itself is saved, so a retry after a failed price doesn't make the item twice
+  const [createdId, setCreatedId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch })
@@ -33,12 +41,27 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
     e.preventDefault()
     const built = itemRow(form)
     if ('error' in built) return setError(built.error)
+    const first = item || form.variesByColor ? null : firstPrice(price, validFrom)
+    if (first && 'error' in first) return setError(first.error)
     setBusy(true)
-    const saved = await saveItem(built.row, item?.id)
-    const linked = !saved.error && systemId && !item ? await linkItem(systemId, saved.data.id) : null
+    let id = createdId
+    if (!id) {
+      const saved = await saveItem(built.row, item?.id)
+      if (saved.error) {
+        setBusy(false)
+        return setError(saved.error.code === '23505' ? 'الكود ده مستخدم لصنف تاني' : 'ما اتحفظش، جرّب تاني')
+      }
+      id = saved.data.id
+      if (!item) setCreatedId(id)
+      const linked = systemId && !item ? await linkItem(systemId, id) : null
+      if (linked?.error) {
+        setBusy(false)
+        return setError('الصنف اتحفظ لكن ما اتربطش بالنظام، اربطه من صفحة النظام')
+      }
+    }
+    const priced = first ? await addPrice({ ...first.row, material_id: id }) : null
     setBusy(false)
-    if (saved.error) return setError(saved.error.code === '23505' ? 'الكود ده مستخدم لصنف تاني' : 'ما اتحفظش، جرّب تاني')
-    if (linked?.error) return setError('الصنف اتحفظ لكن ما اتربطش بالنظام، اربطه من صفحة النظام')
+    if (priced?.error) return setError('الصنف اتحفظ لكن السعر ما اتسجلش، دوس حفظ تاني')
     onSaved()
   }
 
@@ -118,6 +141,23 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
           />
           <span>سعره بيختلف باللون (كل لون له سعر كامل، وبدون سعر اللون مفيش تسعير)</span>
         </label>
+        {!item &&
+          (form.variesByColor ? (
+            <p className="muted small">سعر الصنف ده بيتحط لكل لون من بطاقة الصنف بعد الحفظ.</p>
+          ) : (
+            <div className="field-row">
+              <label className="field">
+                <span>
+                  السعر (اختياري، لكل {units.data?.find((u) => u.id === form.purchaseUnitId)?.name ?? 'وحدة الشراء'})
+                </span>
+                <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" dir="ltr" />
+              </label>
+              <label className="field">
+                <span>يبدأ من</span>
+                <input type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
+              </label>
+            </div>
+          ))}
         <label className="field">
           <span>المورد الافتراضي (اختياري)</span>
           <select value={form.defaultSupplierId} onChange={(e) => set({ defaultSupplierId: e.target.value })}>

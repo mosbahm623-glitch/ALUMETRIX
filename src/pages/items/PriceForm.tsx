@@ -2,20 +2,12 @@ import { useState, type FormEvent } from 'react'
 import FormActions from '../../components/FormActions'
 import { useAsync } from '../../lib/core/useAsync'
 import { todayISO } from '../../lib/core/format'
-import { addPrice, priceRow, type Item, type PriceForm as Form } from '../../lib/items/items'
+import { addPrice, emptyPriceForm, priceRow, type Item, type PriceForm as Form } from '../../lib/items/items'
 import { choices } from '../../lib/lists/lists'
 import { useList } from '../../lib/lists/useList'
 import { fetchTaxes } from '../../lib/settings/settings'
 
-const blank = (): Form => ({
-  price: '',
-  validFrom: todayISO(),
-  note: '',
-  colorId: '',
-  supplierId: '',
-  includesTax: false,
-  taxId: '',
-})
+const blank = () => emptyPriceForm(todayISO())
 
 /** Add the next price of an item: for a colour (if the item is priced by colour), a supplier (optional), with or without tax. */
 export default function PriceForm({
