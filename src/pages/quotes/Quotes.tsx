@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { dateText, num } from '../../lib/core/format'
+import { dateText, money } from '../../lib/core/format'
 import { fetchQuotes, quoteTitle, quoteTotal, STATUS_LABEL } from '../../lib/quotes/quotes'
 import QuoteDialog from './QuoteDialog'
 
@@ -54,7 +54,7 @@ export default function Quotes() {
                   </td>
                   <td>{q.customer_name}</td>
                   <td>{q.window_name}</td>
-                  <td>{num(quoteTotal(q))}</td>
+                  <td>{money(quoteTotal(q))}</td>
                   <td>
                     <span className={q.status === 'issued' ? 'chip chip-ok' : 'chip'}>{STATUS_LABEL[q.status]}</span>
                   </td>

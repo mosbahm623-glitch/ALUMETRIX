@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { num } from '../../lib/core/format'
+import { money } from '../../lib/core/format'
 import { fetchSystems, fetchSystemItems, unlinkItem } from '../../lib/systems/systems'
 import ItemDialog from '../items/ItemDialog'
 import LinkDialog from './LinkDialog'
@@ -83,7 +83,7 @@ export default function SystemPage({ id }: { id: string }) {
                           {i.current_price === null ? (
                             <span className="muted">مفيش سعر</span>
                           ) : (
-                            `${num(i.current_price)} / ${i.purchase_unit}`
+                            `${money(i.current_price)} / ${i.purchase_unit}`
                           )}
                         </td>
                         <td className="row-actions">

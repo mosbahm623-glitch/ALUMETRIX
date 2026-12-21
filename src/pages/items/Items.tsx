@@ -3,7 +3,7 @@ import { Plus, Search } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { num } from '../../lib/core/format'
+import { money } from '../../lib/core/format'
 import { fetchItems, type Item } from '../../lib/items/items'
 import ItemDialog from './ItemDialog'
 import ItemCard from './ItemCard'
@@ -91,7 +91,7 @@ export default function Items() {
                     {i.current_price === null ? (
                       <span className="muted">مفيش سعر</span>
                     ) : (
-                      `${num(i.current_price)} / ${i.purchase_unit}`
+                      `${money(i.current_price)} / ${i.purchase_unit}`
                     )}
                   </td>
                   <td className="row-actions">

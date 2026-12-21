@@ -2,6 +2,10 @@ const nf = new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 2 }
 /** 12500.5 as "12,500.5" (Latin digits, like the factory's papers). */
 export const num = (n: number) => nf.format(n)
 
+const moneyFormat = new Intl.NumberFormat('ar-EG-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** An amount of money, always with two decimals: 4411.8 as "4,411.80" (so a missing digit is never misread). */
+export const money = (n: number) => moneyFormat.format(n)
+
 /** YYYY-MM-DD as DD-MM-YYYY. */
 export const dateText = (iso: string) => iso.split('-').reverse().join('-')
 

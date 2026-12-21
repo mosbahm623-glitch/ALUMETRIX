@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { numberOrNull } from './format'
+import { money, numberOrNull } from './format'
 
 describe('numberOrNull', () => {
   it('reads Latin, Arabic-Indic and Persian digits the same', () => {
@@ -15,5 +15,14 @@ describe('numberOrNull', () => {
     expect(numberOrNull('  ')).toBeNull()
     expect(numberOrNull('abc')).toBeNull()
     expect(numberOrNull('١٢أ')).toBeNull()
+  })
+})
+
+describe('money', () => {
+  it('always has two decimals and Latin digits', () => {
+    expect(money(4411.8)).toBe('4,411.80')
+    expect(money(250)).toBe('250.00')
+    expect(money(0.5)).toBe('0.50')
+    expect(money(1200)).toBe('1,200.00')
   })
 })

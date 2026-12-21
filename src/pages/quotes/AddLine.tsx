@@ -1,7 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { useAsync } from '../../lib/core/useAsync'
-import { num } from '../../lib/core/format'
+import { money } from '../../lib/core/format'
 import { fetchCurrentPrices, fetchItems } from '../../lib/items/items'
 import { choices } from '../../lib/lists/lists'
 import { useList } from '../../lib/lists/useList'
@@ -58,7 +58,7 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
                 .map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.code} · {m.name}
-                    {m.current_price !== null && ` (${num(m.current_price)} / ${m.purchase_unit})`}
+                    {m.current_price !== null && ` (${money(m.current_price)} / ${m.purchase_unit})`}
                   </option>
                 ))}
             </optgroup>
@@ -85,7 +85,7 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
             <option value="">حسب قواعد الشركة</option>
             {bySupplier.map((p) => (
               <option key={p.price_id} value={p.supplier_id!}>
-                {p.supplier_name} ({num(p.net_price)})
+                {p.supplier_name} ({money(p.net_price)})
               </option>
             ))}
           </select>
@@ -108,7 +108,7 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
         bySupplier.length > 1 &&
         form.supplierId !== cheapest.supplier_id && (
           <p className="muted small">
-            أرخص مورد: {cheapest.supplier_name} ({num(cheapest.net_price)} قبل الضريبة)
+            أرخص مورد: {cheapest.supplier_name} ({money(cheapest.net_price)} قبل الضريبة)
           </p>
         )}
       {error && (
