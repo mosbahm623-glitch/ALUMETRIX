@@ -53,3 +53,16 @@ test('a draft quote and its print preview fit a phone even with long item names,
   await expect(page.locator('.sheet')).toBeVisible()
   expect(await width()).toBeLessThanOrEqual(390)
 })
+
+test('the item library on a phone keeps its card and edit buttons in view with a long code and name', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockApi(page, { longItem: true })
+  await signIn(page, 'items')
+  const wrap = page.locator('.table-wrap')
+  await expect(wrap.getByRole('cell', { name: /ALU-SLIDING/ })).toBeVisible()
+  expect(await wrap.evaluate((w) => w.scrollWidth - w.clientWidth)).toBe(0)
+  const box = await page.getByRole('button', { name: 'البطاقة' }).boundingBox()
+  expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true)
+})

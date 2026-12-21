@@ -277,6 +277,8 @@ type Options = {
   share?: 'live' | 'ended'
   /** what the customer's link answers: the quote (default), a stopped or wrong link, or an ended one */
   shared?: 'missing' | 'expired'
+  /** the library item has a long code and name (as real ones do) */
+  longItem?: boolean
   /** the manage-user function refuses with this code */
   manageError?: string
 }
@@ -354,7 +356,12 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     }
     if (path.endsWith('/user_permissions')) return json(route, options.user ?? [])
     if (path.endsWith('/customers')) return json(route, CUSTOMERS)
-    if (path.endsWith('/material_list')) return json(route, [ITEM])
+    if (path.endsWith('/material_list'))
+      return json(route, [
+        options.longItem
+          ? { ...ITEM, code: 'ALU-SLIDING-FRAME-120-LONG', name: 'حلق جرار ألوميتال سحاب ثقيل مقاس كبير جدا' }
+          : ITEM,
+      ])
     if (path.endsWith('/model_list')) return json(route, [MODEL])
     if (path.endsWith('/system_list')) return json(route, [SYSTEM])
     if (path.endsWith('/system_item_list'))
