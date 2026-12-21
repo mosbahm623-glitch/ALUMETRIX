@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Plus } from 'lucide-react'
 import Dialog from '../../components/Dialog'
 import { useAsync } from '../../lib/core/useAsync'
 import { fetchItems } from '../../lib/items/items'
-import { fetchList, fetchUnits } from '../../lib/lists/lists'
+import { fetchUnits } from '../../lib/lists/lists'
+import { useList } from '../../lib/lists/useList'
 import type { Model } from '../../lib/models/models'
 import {
   deleteComponent,
@@ -18,8 +19,8 @@ type Props = { model: Model; canEdit: boolean; onClose: () => void }
 
 /** The components of one model: each is a type, an item from the library and its type's property values. */
 export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
-  const load = useAsync(() => fetchComponents(model.id))
-  const types = useAsync(() => fetchList('component_types'))
+  const load = useAsync(useCallback(() => fetchComponents(model.id), [model.id]))
+  const types = useList('component_types')
   const variables = useAsync(fetchVariables)
   const options = useAsync(fetchOptions)
   const units = useAsync(fetchUnits)

@@ -2,14 +2,13 @@ import { useState, type FormEvent } from 'react'
 import ChoiceSelect from '../../components/ChoiceSelect'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
-import { useAsync } from '../../lib/core/useAsync'
-import { fetchList } from '../../lib/lists/lists'
 import { emptySystemForm, saveSystem, systemRow, type System } from '../../lib/systems/systems'
+import { useList } from '../../lib/lists/useList'
 
 type Props = { system: System | null; onClose: () => void; onSaved: (id: string) => void }
 
 export default function SystemDialog({ system, onClose, onSaved }: Props) {
-  const families = useAsync(() => fetchList('material_families'))
+  const families = useList('material_families')
   const [form, setForm] = useState(emptySystemForm(system ?? undefined))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

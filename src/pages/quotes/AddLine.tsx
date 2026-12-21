@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react'
 import { useAsync } from '../../lib/core/useAsync'
 import { num } from '../../lib/core/format'
 import { fetchCurrentPrices, fetchItems } from '../../lib/items/items'
-import { choices, fetchList } from '../../lib/lists/lists'
+import { choices } from '../../lib/lists/lists'
+import { useList } from '../../lib/lists/useList'
 import { fetchSettings } from '../../lib/settings/settings'
 import { addLine, lineErrorText, lineRow } from '../../lib/quotes/quotes'
 
@@ -12,7 +13,7 @@ const blank = { materialId: '', quantity: '', colorId: '', supplierId: '' }
 /** Pick an item (and its colour or supplier when it needs one), type the quantity. The price comes from the price list. */
 export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded: () => void }) {
   const items = useAsync(fetchItems)
-  const colors = useAsync(() => fetchList('colors'))
+  const colors = useList('colors')
   const settings = useAsync(fetchSettings)
   const [form, setForm] = useState(blank)
   const [busy, setBusy] = useState(false)

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import PageHead from '../../components/PageHead'
-import { useAsync } from '../../lib/core/useAsync'
-import { deleteEntry, fetchList, LIST_TITLE, saveEntry, type ListEntry, type ListName } from '../../lib/lists/lists'
+import { deleteEntry, LIST_TITLE, saveEntry, type ListEntry, type ListName } from '../../lib/lists/lists'
+import { useList } from '../../lib/lists/useList'
 import Variables from './Variables'
 import CompanyDetails from './CompanyDetails'
 import CompanySettings from './CompanySettings'
@@ -74,7 +74,7 @@ function ListRow({ list, entry, onChanged }: { list: ListName; entry: ListEntry;
 }
 
 function ListEditor({ list }: { list: ListName }) {
-  const { data, loading, reload } = useAsync(() => fetchList(list))
+  const { data, loading, reload } = useList(list)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
 

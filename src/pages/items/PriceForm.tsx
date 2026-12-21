@@ -3,7 +3,8 @@ import FormActions from '../../components/FormActions'
 import { useAsync } from '../../lib/core/useAsync'
 import { todayISO } from '../../lib/core/format'
 import { addPrice, priceRow, type Item, type PriceForm as Form } from '../../lib/items/items'
-import { choices, fetchList } from '../../lib/lists/lists'
+import { choices } from '../../lib/lists/lists'
+import { useList } from '../../lib/lists/useList'
 import { fetchTaxes } from '../../lib/settings/settings'
 
 const blank = (): Form => ({
@@ -26,8 +27,8 @@ export default function PriceForm({
   onCancel: () => void
   onAdded: () => void
 }) {
-  const colors = useAsync(() => fetchList('colors'))
-  const suppliers = useAsync(() => fetchList('suppliers'))
+  const colors = useList('colors')
+  const suppliers = useList('suppliers')
   const taxes = useAsync(fetchTaxes)
   const [form, setForm] = useState(blank)
   const [busy, setBusy] = useState(false)

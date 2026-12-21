@@ -5,9 +5,9 @@ import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { num } from '../../lib/core/format'
 import { fetchItems, type Item } from '../../lib/items/items'
-import { fetchList } from '../../lib/lists/lists'
 import ItemDialog from './ItemDialog'
 import ItemCard from './ItemCard'
+import { useList } from '../../lib/lists/useList'
 
 const where = (n: number) => (n === 0 ? 'مش مربوط بنظام' : n === 1 ? 'خاص بنظام' : `مشترك في ${n} أنظمة`)
 
@@ -16,7 +16,7 @@ export default function Items() {
   const { can, isStaff } = useAuth()
   const canEdit = can('systems', 'edit')
   const { data, loading, failed, reload } = useAsync(fetchItems)
-  const categories = useAsync(() => fetchList('item_categories'))
+  const categories = useList('item_categories')
   const [category, setCategory] = useState('')
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<Item | 'new' | null>(null)

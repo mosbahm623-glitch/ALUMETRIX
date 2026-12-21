@@ -4,7 +4,8 @@ import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
 import VariableInputs from '../../components/VariableInputs'
 import { useAsync } from '../../lib/core/useAsync'
-import { fetchList, fetchUnits } from '../../lib/lists/lists'
+import { fetchUnits } from '../../lib/lists/lists'
+import { useList } from '../../lib/lists/useList'
 import { emptyModelForm, modelRow, saveModel, type Model } from '../../lib/models/models'
 import { fetchSystems } from '../../lib/systems/systems'
 import {
@@ -23,8 +24,8 @@ type Props = { model: Model | null; onClose: () => void; onSaved: () => void }
 /** A model: its system, type, opening method, description and the variables that apply to it (fixed values and size limits). */
 export default function ModelDialog({ model, onClose, onSaved }: Props) {
   const systems = useAsync(fetchSystems)
-  const types = useAsync(() => fetchList('product_types'))
-  const openings = useAsync(() => fetchList('opening_types'))
+  const types = useList('product_types')
+  const openings = useList('opening_types')
   const variables = useAsync(fetchVariables)
   const options = useAsync(fetchOptions)
   const units = useAsync(fetchUnits)
