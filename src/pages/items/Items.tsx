@@ -78,10 +78,10 @@ export default function Items() {
             <tbody>
               {rows.map((i) => (
                 <tr key={i.id} className={i.is_active ? undefined : 'row-off'}>
-                  <td dir="ltr" className="cell-start">
+                  <td dir="ltr" className="cell-start wrap-long">
                     {i.code}
                   </td>
-                  <td>
+                  <td className="wrap-long">
                     {i.name}
                     {!i.is_active && <span className="chip">موقوف</span>}
                   </td>
