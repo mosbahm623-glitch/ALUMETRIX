@@ -139,3 +139,18 @@ test('the menu shows which version is running', async ({ page }) => {
   await signIn(page, 'home')
   await expect(page.getByText(/^v\.(\d+|dev) · \d{2}-\d{2}-\d{4}$/)).toBeVisible()
 })
+
+test('the new item form lists the categories and asks the server for each list only once', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('/rest/v1/item_categories')) asked.push(r.url())
+  })
+  await mockApi(page)
+  await signIn(page, 'items')
+  await page.getByRole('button', { name: 'صنف جديد' }).click()
+  await expect(page.getByRole('dialog').getByLabel('التصنيف').locator('option', { hasText: 'قطاع' })).toHaveCount(1)
+  // typing re-draws the form; that must not ask again (once for the page's filter, once for the form)
+  await page.getByRole('dialog').getByLabel('الاسم').fill('عود تجربة')
+  await page.waitForTimeout(500)
+  expect(asked.length, asked.join('\n')).toBeLessThanOrEqual(4)
+})

@@ -3,15 +3,15 @@ import { Plus } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { fetchList } from '../../lib/lists/lists'
 import { fetchSystems } from '../../lib/systems/systems'
 import SystemDialog from './SystemDialog'
+import { useList } from '../../lib/lists/useList'
 
 export default function Systems() {
   const { can } = useAuth()
   const canEdit = can('systems', 'edit')
   const { data, loading, failed } = useAsync(fetchSystems)
-  const families = useAsync(() => fetchList('material_families'))
+  const families = useList('material_families')
   const [family, setFamily] = useState('')
   const [adding, setAdding] = useState(false)
   const rows = (data ?? []).filter((s) => !family || s.family_id === family)

@@ -4,8 +4,8 @@ import { useAsync } from '../../lib/core/useAsync'
 import { dateText, num } from '../../lib/core/format'
 import { fetchCurrentPrices, fetchPrices, type Item } from '../../lib/items/items'
 import { changeLines, fetchChanges } from '../../lib/items/changes'
-import { fetchList } from '../../lib/lists/lists'
 import PriceForm from './PriceForm'
+import { useList } from '../../lib/lists/useList'
 
 type Props = { item: Item; canPrice: boolean; onClose: () => void; onAdded: () => void }
 
@@ -14,8 +14,8 @@ export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
   const current = useAsync(useCallback(() => fetchCurrentPrices(item.id), [item.id]))
   const prices = useAsync(useCallback(() => fetchPrices(item.id), [item.id]))
   const changes = useAsync(useCallback(() => fetchChanges(item.id), [item.id]))
-  const colors = useAsync(() => fetchList('colors'))
-  const suppliers = useAsync(() => fetchList('suppliers'))
+  const colors = useList('colors')
+  const suppliers = useList('suppliers')
   const name = (list: { id: string; name: string }[] | null, id: string | null, none: string) =>
     id ? (list ?? []).find((x) => x.id === id)?.name : none
 

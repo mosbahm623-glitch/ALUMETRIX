@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
-import { useAsync } from '../../lib/core/useAsync'
-import { choices, fetchList } from '../../lib/lists/lists'
+import { choices } from '../../lib/lists/lists'
+import { useList } from '../../lib/lists/useList'
 import { emptyItemForm, itemRow, saveItem, type Item } from '../../lib/items/items'
 import { linkItem } from '../../lib/systems/systems'
 
@@ -16,9 +16,9 @@ type Props = {
 
 /** A new library item, or a change to one. The price is added separately (the item card). */
 export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) {
-  const categories = useAsync(() => fetchList('item_categories'))
-  const units = useAsync(() => fetchList('units'))
-  const suppliers = useAsync(() => fetchList('suppliers'))
+  const categories = useList('item_categories')
+  const units = useList('units')
+  const suppliers = useList('suppliers')
   const [form, setForm] = useState(emptyItemForm(item ?? undefined))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

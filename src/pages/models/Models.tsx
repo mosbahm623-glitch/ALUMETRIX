@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { fetchList, fetchUnits } from '../../lib/lists/lists'
+import { fetchUnits } from '../../lib/lists/lists'
+import { useList } from '../../lib/lists/useList'
 import { deleteModel, fetchModels, type Model } from '../../lib/models/models'
 import { fetchModelVariables, fetchOptions, fetchVariables, modelSummary } from '../../lib/variables/variables'
 import ComponentsDialog from './ComponentsDialog'
@@ -14,7 +15,7 @@ export default function Models() {
   const { can } = useAuth()
   const canEdit = can('systems', 'edit')
   const { data, loading, failed, reload } = useAsync(fetchModels)
-  const types = useAsync(() => fetchList('product_types'))
+  const types = useList('product_types')
   const units = useAsync(fetchUnits)
   const variables = useAsync(fetchVariables)
   const options = useAsync(fetchOptions)
