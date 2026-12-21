@@ -2,6 +2,10 @@
 * {
   box-sizing: border-box;
 }
+html,
+body {
+  overflow-x: clip;
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -160,7 +164,9 @@ textarea {
   padding: 12px 8px;
   background: var(--surface);
   border-inline-end: 1px solid var(--line);
-  transition: transform 0.2s;
+  transition:
+    transform 0.2s,
+    visibility 0.2s;
 }
 .app-version {
   position: absolute;
@@ -172,8 +178,10 @@ textarea {
   font-size: 0.8rem;
   direction: rtl;
 }
+/* closed: off screen AND hidden, so a phone browser never counts it as page width (that made the page scroll sideways) */
 .is-closed .sidebar {
   transform: translateX(100%);
+  visibility: hidden;
 }
 .nav-link {
   display: flex;
@@ -217,6 +225,16 @@ textarea {
   .user-text,
   .company {
     display: none;
+  }
+}
+/* the narrowest phones: the header's brand and buttons must fit the screen */
+@media (max-width: 380px) {
+  .topbar {
+    gap: 4px;
+    padding: 0 6px;
+  }
+  .brand-name {
+    font-size: 1.05rem;
   }
 }
 

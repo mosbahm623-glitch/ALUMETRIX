@@ -91,3 +91,26 @@ test('on a phone short words and numbers in the tables are never broken in the m
   await oneLine('التصنيف')
   await oneLine('البطاقة')
 })
+
+test('on the narrowest phones nothing sticks out of the screen: header buttons and pages stay inside', async ({
+  page,
+}) => {
+  await mockApi(page, { longItem: true })
+  await page.setViewportSize({ width: 320, height: 800 })
+  await signIn(page, 'home')
+  for (const name of PAGES) {
+    await page.evaluate((h) => (location.hash = `#/${h}`), name)
+    await expect(page.locator('.content h1, .content h2').first()).toBeVisible()
+    const sticking = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth
+      const outside = [...document.querySelectorAll('body *')].filter((e) => {
+        const b = e.getBoundingClientRect()
+        return b.width > 0 && (b.right > width + 1 || b.left < -1) && !e.closest('.table-wrap, .sidebar, svg')
+      })
+      return { page: document.documentElement.scrollWidth - width, outside: outside.map((e) => e.className) }
+    })
+    expect(sticking, name).toEqual({ page: 0, outside: [] })
+  }
+  // the closed side menu is out of sight for good: not reachable, not part of the page
+  await expect(page.locator('.sidebar')).toBeHidden()
+})
