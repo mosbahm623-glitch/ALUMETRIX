@@ -6,7 +6,9 @@ import { useAsync } from '../../lib/core/useAsync'
 import { MODULES, ROLE_LABEL } from '../../lib/users/permissions'
 import { fetchAccounts, type Account } from '../../lib/users/users'
 import AccountDialog from './AccountDialog'
+import DeleteAccountDialog from './DeleteAccountDialog'
 import NewAccountDialog from './NewAccountDialog'
+import ResetPasswordDialog from './ResetPasswordDialog'
 
 const LEVEL_LABEL = { view: 'عرض', edit: 'تعديل' } as const
 
@@ -25,9 +27,13 @@ export default function Users() {
   const { data, loading, failed, reload } = useAsync(fetchAccounts)
   const [editing, setEditing] = useState<Account | null>(null)
   const [adding, setAdding] = useState(false)
+  const [resetting, setResetting] = useState<Account | null>(null)
+  const [deleting, setDeleting] = useState<Account | null>(null)
   const done = () => {
     setEditing(null)
     setAdding(false)
+    setResetting(null)
+    setDeleting(null)
     reload()
   }
   // an owner doesn't manage admins, and nobody changes their own role here
@@ -79,7 +85,17 @@ export default function Users() {
           </table>
         </div>
       )}
-      {editing && <AccountDialog account={editing} onClose={() => setEditing(null)} onSaved={done} />}
+      {editing && !resetting && !deleting && (
+        <AccountDialog
+          account={editing}
+          onClose={() => setEditing(null)}
+          onSaved={done}
+          onReset={() => setResetting(editing)}
+          onDelete={() => setDeleting(editing)}
+        />
+      )}
+      {resetting && <ResetPasswordDialog account={resetting} onClose={() => setResetting(null)} onDone={done} />}
+      {deleting && <DeleteAccountDialog account={deleting} onClose={() => setDeleting(null)} onDone={done} />}
       {adding && <NewAccountDialog onClose={() => setAdding(false)} onSaved={done} />}
     </div>
   )
