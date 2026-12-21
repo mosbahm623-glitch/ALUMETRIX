@@ -367,6 +367,7 @@ textarea {
   .table td {
     padding: 8px 6px;
     white-space: normal;
+    overflow-wrap: anywhere;
     font-size: 0.9rem;
   }
   .table .row-actions {
