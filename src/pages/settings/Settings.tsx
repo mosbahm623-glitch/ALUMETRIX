@@ -5,6 +5,7 @@ import { deleteEntry, fetchList, LIST_TITLE, saveEntry, type ListEntry, type Lis
 import Variables from './Variables'
 import CompanyDetails from './CompanyDetails'
 import CompanySettings from './CompanySettings'
+import ShareSettings from './ShareSettings'
 import TaxEditor from './TaxEditor'
 
 const LISTS = Object.keys(LIST_TITLE) as ListName[]
@@ -123,6 +124,7 @@ export default function Settings() {
       />
       <CompanyDetails />
       <CompanySettings />
+      <ShareSettings />
       <TaxEditor />
       <Variables />
       {LISTS.map((l) => (

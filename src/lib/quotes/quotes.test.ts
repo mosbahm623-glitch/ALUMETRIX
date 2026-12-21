@@ -4,6 +4,7 @@ import {
   lineErrorText,
   lineRow,
   lineValue,
+  pdfFileName,
   quoteRow,
   printRow,
   quoteTitle,
@@ -144,5 +145,12 @@ describe('printRow', () => {
   })
   it('leaves the size empty when it was not written', () => {
     expect(printRow({ ...q, width_cm: null, price_display: 'net_only' }).size).toBe('')
+  })
+})
+
+describe('pdfFileName', () => {
+  it('names the file by the quote with no brackets', () => {
+    expect(pdfFileName({ number: 12, version: 1 })).toBe('عرض 12.pdf')
+    expect(pdfFileName({ number: 12, version: 2 })).toBe('عرض 12 نسخة 2.pdf')
   })
 })

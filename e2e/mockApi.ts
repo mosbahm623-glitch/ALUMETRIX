@@ -271,6 +271,39 @@ type Options = {
   issued?: boolean
   /** the quote names a model and holds its frozen copy */
   model?: boolean
+  /** the quote's customer link: none yet (default), open now, or its days are over */
+  share?: 'live' | 'ended'
+  /** what the customer's link answers: the quote (default), a stopped or wrong link, or an ended one */
+  shared?: 'missing' | 'expired'
+}
+
+const SHARED = {
+  status: 'ok',
+  company: 'مصنع التجربة',
+  info: {
+    company_phone: '0222222222',
+    company_address: 'القاهرة',
+    tax_number: '123-456',
+    quote_terms: 'الدفع 50% مقدم',
+  },
+  customer: { name: 'أحمد سمير', phone: '01001234567', address: 'التجمع' },
+  quote: {
+    number: 7,
+    version: 1,
+    customer_name: 'أحمد سمير',
+    window_name: 'شباك جرار ضلفتين',
+    width_cm: 150,
+    height_cm: 120,
+    window_count: 1,
+    notes: null,
+    status: 'issued',
+    issued_at: '2026-12-08T11:00:00Z',
+    created_at: '2026-12-08T10:00:00Z',
+    net_total: 1200,
+    tax_total: 168,
+    price_display: 'net_plus_tax',
+  },
+  taxes: [{ name: 'ضريبة القيمة المضافة', rate: 14, base: 1200, amount: 168 }],
 }
 
 const json = (route: Route, data: unknown, status = 200) =>
@@ -299,6 +332,7 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       return json(route, SESSION.user)
     }
     if (path.startsWith('/auth/v1/')) return json(route, {})
+    if (path.endsWith('/rpc/shared_quote')) return json(route, options.shared ? { status: options.shared } : SHARED)
     if (method !== 'GET' && method !== 'HEAD') {
       const body: unknown = req.postData() ? req.postDataJSON() : null
       sent.push({ method, path, body })
@@ -329,6 +363,15 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       return json(route, [
         { id: 't1', name: 'ضريبة القيمة المضافة', rate: 14, sort: 1, is_active: true, auto_apply: true },
       ])
+    if (path.endsWith('/quote_shares')) {
+      if (!options.share) return json(route, single ? null : [])
+      const share = {
+        token: 'e2etoken',
+        created_at: '2026-12-10T09:00:00Z',
+        expires_at: options.share === 'ended' ? '2026-12-20T09:00:00Z' : '2030-01-31T09:00:00Z',
+      }
+      return json(route, single ? share : [share])
+    }
     if (path.endsWith('/company_settings')) return json(route, single ? SETTINGS : [SETTINGS])
     const list = Object.keys(LISTS).find((k) => path.endsWith(`/${k}`))
     if (list) return json(route, LISTS[list])
