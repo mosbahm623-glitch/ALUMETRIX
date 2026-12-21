@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { mockApi, signIn } from './mockApi'
 
 test('signs in and shows the factory and the pages', async ({ page }) => {
@@ -153,4 +153,48 @@ test('the new item form lists the categories and asks the server for each list o
   await page.getByRole('dialog').getByLabel('الاسم').fill('عود تجربة')
   await page.waitForTimeout(500)
   expect(asked.length, asked.join('\n')).toBeLessThanOrEqual(4)
+})
+
+const NEW_ITEM_ID = '33333333-3333-4333-8333-333333333333'
+
+async function fillNewItem(page: Page) {
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'صنف جديد' }).click()
+  await dialog.getByLabel('الكود').fill('N1')
+  await dialog.getByLabel('الاسم').fill('صنف تجربة')
+  await dialog.getByLabel('التصنيف').selectOption('cat1')
+  await dialog.getByLabel('وحدة الشراء (السعر بيبقى لكل)').selectOption('u1')
+  await dialog.getByLabel('وحدة الاستخدام').selectOption('u2')
+  return dialog
+}
+
+test('a new item takes its first price in the same form', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'items')
+  const dialog = await fillNewItem(page)
+  await expect(dialog.getByLabel(/السعر \(اختياري، لكل عود\)/)).toBeVisible()
+  await dialog.getByLabel(/السعر \(اختياري/).fill('265')
+  await dialog.getByLabel('يبدأ من').fill('2026-12-21')
+  await dialog.getByRole('button', { name: 'حفظ' }).click()
+  await expect(dialog).toBeHidden()
+  await expect.poll(() => sent.map((s) => s.path)).toEqual(['/rest/v1/materials', '/rest/v1/material_prices'])
+  expect(sent[1].body).toMatchObject({ material_id: NEW_ITEM_ID, price: 265, valid_from: '2026-12-21', color_id: null })
+})
+
+test('a new item can be saved without a price', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'items')
+  const dialog = await fillNewItem(page)
+  await dialog.getByRole('button', { name: 'حفظ' }).click()
+  await expect(dialog).toBeHidden()
+  expect(sent.map((s) => s.path)).toEqual(['/rest/v1/materials'])
+})
+
+test('an item priced by colour has no price field in the new form', async ({ page }) => {
+  await mockApi(page)
+  await signIn(page, 'items')
+  const dialog = await fillNewItem(page)
+  await dialog.getByLabel(/سعره بيختلف باللون/).check()
+  await expect(dialog.getByLabel(/السعر \(اختياري/)).toHaveCount(0)
+  await expect(dialog.getByText('سعر الصنف ده بيتحط لكل لون من بطاقة الصنف بعد الحفظ.')).toBeVisible()
 })

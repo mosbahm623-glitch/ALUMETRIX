@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyItemForm, itemRow, priceRow, type ItemForm } from './items'
+import { emptyItemForm, firstPrice, itemRow, priceRow, type ItemForm } from './items'
 import { changeLines } from './changes'
 
 const form: ItemForm = {
@@ -102,5 +102,29 @@ describe('changeLines', () => {
     expect(
       changeLines({ changes: { name: ['أ', 'ب'], category_id: ['x', 'y'], conversion_factor: [6, 6.5] } }),
     ).toEqual(['الاسم: أ ← ب', 'معامل التحويل: 6 ← 6.5'])
+  })
+})
+
+describe('firstPrice', () => {
+  it('is nothing when the price is left empty', () => {
+    expect(firstPrice('  ', '2026-12-21')).toBeNull()
+  })
+  it('checks the price like any other price', () => {
+    expect(firstPrice('abc', '2026-12-21')).toEqual({ error: 'اكتب السعر' })
+    expect(firstPrice('250', '')).toEqual({ error: 'اختار تاريخ بداية السعر' })
+  })
+  it('is a general price from the chosen day, for the item filled in later', () => {
+    expect(firstPrice('250', '2026-12-21')).toEqual({
+      row: {
+        material_id: '',
+        price: 250,
+        valid_from: '2026-12-21',
+        note: null,
+        color_id: null,
+        supplier_id: null,
+        includes_tax: false,
+        tax_id: null,
+      },
+    })
   })
 })
