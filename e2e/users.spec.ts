@@ -63,3 +63,67 @@ test('first sign-in with a temporary password asks for a new one', async ({ page
   await expect.poll(() => sent).toContainEqual(expect.objectContaining({ method: 'PUT', path: '/auth/v1/user' }))
   expect(sent.filter((s) => s.path.startsWith('/rest/'))).toHaveLength(0)
 })
+
+const SAID_ID = '44444444-4444-4444-8444-444444444441'
+
+test("the admin sets a temporary password and ends the person's session", async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'users')
+  await page.getByRole('cell', { name: 'سعيد' }).click()
+  await page.getByRole('button', { name: 'إعادة كلمة السر' }).click()
+  await expect(page.getByLabel('اطرد الشخص من جلسته دلوقتي')).toBeChecked()
+  await page.getByLabel('كلمة سر مؤقتة').fill('short')
+  await page.getByRole('button', { name: 'غيّر كلمة السر' }).click()
+  await expect(page.getByText('كلمة السر لازم 8 حروف أو أرقام على الأقل')).toBeVisible()
+  await page.getByLabel('كلمة سر مؤقتة').fill('temp12345')
+  await page.getByRole('button', { name: 'غيّر كلمة السر' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/functions/v1/manage-user',
+      body: { action: 'reset_password', id: SAID_ID, password: 'temp12345', sign_out: true },
+    })
+})
+
+test('the admin can leave the person signed in when resetting', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'users')
+  await page.getByRole('cell', { name: 'سعيد' }).click()
+  await page.getByRole('button', { name: 'إعادة كلمة السر' }).click()
+  await page.getByLabel('اطرد الشخص من جلسته دلوقتي').uncheck()
+  await page.getByLabel('كلمة سر مؤقتة').fill('temp12345')
+  await page.getByRole('button', { name: 'غيّر كلمة السر' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect
+    .poll(() => sent)
+    .toContainEqual({
+      method: 'POST',
+      path: '/functions/v1/manage-user',
+      body: { action: 'reset_password', id: SAID_ID, password: 'temp12345', sign_out: false },
+    })
+})
+
+test('the admin deletes an account after confirming', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'users')
+  await page.getByRole('cell', { name: 'سعيد' }).click()
+  await page.getByRole('button', { name: 'مسح الحساب' }).click()
+  expect(sent.filter((s) => s.path === '/functions/v1/manage-user')).toHaveLength(0)
+  await page.getByRole('button', { name: 'مسح نهائي' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect
+    .poll(() => sent)
+    .toContainEqual({ method: 'POST', path: '/functions/v1/manage-user', body: { action: 'delete', id: SAID_ID } })
+})
+
+test('an account named on records is refused and the admin is told to disable it', async ({ page }) => {
+  await mockApi(page, { manageError: 'has_records' })
+  await signIn(page, 'users')
+  await page.getByRole('cell', { name: 'سعيد' }).click()
+  await page.getByRole('button', { name: 'مسح الحساب' }).click()
+  await page.getByRole('button', { name: 'مسح نهائي' }).click()
+  await expect(page.getByRole('alert')).toContainText('عطّله بدل المسح')
+  await expect(page.getByRole('dialog')).toBeVisible()
+})

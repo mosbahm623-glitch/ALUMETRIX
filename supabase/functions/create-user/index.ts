@@ -1,12 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+import { cors, reply, serviceClient, staffCaller } from '../_shared/staff.ts'
 
 const ROLES = ['admin', 'owner', 'user']
 
@@ -15,20 +7,8 @@ const ROLES = ['admin', 'owner', 'user']
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return reply({ error: 'method' }, 405)
-
-  const url = Deno.env.get('SUPABASE_URL')!
-  // the caller's own rights decide what they may do: read through their token, so the database rules apply
-  const caller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
-    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
-  })
-  const { data: auth } = await caller.auth.getUser()
-  if (!auth.user) return reply({ error: 'unauthorized' }, 401)
-  const { data: me } = await caller
-    .from('profiles')
-    .select('role,is_active,must_change_password,company_id')
-    .eq('id', auth.user.id)
-    .maybeSingle()
-  if (!me || !me.is_active || me.must_change_password || (me.role !== 'admin' && me.role !== 'owner')) return reply({ error: 'forbidden' }, 403)
+  const me = await staffCaller(req)
+  if (me instanceof Response) return me
 
   let body: { email?: string; password?: string; full_name?: string; role?: string }
   try {
@@ -45,7 +25,7 @@ Deno.serve(async (req) => {
   if (!fullName) return reply({ error: 'name_required' }, 400)
   if (!ROLES.includes(role) || (role === 'admin' && me.role !== 'admin')) return reply({ error: 'forbidden' }, 403)
 
-  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const admin = serviceClient()
   const allow = await admin.rpc('allow_email', { p_email: email, p_company: me.company_id, p_role: role })
   if (allow.error) return reply({ error: 'email_exists' }, 409)
 

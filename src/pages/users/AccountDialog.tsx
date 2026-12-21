@@ -5,9 +5,9 @@ import { MODULES, type Level, type Module } from '../../lib/users/permissions'
 import { saveAccount, setRight, type Account } from '../../lib/users/users'
 import RoleSelect from './RoleSelect'
 
-type Props = { account: Account; onClose: () => void; onSaved: () => void }
+type Props = { account: Account; onClose: () => void; onSaved: () => void; onReset: () => void; onDelete: () => void }
 
-export default function AccountDialog({ account, onClose, onSaved }: Props) {
+export default function AccountDialog({ account, onClose, onSaved, onReset, onDelete }: Props) {
   const [name, setName] = useState(account.full_name ?? '')
   const [role, setRole] = useState(account.role)
   const [active, setActive] = useState(account.is_active)
@@ -67,6 +67,14 @@ export default function AccountDialog({ account, onClose, onSaved }: Props) {
           <span>الحساب شغّال (لو اتشالت العلامة، الشخص مش هيقدر يدخل)</span>
         </label>
         <FormActions busy={busy} error={error} onCancel={onClose} />
+        <div className="form-actions">
+          <button type="button" className="btn btn-ghost" onClick={onReset}>
+            إعادة كلمة السر
+          </button>
+          <button type="button" className="btn btn-danger" onClick={onDelete}>
+            مسح الحساب
+          </button>
+        </div>
       </form>
     </Dialog>
   )

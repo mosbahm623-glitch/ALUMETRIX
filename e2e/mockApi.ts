@@ -275,6 +275,8 @@ type Options = {
   share?: 'live' | 'ended'
   /** what the customer's link answers: the quote (default), a stopped or wrong link, or an ended one */
   shared?: 'missing' | 'expired'
+  /** the manage-user function refuses with this code */
+  manageError?: string
 }
 
 const SHARED = {
@@ -333,6 +335,10 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     }
     if (path.startsWith('/auth/v1/')) return json(route, {})
     if (path.endsWith('/rpc/shared_quote')) return json(route, options.shared ? { status: options.shared } : SHARED)
+    if (path.endsWith('/functions/v1/manage-user') && options.manageError) {
+      sent.push({ method, path, body: req.postDataJSON() })
+      return json(route, { error: options.manageError }, 409)
+    }
     if (method !== 'GET' && method !== 'HEAD') {
       const body: unknown = req.postData() ? req.postDataJSON() : null
       sent.push({ method, path, body })
