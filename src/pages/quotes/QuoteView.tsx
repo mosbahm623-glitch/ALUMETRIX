@@ -187,6 +187,13 @@ export default function QuoteView({ id }: { id: string }) {
               ))}
             </tbody>
             <tfoot>
+              {q.window_count > 1 && (
+                <tr>
+                  <th colSpan={canEdit ? 5 : 4}>
+                    الأصناف اللي فوق لشباك واحد، والإجمالي لـ {q.window_count} شبابيك متطابقة
+                  </th>
+                </tr>
+              )}
               {mode !== 'gross' && (
                 <tr>
                   <th colSpan={3}>
