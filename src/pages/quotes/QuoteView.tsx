@@ -3,7 +3,7 @@ import { ArrowRight, Copy, Link2, Lock, Pencil, Printer } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { dateText, num } from '../../lib/core/format'
+import { dateText, money, num } from '../../lib/core/format'
 import {
   fetchLines,
   fetchQuote,
@@ -166,16 +166,16 @@ export default function QuoteView({ id }: { id: string }) {
                     {num(l.quantity)} {l.unit}
                   </td>
                   <td>
-                    {num(l.price)}
+                    {money(l.price)}
                     {l.price_includes_tax && <span className="muted small"> (شامل ضريبة)</span>}
                     {l.price !== l.list_price && (
                       <div className="price-change">
-                        <s>{num(l.list_price)}</s> {l.price_reason}
+                        <s>{money(l.list_price)}</s> {l.price_reason}
                         {l.price_changed_by_name && ` · ${l.price_changed_by_name}`}
                       </div>
                     )}
                   </td>
-                  <td>{num(lineValue(q, l, taxLines))}</td>
+                  <td>{money(lineValue(q, l, taxLines))}</td>
                   {canEdit && (
                     <td className="row-actions">
                       <button className="btn btn-ghost btn-sm" onClick={() => setEditingLine(l)}>
@@ -200,8 +200,8 @@ export default function QuoteView({ id }: { id: string }) {
                     {mode === 'net_only' ? 'الإجمالي (الأسعار غير شاملة الضريبة)' : 'الإجمالي قبل الضريبة'}
                   </th>
                   <th colSpan={canEdit ? 2 : 1}>
-                    {num(q.net_total)}
-                    {changed && <div className="price-change">بأسعار القايمة: {num(q.list_total)}</div>}
+                    {money(q.net_total)}
+                    {changed && <div className="price-change">بأسعار القايمة: {money(q.list_total)}</div>}
                   </th>
                 </tr>
               )}
@@ -211,13 +211,13 @@ export default function QuoteView({ id }: { id: string }) {
                     <th colSpan={3}>
                       {t.name} ({num(t.rate)}%)
                     </th>
-                    <th colSpan={canEdit ? 2 : 1}>{num(t.amount)}</th>
+                    <th colSpan={canEdit ? 2 : 1}>{money(t.amount)}</th>
                   </tr>
                 ))}
               {mode !== 'net_only' && (
                 <tr>
                   <th colSpan={3}>{mode === 'gross' ? 'الإجمالي (شامل الضريبة)' : 'الإجمالي شامل الضريبة'}</th>
-                  <th colSpan={canEdit ? 2 : 1}>{num(quoteTotal(q))}</th>
+                  <th colSpan={canEdit ? 2 : 1}>{money(quoteTotal(q))}</th>
                 </tr>
               )}
             </tfoot>

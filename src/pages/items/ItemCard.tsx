@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import Dialog from '../../components/Dialog'
 import { useAsync } from '../../lib/core/useAsync'
-import { dateText, num } from '../../lib/core/format'
+import { dateText, money, num } from '../../lib/core/format'
 import { fetchCurrentPrices, fetchPrices, type Item } from '../../lib/items/items'
 import { changeLines, fetchChanges } from '../../lib/items/changes'
 import PriceForm from './PriceForm'
@@ -21,7 +21,7 @@ export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
 
   const logged = (changes.data ?? []).filter((c) => c.action === 'insert' || changeLines(c).length > 0)
   const priceText = (p: { price: number; includes_tax: boolean }) =>
-    `${num(p.price)}${p.includes_tax ? ' (شامل ضريبة)' : ''}`
+    `${money(p.price)}${p.includes_tax ? ' (شامل ضريبة)' : ''}`
   return (
     <Dialog title="بطاقة الصنف" subtitle={`${item.code} · ${item.name}`} onClose={onClose}>
       <p className="muted small">

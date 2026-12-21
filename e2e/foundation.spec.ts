@@ -30,7 +30,7 @@ test('adds a customer', async ({ page }) => {
 test('shows the price in force and adds a new price without touching the old ones', async ({ page }) => {
   const sent = await mockApi(page)
   await signIn(page, 'items')
-  await expect(page.getByRole('cell', { name: '250 / عود' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '250.00 / عود' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'مشترك في 2 أنظمة' })).toBeVisible()
   await page.getByRole('button', { name: 'البطاقة' }).click()
   await expect(page.getByRole('cell', { name: 'زيادة المورد' })).toBeVisible()
@@ -78,7 +78,7 @@ test('a system page shows its items with the price in force', async ({ page }) =
   await mockApi(page)
   await signIn(page, 'systems/s1')
   await expect(page.getByRole('heading', { name: 'جرار 100' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: '250 / عود' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '250.00 / عود' })).toBeVisible()
 })
 
 test('a user who may only view customers cannot add or open systems and items', async ({ page }) => {

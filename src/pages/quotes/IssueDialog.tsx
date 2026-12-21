@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Dialog from '../../components/Dialog'
-import { num } from '../../lib/core/format'
+import { money } from '../../lib/core/format'
 import { issueQuote, quoteTitle, quoteTotal, type Quote } from '../../lib/quotes/quotes'
 
 type Props = { quote: Quote; onClose: () => void; onIssued: () => void }
@@ -22,7 +22,7 @@ export default function IssueDialog({ quote, onClose, onIssued }: Props) {
     <Dialog title="اعتماد العرض" subtitle={quoteTitle(quote)} onClose={onClose}>
       <div className="form">
         <p>
-          إجمالي العرض {num(quoteTotal(quote))} لـ {quote.customer_name}.
+          إجمالي العرض {money(quoteTotal(quote))} لـ {quote.customer_name}.
         </p>
         <p className="muted small">بعد الاعتماد العرض بيتقفل ومحدش يقدر يعدّله. أي تغيير بيبقى نسخة جديدة.</p>
         {error && (

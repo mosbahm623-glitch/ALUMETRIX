@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
-import { num, numberOrNull } from '../../lib/core/format'
+import { money, numberOrNull } from '../../lib/core/format'
 import { deleteLine, lineChange, updateLine, type Line } from '../../lib/quotes/quotes'
 
 type Props = { line: Line; onClose: () => void; onSaved: () => void }
@@ -50,7 +50,7 @@ export default function LineDialog({ line, onClose, onSaved }: Props) {
             <input value={form.price} onChange={set('price')} inputMode="decimal" dir="ltr" required />
           </label>
         </div>
-        <p className="muted small">سعر القايمة: {num(line.list_price)}. ده بيفضل محفوظ جنب أي سعر تكتبه.</p>
+        <p className="muted small">سعر القايمة: {money(line.list_price)}. ده بيفضل محفوظ جنب أي سعر تكتبه.</p>
         {priceChanged && (
           <label className="field">
             <span>سبب تغيير السعر</span>

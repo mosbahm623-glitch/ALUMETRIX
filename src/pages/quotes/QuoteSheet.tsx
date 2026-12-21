@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import { dateText, num } from '../../lib/core/format'
+import { dateText, money, num } from '../../lib/core/format'
 import type { CompanyInfo } from '../../lib/settings/settings'
 import { printRow, quoteTitle, quoteTotal, type SheetQuote, type TaxLine } from '../../lib/quotes/quotes'
 import '../../styles/print.css'
@@ -100,8 +100,8 @@ export default function QuoteSheet({ data, ref }: { data: SheetData; ref?: Ref<H
             <td>{row.name}</td>
             <td>{row.size}</td>
             <td className="num">{row.count}</td>
-            <td className="num">{num(row.unit)}</td>
-            <td className="num">{num(row.total)}</td>
+            <td className="num">{money(row.unit)}</td>
+            <td className="num">{money(row.total)}</td>
           </tr>
         </tbody>
       </table>
@@ -126,7 +126,7 @@ export default function QuoteSheet({ data, ref }: { data: SheetData; ref?: Ref<H
             {mode !== 'gross' && (
               <tr>
                 <td>{mode === 'net_only' ? 'إجمالي الأعمال (غير شامل الضريبة)' : 'إجمالي الأعمال قبل الضريبة'}</td>
-                <td>{num(q.net_total)}</td>
+                <td>{money(q.net_total)}</td>
               </tr>
             )}
             {mode === 'net_plus_tax' &&
@@ -135,13 +135,13 @@ export default function QuoteSheet({ data, ref }: { data: SheetData; ref?: Ref<H
                   <td>
                     {t.name} ({num(t.rate)}%)
                   </td>
-                  <td>{num(t.amount)}</td>
+                  <td>{money(t.amount)}</td>
                 </tr>
               ))}
             {mode !== 'net_only' && (
               <tr className="grand">
                 <td>{mode === 'gross' ? 'الإجمالي (شامل الضريبة)' : 'الإجمالي النهائي'}</td>
-                <td>{num(quoteTotal(q))}</td>
+                <td>{money(quoteTotal(q))}</td>
               </tr>
             )}
             {mode === 'net_only' && (
