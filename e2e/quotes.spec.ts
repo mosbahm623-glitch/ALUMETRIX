@@ -114,3 +114,24 @@ test('a user without the quotes right does not see quotes', async ({ page }) => 
   await page.goto('./#/quotes/q1')
   await expect(page.getByRole('heading', { name: 'مفيش صلاحية للصفحة دي' })).toBeVisible()
 })
+
+test('a quote of several windows says its lines are for one window and the total is for all', async ({ page }) => {
+  await mockApi(page, { windows: 3 })
+  await signIn(page, 'quotes')
+  await page
+    .getByRole('link', { name: /عرض \d+/ })
+    .first()
+    .click()
+  await expect(page.getByText('الأصناف اللي فوق لشباك واحد، والإجمالي لـ 3 شبابيك متطابقة')).toBeVisible()
+})
+
+test('a quote of one window has no such note', async ({ page }) => {
+  await mockApi(page)
+  await signIn(page, 'quotes')
+  await page
+    .getByRole('link', { name: /عرض \d+/ })
+    .first()
+    .click()
+  await expect(page.getByText('الإجمالي شامل الضريبة')).toBeVisible()
+  await expect(page.getByText(/لشباك واحد/)).toHaveCount(0)
+})

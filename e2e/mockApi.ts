@@ -271,6 +271,8 @@ type Options = {
   issued?: boolean
   /** the quote names a model and holds its frozen copy */
   model?: boolean
+  /** the quote is for this many identical windows (default 1) */
+  windows?: number
   /** the quote's customer link: none yet (default), open now, or its days are over */
   share?: 'live' | 'ended'
   /** what the customer's link answers: the quote (default), a stopped or wrong link, or an ended one */
@@ -386,7 +388,8 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       const base = options.model
         ? { ...QUOTE, model_id: 'md1', model_name: 'جرار ضلفتين', model_snapshot: SNAPSHOT }
         : { ...QUOTE, model_id: null, model_name: null, model_snapshot: null }
-      const quote = options.issued ? { ...base, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : base
+      const counted = { ...base, window_count: options.windows ?? 1 }
+      const quote = options.issued ? { ...counted, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : counted
       return json(route, single ? quote : [quote])
     }
     if (path.endsWith('/quote_line_list')) return json(route, LINES)
