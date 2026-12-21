@@ -3,6 +3,8 @@ export type PriceDisplay = 'net_plus_tax' | 'gross' | 'net_only'
 import type { ModelInsert, ModelListRow, ModelRow } from './database.models'
 import type { ComponentTables, ModelComponentListRow, SaveComponentArgs } from './database.components'
 import type { ModelSnapshot, VariableFunctions, VariableTables } from './database.variables'
+import type { ShareFunctions, ShareRow } from './database.shares'
+import type { SettingsInsert, SettingsRow } from './database.settings'
 type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] }
 
 type CustomerRow = {
@@ -137,33 +139,7 @@ export type Database = {
         ListRow & { rate: number; auto_apply: boolean },
         ListInsert & { rate: number; auto_apply?: boolean }
       >
-      company_settings: Table<
-        {
-          company_id: string
-          id: string
-          taxes_enabled: boolean
-          price_display: PriceDisplay
-          supplier_rules: string[]
-          suggest_lowest: boolean
-          allow_manual_supplier: boolean
-          company_phone: string | null
-          company_address: string | null
-          tax_number: string | null
-          quote_terms: string | null
-        },
-        {
-          company_id: string
-          taxes_enabled?: boolean
-          price_display?: PriceDisplay
-          supplier_rules?: string[]
-          suggest_lowest?: boolean
-          allow_manual_supplier?: boolean
-          company_phone?: string | null
-          company_address?: string | null
-          tax_number?: string | null
-          quote_terms?: string | null
-        }
-      >
+      company_settings: Table<SettingsRow, SettingsInsert>
       item_categories: Table<ListRow, ListInsert>
       product_types: Table<ListRow, ListInsert>
       opening_types: Table<ListRow, ListInsert>
@@ -191,6 +167,7 @@ export type Database = {
         Pick<QuoteRow, 'customer_id' | 'window_name'> &
           Partial<Pick<QuoteRow, 'width_cm' | 'height_cm' | 'window_count' | 'notes' | 'status' | 'model_id'>>
       >
+      quote_shares: Table<ShareRow, { quote_id: string }>
       quote_lines: Table<
         QuoteLineRow,
         Pick<QuoteLineRow, 'quote_id' | 'material_id' | 'quantity'> &
@@ -339,7 +316,8 @@ export type Database = {
     Functions: {
       copy_system_items: { Args: { p_target: string; p_source: string }; Returns: number }
       save_model_component: { Args: SaveComponentArgs; Returns: string }
-    } & VariableFunctions & {
+    } & VariableFunctions &
+      ShareFunctions & {
       new_quote_version: { Args: { p_quote: string; p_pricing: 'kept' | 'current' }; Returns: string }
     }
     Enums: Record<string, never>

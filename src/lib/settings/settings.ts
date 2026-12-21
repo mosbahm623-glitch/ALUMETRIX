@@ -95,3 +95,18 @@ export const saveCompanyInfo = (f: CompanyInfoForm) =>
       quote_terms: textOrNull(f.terms),
     })
     .not('company_id', 'is', null)
+
+/** How many days a customer's quote link lives; empty means it does not end by itself. */
+export const fetchShareDays = () =>
+  supabase.from('company_settings').select('share_days').returns<{ share_days: number | null }[]>().maybeSingle()
+
+export const saveShareDays = (days: number | null) =>
+  supabase.from('company_settings').update({ share_days: days }).not('company_id', 'is', null)
+
+/** The days as typed: empty = no end, otherwise a whole number from 1 to 3650 (the database checks the same). */
+export function shareDaysValue(text: string): { error: string } | { value: number | null } {
+  if (!text.trim()) return { value: null }
+  const n = numberOrNull(text)
+  if (n === null || !Number.isInteger(n) || n < 1 || n > 3650) return { error: 'اكتب عدد أيام صحيح من 1 لحد 3650' }
+  return { value: n }
+}

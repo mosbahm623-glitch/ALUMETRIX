@@ -9,6 +9,10 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+/* the customer's link has no app around it, so the page keeps its own small margin */
+.share-page {
+  padding: 12px;
+}
 .sheet {
   --navy: #0b1f33;
   --gold: #d6a84f;
@@ -332,6 +336,9 @@
   .print-page {
     max-width: none;
     margin: 0;
+  }
+  .share-page {
+    padding: 0;
   }
   .topbar,
   .sidebar,

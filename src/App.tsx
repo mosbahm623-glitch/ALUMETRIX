@@ -17,6 +17,7 @@ const Settings = lazy(() => import('./pages/settings/Settings'))
 const Quotes = lazy(() => import('./pages/quotes/Quotes'))
 const QuoteView = lazy(() => import('./pages/quotes/QuoteView'))
 const QuotePrint = lazy(() => import('./pages/quotes/QuotePrint'))
+const SharedQuote = lazy(() => import('./pages/quotes/SharedQuote'))
 const Users = lazy(() => import('./pages/users/Users'))
 
 function Content() {
@@ -63,6 +64,14 @@ function Gate() {
 }
 
 export default function App() {
+  const route = useRoute()
+  // the customer's link opens with no sign-in and none of the app around it
+  if (route.startsWith('share/'))
+    return (
+      <Suspense fallback={<p className="center muted">بيحمّل...</p>}>
+        <SharedQuote token={route.slice('share/'.length)} />
+      </Suspense>
+    )
   return (
     <AuthProvider>
       <Gate />

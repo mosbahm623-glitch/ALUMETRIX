@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { ArrowRight, Copy, Lock, Pencil, Printer } from 'lucide-react'
+import { ArrowRight, Copy, Link2, Lock, Pencil, Printer } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
@@ -21,11 +21,12 @@ import ModelSpec from './ModelSpec'
 import IssueDialog from './IssueDialog'
 import LineDialog from './LineDialog'
 import QuoteDialog from './QuoteDialog'
+import ShareDialog from './ShareDialog'
 import VersionDialog from './VersionDialog'
 
 /** One quote: the window, the lines (material × quantity × price) and the total. */
 export default function QuoteView({ id }: { id: string }) {
-  const { can } = useAuth()
+  const { can, isStaff } = useAuth()
   const loadQuote = useCallback(() => fetchQuote(id), [id])
   const loadLines = useCallback(() => fetchLines(id), [id])
   const loadTaxes = useCallback(() => fetchTaxLines(id), [id])
@@ -36,6 +37,7 @@ export default function QuoteView({ id }: { id: string }) {
   const [editingLine, setEditingLine] = useState<Line | null>(null)
   const [issuing, setIssuing] = useState(false)
   const [versioning, setVersioning] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const q = quote.data
   const draft = q?.status === 'draft'
   const canEdit = can('quotes', 'edit') && draft
@@ -66,6 +68,11 @@ export default function QuoteView({ id }: { id: string }) {
             <a className="btn btn-ghost" href={`#/quotes/${id}/print`}>
               <Printer size={16} aria-hidden="true" /> طباعة / PDF
             </a>
+            {!draft && isStaff && (
+              <button className="btn btn-ghost" onClick={() => setSharing(true)}>
+                <Link2 size={16} aria-hidden="true" /> رابط للعميل
+              </button>
+            )}
             {canEdit && (
               <button className="btn btn-ghost" onClick={() => setEditingHead(true)}>
                 <Pencil size={16} aria-hidden="true" /> تعديل البيانات
@@ -240,6 +247,7 @@ export default function QuoteView({ id }: { id: string }) {
           }}
         />
       )}
+      {sharing && <ShareDialog quote={q} onClose={() => setSharing(false)} />}
       {issuing && (
         <IssueDialog
           quote={q}

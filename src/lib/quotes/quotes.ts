@@ -88,6 +88,28 @@ export function printRow(
 export const quoteTitle = (q: Pick<Quote, 'number' | 'version'>) =>
   q.version > 1 ? `عرض ${q.number} (نسخة ${q.version})` : `عرض ${q.number}`
 
+/** The file name of the quote saved as PDF: the title with no brackets, which a file name should not carry. */
+export const pdfFileName = (q: Pick<Quote, 'number' | 'version'>) => `${quoteTitle(q).replace(/[()]/g, '')}.pdf`
+
+/** What the printed sheet reads from a quote: the same whether the signed-in factory or the customer's link opens it. */
+export type SheetQuote = Pick<
+  Quote,
+  | 'number'
+  | 'version'
+  | 'customer_name'
+  | 'window_name'
+  | 'width_cm'
+  | 'height_cm'
+  | 'window_count'
+  | 'notes'
+  | 'status'
+  | 'issued_at'
+  | 'created_at'
+  | 'net_total'
+  | 'tax_total'
+  | 'price_display'
+>
+
 export type QuoteForm = {
   customerId: string
   windowName: string

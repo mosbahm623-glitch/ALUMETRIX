@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanRules, taxRow } from './settings'
+import { cleanRules, shareDaysValue, taxRow } from './settings'
 
 describe('taxRow', () => {
   it('builds the row', () => {
@@ -17,5 +17,20 @@ describe('taxRow', () => {
 describe('cleanRules', () => {
   it('keeps known rules once, in the order given', () => {
     expect(cleanRules(['lowest', 'default', 'lowest', 'made-up'])).toEqual(['lowest', 'default'])
+  })
+})
+
+describe('shareDaysValue', () => {
+  it('empty means the link does not end by itself', () => {
+    expect(shareDaysValue('')).toEqual({ value: null })
+    expect(shareDaysValue('  ')).toEqual({ value: null })
+  })
+  it('takes a whole number of days', () => {
+    expect(shareDaysValue('30')).toEqual({ value: 30 })
+    expect(shareDaysValue('1')).toEqual({ value: 1 })
+    expect(shareDaysValue('3650')).toEqual({ value: 3650 })
+  })
+  it('refuses zero, fractions, huge numbers and text', () => {
+    for (const bad of ['0', '-5', '2.5', '3651', 'abc']) expect(shareDaysValue(bad)).toHaveProperty('error')
   })
 })
