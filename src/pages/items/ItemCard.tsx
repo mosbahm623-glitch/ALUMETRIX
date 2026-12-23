@@ -1,8 +1,9 @@
 import { useCallback } from 'react'
 import Dialog from '../../components/Dialog'
 import { useAsync } from '../../lib/core/useAsync'
-import { dateText, money, num } from '../../lib/core/format'
-import { fetchCurrentPrices, fetchPrices, type Item } from '../../lib/items/items'
+import { dateText, money, num, todayISO } from '../../lib/core/format'
+import type { Item } from '../../lib/items/items'
+import { fetchCurrentPrices, fetchPrices, otherPrices } from '../../lib/items/prices'
 import { changeLines, fetchChanges } from '../../lib/items/changes'
 import PriceForm from './PriceForm'
 import { useList } from '../../lib/lists/useList'
@@ -19,6 +20,7 @@ export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
   const name = (list: { id: string; name: string }[] | null, id: string | null, none: string) =>
     id ? (list ?? []).find((x) => x.id === id)?.name : none
 
+  const others = otherPrices(prices.data ?? [], current.data ?? [])
   const logged = (changes.data ?? []).filter((c) => c.action === 'insert' || changeLines(c).length > 0)
   const priceText = (p: { price: number; includes_tax: boolean }) =>
     `${money(p.price)}${p.includes_tax ? ' (شامل ضريبة)' : ''}`
@@ -31,17 +33,6 @@ export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
       {item.price_varies_by_color && item.missing_colors > 0 && (
         <p className="msg msg-error">فيه {item.missing_colors} لون مالوش سعر، والصنف مش هيتسعّر بيه.</p>
       )}
-      {canPrice && (
-        <PriceForm
-          item={item}
-          onCancel={onClose}
-          onAdded={() => {
-            current.reload()
-            prices.reload()
-            onAdded()
-          }}
-        />
-      )}
       <h3>الأسعار الحالية</h3>
       {(current.data ?? []).length === 0 ? (
         <p className="empty">لسه مفيش أسعار للصنف ده</p>
@@ -53,6 +44,7 @@ export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
               <th>المورد</th>
               <th>السعر (لكل {item.purchase_unit})</th>
               <th>من تاريخ</th>
+              <th>ملاحظة</th>
             </tr>
           </thead>
           <tbody>
@@ -62,35 +54,53 @@ export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
                 <td>{p.supplier_name ?? 'سعر عام'}</td>
                 <td>{priceText(p)}</td>
                 <td>{dateText(p.valid_from)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <h3>تاريخ الأسعار</h3>
-      {(prices.data ?? []).length === 0 ? null : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>من تاريخ</th>
-              {item.price_varies_by_color && <th>اللون</th>}
-              <th>المورد</th>
-              <th>السعر</th>
-              <th>ملاحظة</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(prices.data ?? []).map((p) => (
-              <tr key={p.id}>
-                <td>{dateText(p.valid_from)}</td>
-                {item.price_varies_by_color && <td>{name(colors.data, p.color_id, '')}</td>}
-                <td>{name(suppliers.data, p.supplier_id, 'سعر عام')}</td>
-                <td>{priceText(p)}</td>
                 <td>{p.note}</td>
               </tr>
             ))}
           </tbody>
         </table>
+      )}
+      {canPrice && (
+        <PriceForm
+          item={item}
+          current={current.data ?? []}
+          onCancel={onClose}
+          onAdded={() => {
+            current.reload()
+            prices.reload()
+            onAdded()
+          }}
+        />
+      )}
+      {others.length > 0 && (
+        <details>
+          <summary>أسعار سابقة أو لسه مابدأتش ({others.length})</summary>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>من تاريخ</th>
+                {item.price_varies_by_color && <th>اللون</th>}
+                <th>المورد</th>
+                <th>السعر</th>
+                <th>ملاحظة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {others.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    {dateText(p.valid_from)}
+                    {p.valid_from > todayISO() && <span className="chip">لسه مابدأش</span>}
+                  </td>
+                  {item.price_varies_by_color && <td>{name(colors.data, p.color_id, '')}</td>}
+                  <td>{name(suppliers.data, p.supplier_id, 'سعر عام')}</td>
+                  <td>{priceText(p)}</td>
+                  <td>{p.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       )}
       <h3>سجل التعديلات</h3>
       {logged.length === 0 ? (

@@ -1,83 +1,65 @@
 import { useState, type FormEvent } from 'react'
+import { useAuth } from '../../auth/AuthProvider'
+import ChoiceSelect from '../../components/ChoiceSelect'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
-import { choices } from '../../lib/lists/lists'
 import { useList } from '../../lib/lists/useList'
 import { todayISO } from '../../lib/core/format'
-import { addPrice, emptyItemForm, firstPrice, itemErrorText, itemRow, saveItem, type Item } from '../../lib/items/items'
-import { linkItem } from '../../lib/systems/systems'
+import { createItem, emptyItemForm, itemErrorText, itemRow, updateItem, type Item } from '../../lib/items/items'
+import { emptyPriceForm, priceRows } from '../../lib/items/prices'
+import PriceFields from './PriceFields'
 
 type Props = {
   item: Item | null
   /** a new item made from a system's page is linked to that system right away */
   systemId?: string
   onClose: () => void
-  onSaved: () => void
+  /** gets the code of the item that was saved */
+  onSaved: (code: string) => void
 }
 
 /**
- * A new library item, or a change to one. A new item with one price (not by colour) can take its first price here;
- * later prices, and every price of an item priced by colour, are added from the item card.
+ * A new library item with its prices (every colour at once), or a change to an item. Later prices are added from the
+ * item card. Only admin and owner may price: anyone else's new item waits for a price.
  */
 export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) {
+  const { isStaff } = useAuth()
   const categories = useList('item_categories')
   const units = useList('units')
   const suppliers = useList('suppliers')
   const [form, setForm] = useState(emptyItemForm(item ?? undefined))
-  const [price, setPrice] = useState('')
-  const [validFrom, setValidFrom] = useState(todayISO)
-  // set once the item itself is saved, so a retry after a failed price doesn't make the item twice
-  const [createdId, setCreatedId] = useState<string | null>(null)
+  const [prices, setPrices] = useState(() => emptyPriceForm(todayISO()))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch })
   // once an item has a price, the unit that price is for can't change
   const priced = item?.current_price !== null && item?.current_price !== undefined
-  const unitOptions = choices(units.data, form.purchaseUnitId).concat(
-    choices(units.data, form.usageUnitId).filter((u) => u.id === form.usageUnitId && u.id !== form.purchaseUnitId),
-  )
+  const hasBar = categories.data?.find((c) => c.id === form.categoryId)?.has_bar ?? false
+  const unitName = units.data?.find((u) => u.id === form.purchaseUnitId)?.name ?? 'وحدة'
+
+  async function save() {
+    // without the categories it is not known whether the item is a bar, and its length would be lost
+    if (!categories.data) return { error: 'التصنيفات لسه بتحمّل، جرّب تاني' }
+    const built = itemRow(form, hasBar)
+    if ('error' in built) return built
+    if (item) {
+      const { error: err } = await updateItem(built.row, item.id)
+      return err ? { error: itemErrorText(err.message) } : { code: item.code }
+    }
+    const first = isStaff ? priceRows(form.variesByColor, prices) : { rows: [] }
+    if ('error' in first) return first
+    const { data, error: err } = await createItem(built.row, first.rows, systemId)
+    return err ? { error: itemErrorText(err.message) } : { code: data }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    const built = itemRow(form)
-    if ('error' in built) return setError(built.error)
-    const first = item || form.variesByColor ? null : firstPrice(price, validFrom)
-    if (first && 'error' in first) return setError(first.error)
     setBusy(true)
-    let id = createdId
-    if (!id) {
-      const saved = await saveItem(built.row, item?.id)
-      if (saved.error) {
-        setBusy(false)
-        return setError(itemErrorText(saved.error.message))
-      }
-      id = saved.data.id
-      if (!item) setCreatedId(id)
-      const linked = systemId && !item ? await linkItem(systemId, id) : null
-      if (linked?.error) {
-        setBusy(false)
-        return setError('الصنف اتحفظ لكن ما اتربطش بالنظام، اربطه من صفحة النظام')
-      }
-    }
-    const priced = first ? await addPrice({ ...first.row, material_id: id }) : null
+    const result = await save()
     setBusy(false)
-    if (priced?.error) return setError('الصنف اتحفظ لكن السعر ما اتسجلش، دوس حفظ تاني')
-    onSaved()
+    if ('error' in result) return setError(result.error)
+    onSaved(result.code)
   }
-
-  const unitSelect = (label: string, value: string, key: 'purchaseUnitId' | 'usageUnitId', locked = false) => (
-    <label className="field">
-      <span>{label}</span>
-      <select value={value} disabled={locked} onChange={(e) => set({ [key]: e.target.value })}>
-        <option value="">اختار</option>
-        {(key === 'purchaseUnitId' ? choices(units.data, value) : unitOptions).map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.name}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
 
   return (
     <Dialog title={item ? 'تعديل صنف' : 'صنف جديد'} onClose={onClose}>
@@ -97,83 +79,90 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
             <input value={form.name} onChange={(e) => set({ name: e.target.value })} required />
           </label>
         </div>
-        <label className="field">
-          <span>التصنيف</span>
-          <select value={form.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>
-            <option value="">اختار</option>
-            {choices(categories.data, form.categoryId).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="field-row">
-          {unitSelect('وحدة الشراء (السعر بيبقى لكل)', form.purchaseUnitId, 'purchaseUnitId', priced)}
-          {unitSelect('وحدة الاستخدام', form.usageUnitId, 'usageUnitId')}
-        </div>
-        <label className="field">
-          <span>كام وحدة استخدام في وحدة الشراء الواحدة</span>
-          <input value={form.factor} onChange={(e) => set({ factor: e.target.value })} inputMode="decimal" dir="ltr" />
-        </label>
-        {priced && <p className="muted small">الصنف ليه أسعار، فوحدة الشراء وطريقة التسعير باللون مش بيتغيروا.</p>}
-        <div className="field-row">
-          <label className="field">
-            <span>طول العود (مم)</span>
-            <input
-              value={form.barLength}
-              onChange={(e) => set({ barLength: e.target.value })}
-              inputMode="numeric"
-              dir="ltr"
-            />
-          </label>
-          <label className="field">
-            <span>وزن المتر (كجم)</span>
-            <input
-              value={form.weight}
-              onChange={(e) => set({ weight: e.target.value })}
-              inputMode="decimal"
-              dir="ltr"
-            />
-          </label>
-        </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={form.variesByColor}
-            disabled={priced}
-            onChange={(e) => set({ variesByColor: e.target.checked })}
+        <ChoiceSelect
+          label="التصنيف"
+          value={form.categoryId}
+          entries={categories.data}
+          onChange={(categoryId) => set({ categoryId })}
+        />
+        {priced ? (
+          <p className="muted small">الوحدة: {unitName}. الصنف ليه أسعار، فالوحدة وطريقة التسعير باللون مش بيتغيروا.</p>
+        ) : (
+          <ChoiceSelect
+            label="الوحدة (السعر بيبقى لكل)"
+            value={form.purchaseUnitId}
+            entries={units.data}
+            onChange={(purchaseUnitId) => set({ purchaseUnitId })}
           />
-          <span>سعره بيختلف باللون (كل لون له سعر كامل، وبدون سعر اللون مفيش تسعير)</span>
+        )}
+        <label className="check">
+          <input type="checkbox" checked={form.otherUnit} onChange={(e) => set({ otherUnit: e.target.checked })} />
+          <span>بيتستخدم بوحدة تانية غير اللي بيتشتري بيها</span>
         </label>
+        {form.otherUnit && (
+          <div className="field-row">
+            <ChoiceSelect
+              label="وحدة الاستخدام"
+              value={form.usageUnitId}
+              entries={units.data}
+              onChange={(usageUnitId) => set({ usageUnitId })}
+            />
+            <label className="field">
+              <span>كام وحدة استخدام في كل {unitName}</span>
+              <input
+                value={form.factor}
+                onChange={(e) => set({ factor: e.target.value })}
+                inputMode="decimal"
+                dir="ltr"
+              />
+            </label>
+          </div>
+        )}
+        {hasBar && (
+          <div className="field-row">
+            <label className="field">
+              <span>طول العود (مم)</span>
+              <input
+                value={form.barLength}
+                onChange={(e) => set({ barLength: e.target.value })}
+                inputMode="numeric"
+                dir="ltr"
+              />
+            </label>
+            <label className="field">
+              <span>وزن المتر (كجم)</span>
+              <input
+                value={form.weight}
+                onChange={(e) => set({ weight: e.target.value })}
+                inputMode="decimal"
+                dir="ltr"
+              />
+            </label>
+          </div>
+        )}
+        {!priced && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={form.variesByColor}
+              onChange={(e) => set({ variesByColor: e.target.checked })}
+            />
+            <span>سعره بيختلف باللون</span>
+          </label>
+        )}
         {!item &&
-          (form.variesByColor ? (
-            <p className="muted small">سعر الصنف ده بيتحط لكل لون من بطاقة الصنف بعد الحفظ.</p>
+          (isStaff ? (
+            <PriceFields variesByColor={form.variesByColor} unit={unitName} form={prices} onChange={setPrices} />
           ) : (
-            <div className="field-row">
-              <label className="field">
-                <span>
-                  السعر (اختياري، لكل {units.data?.find((u) => u.id === form.purchaseUnitId)?.name ?? 'وحدة الشراء'})
-                </span>
-                <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" dir="ltr" />
-              </label>
-              <label className="field">
-                <span>يبدأ من</span>
-                <input type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
-              </label>
-            </div>
+            <p className="muted small">الصنف مش هيظهر في العروض غير لما الأدمن أو المالك يحط سعره.</p>
           ))}
-        <label className="field">
-          <span>المورد الافتراضي (اختياري)</span>
-          <select value={form.defaultSupplierId} onChange={(e) => set({ defaultSupplierId: e.target.value })}>
-            <option value="">من غير</option>
-            {choices(suppliers.data, form.defaultSupplierId).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ChoiceSelect
+          label="المورد الافتراضي (اختياري)"
+          value={form.defaultSupplierId}
+          entries={suppliers.data}
+          onChange={(defaultSupplierId) => set({ defaultSupplierId })}
+          empty="من غير"
+        />
         {item && (
           <label className="check">
             <input type="checkbox" checked={form.isActive} onChange={(e) => set({ isActive: e.target.checked })} />

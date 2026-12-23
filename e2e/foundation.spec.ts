@@ -34,7 +34,7 @@ test('shows the price in force and adds a new price without touching the old one
   await expect(page.getByRole('cell', { name: 'مشترك في 2 أنظمة' })).toBeVisible()
   await page.getByRole('button', { name: 'البطاقة' }).click()
   await expect(page.getByRole('cell', { name: 'زيادة المورد' })).toBeVisible()
-  await page.getByLabel(/السعر الجديد/).fill('265')
+  await page.getByLabel('السعر لكل عود').fill('265')
   await page.getByLabel('يبدأ من').fill('2026-12-15')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect
@@ -43,16 +43,18 @@ test('shows the price in force and adds a new price without touching the old one
       {
         method: 'POST',
         path: '/rest/v1/material_prices',
-        body: {
-          material_id: 'm1',
-          price: 265,
-          valid_from: '2026-12-15',
-          note: null,
-          color_id: null,
-          supplier_id: null,
-          includes_tax: false,
-          tax_id: null,
-        },
+        body: [
+          {
+            price: 265,
+            valid_from: '2026-12-15',
+            note: null,
+            color_id: null,
+            supplier_id: null,
+            includes_tax: false,
+            tax_id: null,
+            material_id: 'm1',
+          },
+        ],
       },
     ])
 })
@@ -155,48 +157,105 @@ test('the new item form lists the categories and asks the server for each list o
   expect(asked.length, asked.join('\n')).toBeLessThanOrEqual(4)
 })
 
-const NEW_ITEM_ID = '33333333-3333-4333-8333-333333333333'
-
 async function fillNewItem(page: Page) {
   const dialog = page.getByRole('dialog')
   await page.getByRole('button', { name: 'صنف جديد' }).click()
   await dialog.getByLabel('الاسم').fill('صنف تجربة')
   await dialog.getByLabel('التصنيف').selectOption('cat1')
-  await dialog.getByLabel('وحدة الشراء (السعر بيبقى لكل)').selectOption('u1')
-  await dialog.getByLabel('وحدة الاستخدام').selectOption('u2')
+  await dialog.getByLabel('الوحدة (السعر بيبقى لكل)').selectOption('u1')
   return dialog
 }
 
-test('a new item takes its first price in the same form', async ({ page }) => {
+test('a new item is saved once with its price and note, then shows in the list', async ({ page }) => {
   const sent = await mockApi(page)
   await signIn(page, 'items')
+  await page.getByPlaceholder('دوّر بالكود أو الاسم').fill('حلق')
   const dialog = await fillNewItem(page)
-  await expect(dialog.getByLabel(/السعر \(اختياري، لكل عود\)/)).toBeVisible()
-  await dialog.getByLabel(/السعر \(اختياري/).fill('265')
+  await dialog.getByLabel('السعر لكل عود').fill('265')
+  await dialog.getByLabel(/ملاحظة على السعر/).fill('مبدئي')
   await dialog.getByLabel('يبدأ من').fill('2026-12-21')
   await dialog.getByRole('button', { name: 'حفظ' }).click()
   await expect(dialog).toBeHidden()
-  await expect.poll(() => sent.map((s) => s.path)).toEqual(['/rest/v1/materials', '/rest/v1/material_prices'])
-  expect(sent[0].body).not.toHaveProperty('code')
-  expect(sent[1].body).toMatchObject({ material_id: NEW_ITEM_ID, price: 265, valid_from: '2026-12-21', color_id: null })
+  await expect(page.getByRole('status')).toContainText('P002')
+  // the search that would hide it is cleared
+  await expect(page.locator('.row-saved')).toContainText('صنف تجربة')
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toMatchObject({
+    path: '/rest/v1/rpc/create_item',
+    body: {
+      p_item: { name: 'صنف تجربة', purchase_unit_id: 'u1', usage_unit_id: 'u1', conversion_factor: 1 },
+      p_prices: [{ price: 265, note: 'مبدئي', valid_from: '2026-12-21', color_id: null }],
+      p_system: null,
+    },
+  })
+  expect((sent[0].body as { p_item: object }).p_item).not.toHaveProperty('code')
 })
 
-test('a new item can be saved without a price', async ({ page }) => {
-  const sent = await mockApi(page)
+test('a new item needs a price, and a refused save keeps what was typed', async ({ page }) => {
+  const sent = await mockApi(page, { saveItemFails: true })
   await signIn(page, 'items')
   const dialog = await fillNewItem(page)
   await dialog.getByRole('button', { name: 'حفظ' }).click()
-  await expect(dialog).toBeHidden()
-  expect(sent.map((s) => s.path)).toEqual(['/rest/v1/materials'])
+  await expect(dialog.getByText('اكتب السعر', { exact: true })).toBeVisible()
+  expect(sent).toHaveLength(0)
+  await dialog.getByLabel('السعر لكل عود').fill('265')
+  await dialog.getByRole('button', { name: 'حفظ' }).click()
+  await expect(dialog.getByText('ما اتحفظش، جرّب تاني')).toBeVisible()
+  await expect(dialog.getByLabel('السعر لكل عود')).toHaveValue('265')
 })
 
-test('an item priced by colour has no price field in the new form', async ({ page }) => {
+test('an item priced by colour takes the price of every colour in one save', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'items')
+  const dialog = await fillNewItem(page)
+  await dialog.getByLabel('سعره بيختلف باللون').check()
+  await expect(dialog.getByLabel('السعر لكل عود', { exact: true })).toHaveCount(0)
+  await dialog.getByLabel('أبيض').fill('235')
+  await dialog.getByLabel('أسود').fill('250')
+  await dialog.getByRole('button', { name: 'حفظ' }).click()
+  await expect(dialog).toBeHidden()
+  expect(sent[0].body).toMatchObject({
+    p_item: { price_varies_by_color: true },
+    p_prices: [
+      { price: 235, color_id: 'k1' },
+      { price: 250, color_id: 'k2' },
+    ],
+  })
+})
+
+test('the form asks for a bar length only for bars, and for a second unit only when there is one', async ({ page }) => {
   await mockApi(page)
   await signIn(page, 'items')
   const dialog = await fillNewItem(page)
-  await dialog.getByLabel(/سعره بيختلف باللون/).check()
-  await expect(dialog.getByLabel(/السعر \(اختياري/)).toHaveCount(0)
-  await expect(dialog.getByText('سعر الصنف ده بيتحط لكل لون من بطاقة الصنف بعد الحفظ.')).toBeVisible()
+  await expect(dialog.getByLabel('طول العود (مم)')).toBeVisible()
+  await dialog.getByLabel('التصنيف').selectOption('cat2')
+  await expect(dialog.getByLabel('طول العود (مم)')).toHaveCount(0)
+  await expect(dialog.getByLabel('وحدة الاستخدام')).toHaveCount(0)
+  await dialog.getByLabel(/بيتستخدم بوحدة تانية/).check()
+  await expect(dialog.getByLabel('وحدة الاستخدام')).toBeVisible()
+})
+
+test('someone who may not price saves an item without one and is told it waits', async ({ page }) => {
+  const sent = await mockApi(page, { user: [{ module: 'systems', level: 'edit' }] })
+  await signIn(page, 'items')
+  const dialog = await fillNewItem(page)
+  await expect(dialog.getByText(/لما الأدمن أو المالك يحط سعره/)).toBeVisible()
+  await expect(dialog.getByLabel('السعر لكل عود')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'حفظ' }).click()
+  await expect(dialog).toBeHidden()
+  expect(sent[0].body).toMatchObject({ p_prices: [] })
+})
+
+test('the item card lists each price once: in force with its note, the others folded', async ({ page }) => {
+  await mockApi(page)
+  await signIn(page, 'items')
+  await page.getByRole('button', { name: 'البطاقة' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('cell', { name: '250.00' })).toHaveCount(1)
+  await expect(dialog.getByRole('cell', { name: 'زيادة المورد' })).toHaveCount(1)
+  await expect(dialog.getByRole('cell', { name: '230.00' })).toBeHidden()
+  await dialog.getByText('أسعار سابقة أو لسه مابدأتش (1)').click()
+  await expect(dialog.getByRole('cell', { name: '230.00' })).toBeVisible()
 })
 
 test('the code of an item can be read but not typed, in the new form and in the edit form', async ({ page }) => {
@@ -228,7 +287,9 @@ test('settings: a category is added with its code prefix, and the base colour is
   await add.click()
   await expect
     .poll(() => sent)
-    .toEqual([{ method: 'POST', path: '/rest/v1/item_categories', body: { name: 'سيليكون', code_prefix: 'S' } }])
+    .toEqual([
+      { method: 'POST', path: '/rest/v1/item_categories', body: { name: 'سيليكون', code_prefix: 'S', has_bar: false } },
+    ])
   await page.getByLabel(/اللون الأساسي/).selectOption('')
   await expect.poll(() => sent.length).toBe(2)
   expect(sent[1].body).toMatchObject({ base_color_id: null })
