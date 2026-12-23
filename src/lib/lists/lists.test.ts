@@ -13,10 +13,13 @@ describe('choices', () => {
 
 describe('categoryRow', () => {
   it('keeps the prefix in capital letters', () => {
-    expect(categoryRow({ name: ' قطاع ', prefix: ' p ' })).toEqual({ row: { name: 'قطاع', code_prefix: 'P' } })
+    expect(categoryRow({ name: ' قطاع ', prefix: ' p ', hasBar: true })).toEqual({
+      row: { name: 'قطاع', code_prefix: 'P', has_bar: true },
+    })
   })
   it('refuses an empty name and a prefix that is not 1 to 4 English letters', () => {
-    expect(categoryRow({ name: ' ', prefix: 'P' })).toEqual({ error: 'اكتب الاسم' })
-    for (const prefix of ['', 'P1', 'ق', 'ABCDE']) expect(categoryRow({ name: 'س', prefix }).error).toContain('بادئة')
+    expect(categoryRow({ name: ' ', prefix: 'P', hasBar: false })).toEqual({ error: 'اكتب الاسم' })
+    for (const prefix of ['', 'P1', 'ق', 'ABCDE'])
+      expect(categoryRow({ name: 'س', prefix, hasBar: false }).error).toContain('بادئة')
   })
 })

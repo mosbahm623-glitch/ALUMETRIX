@@ -10,9 +10,9 @@ import {
 } from '../../lib/lists/lists'
 import { useList } from '../../lib/lists/useList'
 
-type EntryForm = { name: string; prefix: string }
+type EntryForm = { name: string; prefix: string; hasBar: boolean }
 type SaveResult = { error: { message: string; code?: string } | null }
-const blank: EntryForm = { name: '', prefix: '' }
+const blank: EntryForm = { name: '', prefix: '', hasBar: false }
 
 /** Saves the form of any list; an item category is saved with its code prefix. */
 async function saveForm(list: ListName, form: EntryForm, id?: string): Promise<SaveResult> {
@@ -35,14 +35,24 @@ function EntryInputs({ list, label, form, onChange }: InputsProps) {
     <>
       <input aria-label={label} value={form.name} onChange={(e) => onChange({ ...form, name: e.target.value })} />
       {list === 'item_categories' && (
-        <input
-          aria-label={`بادئة الكود: ${label}`}
-          placeholder="بادئة الكود، مثلاً P"
-          value={form.prefix}
-          onChange={(e) => onChange({ ...form, prefix: e.target.value })}
-          maxLength={4}
-          dir="ltr"
-        />
+        <>
+          <input
+            aria-label={`بادئة الكود: ${label}`}
+            placeholder="بادئة الكود، مثلاً P"
+            value={form.prefix}
+            onChange={(e) => onChange({ ...form, prefix: e.target.value })}
+            maxLength={4}
+            dir="ltr"
+          />
+          <label className="check small">
+            <input
+              type="checkbox"
+              checked={form.hasBar}
+              onChange={(e) => onChange({ ...form, hasBar: e.target.checked })}
+            />
+            <span>أصنافه أعواد (ليها طول ووزن متر)</span>
+          </label>
+        </>
       )}
     </>
   )
@@ -73,7 +83,9 @@ function ListRow({ list, entry, onChanged }: { list: ListName; entry: ListEntry;
           )}{' '}
           <button
             className="link-btn small"
-            onClick={() => setForm({ name: entry.name, prefix: entry.code_prefix ?? '' })}
+            onClick={() =>
+              setForm({ name: entry.name, prefix: entry.code_prefix ?? '', hasBar: entry.has_bar ?? false })
+            }
           >
             تعديل
           </button>{' '}

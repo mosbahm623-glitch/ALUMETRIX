@@ -140,7 +140,10 @@ export type Database = {
         ListInsert & { rate: number; auto_apply?: boolean }
       >
       company_settings: Table<SettingsRow, SettingsInsert>
-      item_categories: Table<ListRow & { code_prefix: string | null }, ListInsert & { code_prefix?: string }>
+      item_categories: Table<
+        ListRow & { code_prefix: string | null; has_bar: boolean },
+        ListInsert & { code_prefix?: string; has_bar?: boolean }
+      >
       product_types: Table<ListRow, ListInsert>
       opening_types: Table<ListRow, ListInsert>
             window_models: Table<ModelRow, ModelInsert>
@@ -316,6 +319,10 @@ export type Database = {
       }
     }
     Functions: {
+      create_item: {
+        Args: { p_item: Record<string, unknown>; p_prices: Record<string, unknown>[]; p_system: string | null }
+        Returns: string
+      }
       copy_system_items: { Args: { p_target: string; p_source: string }; Returns: number }
       save_model_component: { Args: SaveComponentArgs; Returns: string }
     } & VariableFunctions &

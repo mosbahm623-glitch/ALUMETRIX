@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
@@ -20,7 +20,24 @@ export default function Items() {
   const [category, setCategory] = useState('')
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<Item | 'new' | null>(null)
-  const [card, setCard] = useState<Item | null>(null)
+  const [cardId, setCardId] = useState<string | null>(null)
+  const card = data?.find((i) => i.id === cardId)
+  // the code of the item just saved: said at the top, and its row marked and brought into view
+  const [saved, setSaved] = useState<string | null>(null)
+  const showSaved = useRef(false)
+  useEffect(() => {
+    if (!showSaved.current || !data?.some((i) => i.code === saved)) return
+    showSaved.current = false
+    document.querySelector('.row-saved')?.scrollIntoView({ block: 'center' })
+  }, [saved, data])
+  // coming back to this window shows what other people saved meanwhile
+  useEffect(() => {
+    const onShow = () => {
+      if (!document.hidden) reload()
+    }
+    document.addEventListener('visibilitychange', onShow)
+    return () => document.removeEventListener('visibilitychange', onShow)
+  }, [reload])
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase()
     return (data ?? []).filter(
@@ -56,6 +73,11 @@ export default function Items() {
           ))}
         </select>
       </div>
+      {saved && (
+        <p className="msg msg-ok" role="status">
+          اتحفظ الصنف <span dir="ltr">{saved}</span>
+        </p>
+      )}
       {loading ? (
         <p className="muted">بيحمّل...</p>
       ) : failed ? (
@@ -77,7 +99,7 @@ export default function Items() {
             </thead>
             <tbody>
               {rows.map((i) => (
-                <tr key={i.id} className={i.is_active ? undefined : 'row-off'}>
+                <tr key={i.id} className={`${i.is_active ? '' : 'row-off'} ${i.code === saved ? 'row-saved' : ''}`}>
                   <td dir="ltr" className="cell-start wrap-long">
                     {i.code}
                   </td>
@@ -91,7 +113,7 @@ export default function Items() {
                     <ListPrice item={i} />
                   </td>
                   <td className="row-actions">
-                    <button className="btn btn-ghost btn-sm" onClick={() => setCard(i)}>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setCardId(i.id)}>
                       البطاقة
                     </button>
                     {canEdit && (
@@ -110,13 +132,18 @@ export default function Items() {
         <ItemDialog
           item={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={(code) => {
             setEditing(null)
+            setSaved(code)
+            showSaved.current = true
+            // a search or filter must not hide the item just added
+            setQ('')
+            setCategory('')
             reload()
           }}
         />
       )}
-      {card && <ItemCard item={card} canPrice={isStaff} onClose={() => setCard(null)} onAdded={reload} />}
+      {card && <ItemCard item={card} canPrice={isStaff} onClose={() => setCardId(null)} onAdded={reload} />}
     </div>
   )
 }

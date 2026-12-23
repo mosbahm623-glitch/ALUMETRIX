@@ -1,5 +1,6 @@
 import { supabase } from '../supabase'
-import { money, numberOrNull, textOrNull } from '../core/format'
+import { money, numberOrNull } from '../core/format'
+import type { PriceRow } from './prices'
 
 export type Item = {
   id: string
@@ -30,6 +31,8 @@ export type ItemForm = {
   name: string
   categoryId: string
   purchaseUnitId: string
+  /** used in another unit than the one it is bought in: only then are the usage unit and the factor asked for */
+  otherUnit: boolean
   usageUnitId: string
   factor: string
   barLength: string
@@ -65,6 +68,7 @@ export const emptyItemForm = (item?: Item): ItemForm => ({
   name: item?.name ?? '',
   categoryId: item?.category_id ?? '',
   purchaseUnitId: item?.purchase_unit_id ?? '',
+  otherUnit: item ? item.usage_unit_id !== item.purchase_unit_id || item.conversion_factor !== 1 : false,
   usageUnitId: item?.usage_unit_id ?? '',
   factor: item?.conversion_factor.toString() ?? '1',
   barLength: item?.bar_length_mm?.toString() ?? '',
@@ -74,26 +78,29 @@ export const emptyItemForm = (item?: Item): ItemForm => ({
   defaultSupplierId: item?.default_supplier_id ?? '',
 })
 
-/** The form as the database row, or an error message to show. The code is not in it: the database gives it on saving. */
-export function itemRow(form: ItemForm): { error: string } | { row: ItemRow } {
+/**
+ * The form as the database row, or an error message to show. The code is not in it: the database gives it on
+ * saving. `hasBar`: the category's items are bars; the bar length and weight of any other item are left empty.
+ */
+export function itemRow(form: ItemForm, hasBar: boolean): { error: string } | { row: ItemRow } {
   const name = form.name.trim()
-  const factor = numberOrNull(form.factor)
-  const bar = numberOrNull(form.barLength)
-  const weight = numberOrNull(form.weight)
+  const factor = form.otherUnit ? numberOrNull(form.factor) : 1
+  const bar = hasBar ? numberOrNull(form.barLength) : null
+  const weight = hasBar ? numberOrNull(form.weight) : null
   if (!name) return { error: 'اكتب اسم الصنف' }
   if (!form.categoryId) return { error: 'اختار التصنيف' }
-  if (!form.purchaseUnitId) return { error: 'اختار وحدة الشراء' }
-  if (!form.usageUnitId) return { error: 'اختار وحدة الاستخدام' }
+  if (!form.purchaseUnitId) return { error: 'اختار الوحدة' }
+  if (form.otherUnit && !form.usageUnitId) return { error: 'اختار وحدة الاستخدام' }
   if (factor === null || factor <= 0) return { error: 'معامل التحويل لازم يكون رقم أكبر من صفر' }
-  if (form.barLength.trim() && (bar === null || bar <= 0 || !Number.isInteger(bar)))
+  if (hasBar && form.barLength.trim() && (bar === null || bar <= 0 || !Number.isInteger(bar)))
     return { error: 'طول العود لازم يكون رقم صحيح بالمللي' }
-  if (form.weight.trim() && (weight === null || weight <= 0)) return { error: 'وزن المتر لازم يكون رقم' }
+  if (hasBar && form.weight.trim() && (weight === null || weight <= 0)) return { error: 'وزن المتر لازم يكون رقم' }
   return {
     row: {
       name,
       category_id: form.categoryId,
       purchase_unit_id: form.purchaseUnitId,
-      usage_unit_id: form.usageUnitId,
+      usage_unit_id: form.otherUnit ? form.usageUnitId : form.purchaseUnitId,
       conversion_factor: factor,
       bar_length_mm: bar,
       weight_kg_per_m: weight,
@@ -120,123 +127,13 @@ export function listPrice(i: Pick<Item, 'current_price' | 'purchase_unit' | 'pri
 export const itemErrorText = (message: string) =>
   message.includes('no code prefix')
     ? 'التصنيف ده مالوش بادئة أكواد. حددها من الإعدادات، تصنيفات الأصناف.'
-    : 'ما اتحفظش، جرّب تاني'
+    : message.includes('needs a price')
+      ? 'اكتب السعر'
+      : 'ما اتحفظش، جرّب تاني'
 
-/** A new item (its id comes back), or (with id) a change to an existing one. */
-export const saveItem = (row: ItemRow, id?: string) =>
-  id
-    ? supabase.from('materials').update(row).eq('id', id).select('id').single()
-    : supabase.from('materials').insert(row).select('id').single()
+/** A change to an item. Its code is never part of it. */
+export const updateItem = (row: ItemRow, id: string) => supabase.from('materials').update(row).eq('id', id)
 
-export type Price = {
-  id: string
-  price: number
-  valid_from: string
-  note: string | null
-  created_at: string
-  color_id: string | null
-  supplier_id: string | null
-  includes_tax: boolean
-  tax_id: string | null
-}
-
-/** Every price the item ever had, newest first. */
-export const fetchPrices = (itemId: string) =>
-  supabase
-    .from('material_prices')
-    .select('id,price,valid_from,note,created_at,color_id,supplier_id,includes_tax,tax_id')
-    .eq('material_id', itemId)
-    .order('valid_from', { ascending: false })
-    .order('created_at', { ascending: false })
-    .returns<Price[]>()
-
-/** The price in force today for every colour and supplier of the item. */
-export type CurrentPrice = {
-  price_id: string
-  color_id: string | null
-  color_name: string | null
-  supplier_id: string | null
-  supplier_name: string | null
-  supplier_active: boolean | null
-  price: number
-  includes_tax: boolean
-  tax_name: string | null
-  tax_rate: number
-  net_price: number
-  valid_from: string
-}
-export const fetchCurrentPrices = (itemId: string) =>
-  supabase
-    .from('current_prices')
-    .select(
-      'price_id,color_id,color_name,supplier_id,supplier_name,supplier_active,price,includes_tax,tax_name,tax_rate,net_price,valid_from',
-    )
-    .eq('material_id', itemId)
-    .order('color_name')
-    .order('supplier_name')
-    .returns<CurrentPrice[]>()
-
-type PriceRow = {
-  material_id: string
-  price: number
-  valid_from: string
-  note: string | null
-  color_id: string | null
-  supplier_id: string | null
-  includes_tax: boolean
-  tax_id: string | null
-}
-export type PriceForm = {
-  price: string
-  validFrom: string
-  note: string
-  colorId: string
-  supplierId: string
-  includesTax: boolean
-  taxId: string
-}
-
-export const emptyPriceForm = (validFrom: string): PriceForm => ({
-  price: '',
-  validFrom,
-  note: '',
-  colorId: '',
-  supplierId: '',
-  includesTax: false,
-  taxId: '',
-})
-
-export function priceRow(
-  item: Pick<Item, 'id' | 'price_varies_by_color'>,
-  form: PriceForm,
-): { error: string } | { row: PriceRow } {
-  const price = numberOrNull(form.price)
-  if (price === null || price < 0) return { error: 'اكتب السعر' }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.validFrom)) return { error: 'اختار تاريخ بداية السعر' }
-  if (item.price_varies_by_color && !form.colorId) return { error: 'الصنف ده سعره بيختلف باللون: اختار اللون' }
-  if (form.includesTax && !form.taxId) return { error: 'اختار الضريبة اللي جوه السعر' }
-  return {
-    row: {
-      material_id: item.id,
-      price,
-      valid_from: form.validFrom,
-      note: textOrNull(form.note),
-      color_id: item.price_varies_by_color ? form.colorId : null,
-      supplier_id: form.supplierId || null,
-      includes_tax: form.includesTax,
-      tax_id: form.includesTax ? form.taxId : null,
-    },
-  }
-}
-
-/**
- * The first price typed in the new-item form (for an item with one price, not by colour): null when left empty, else
- * the same checks as any price. The row's item id is filled in once the item exists.
- */
-export function firstPrice(price: string, validFrom: string): { error: string } | { row: PriceRow } | null {
-  if (!price.trim()) return null
-  return priceRow({ id: '', price_varies_by_color: false }, { ...emptyPriceForm(validFrom), price })
-}
-
-/** Prices are only ever added: the old ones stay as they were. */
-export const addPrice = (row: PriceRow) => supabase.from('material_prices').insert(row)
+/** A new item with its prices, and its link to a system if it has one: all saved together or not at all. Gives its code. */
+export const createItem = (row: ItemRow, prices: PriceRow[], systemId?: string) =>
+  supabase.rpc('create_item', { p_item: row, p_prices: prices, p_system: systemId ?? null })

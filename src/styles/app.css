@@ -329,6 +329,9 @@ textarea {
   padding: 10px 12px;
   border-radius: var(--radius);
 }
+.msg-ok {
+  background: var(--accent-soft);
+}
 .msg-error {
   background: var(--err-bg);
   color: var(--err);
@@ -394,6 +397,9 @@ textarea {
 .table tbody tr:hover {
   background: var(--hover);
 }
+.row-saved td {
+  background: var(--accent-soft);
+}
 .row-off td {
   color: var(--muted);
 }
@@ -417,6 +423,7 @@ textarea {
   font-size: 0.95rem;
 }
 .field > input,
+.color-prices input,
 .field > select,
 .field > textarea,
 .toolbar > select {
@@ -432,6 +439,29 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+.color-prices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.color-prices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.9rem;
+}
+.color-prices label {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+summary {
+  padding-block: 6px;
+  color: var(--accent);
+  cursor: pointer;
 }
 .check {
   display: flex;

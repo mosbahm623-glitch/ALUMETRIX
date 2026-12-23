@@ -2,7 +2,8 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { useAsync } from '../../lib/core/useAsync'
 import { money } from '../../lib/core/format'
-import { fetchCurrentPrices, fetchItems } from '../../lib/items/items'
+import { fetchItems } from '../../lib/items/items'
+import { fetchCurrentPrices } from '../../lib/items/prices'
 import { choices } from '../../lib/lists/lists'
 import { useList } from '../../lib/lists/useList'
 import { fetchSettings } from '../../lib/settings/settings'
@@ -18,7 +19,8 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
   const [form, setForm] = useState(blank)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const usable = (items.data ?? []).filter((m) => m.is_active && (m.current_price !== null || m.price_varies_by_color))
+  // an item with no price at all can't be on a quote
+  const usable = (items.data ?? []).filter((m) => m.is_active && m.current_price !== null)
   const picked = usable.find((m) => m.id === form.materialId)
   const loadPrices = useCallback(
     () => (form.materialId ? fetchCurrentPrices(form.materialId) : Promise.resolve({ data: [], error: null })),

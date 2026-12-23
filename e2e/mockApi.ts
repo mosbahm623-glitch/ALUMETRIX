@@ -88,9 +88,15 @@ const SETTINGS = {
   quote_terms: 'الدفع 50% مقدم',
 }
 
-const LISTS: Record<string, { id: string; name: string; sort: number; is_active: boolean; code_prefix?: string }[]> = {
+const LISTS: Record<
+  string,
+  { id: string; name: string; sort: number; is_active: boolean; code_prefix?: string; has_bar?: boolean }[]
+> = {
   material_families: [{ id: 'f1', name: 'ألومنيوم', sort: 1, is_active: true }],
-  colors: [{ id: 'k1', name: 'أبيض', sort: 1, is_active: true }],
+  colors: [
+    { id: 'k1', name: 'أبيض', sort: 1, is_active: true },
+    { id: 'k2', name: 'أسود', sort: 2, is_active: true },
+  ],
   suppliers: [{ id: 'sp1', name: 'مورد أ', sort: 1, is_active: true }],
   product_types: [
     { id: 'pt1', name: 'شباك', sort: 1, is_active: true },
@@ -98,7 +104,10 @@ const LISTS: Record<string, { id: string; name: string; sort: number; is_active:
   ],
   opening_types: [{ id: 'ot1', name: 'سحاب', sort: 1, is_active: true }],
   component_types: [{ id: 'ct1', name: 'زجاج', sort: 1, is_active: true }],
-  item_categories: [{ id: 'cat1', name: 'قطاع', sort: 1, is_active: true, code_prefix: 'P' }],
+  item_categories: [
+    { id: 'cat1', name: 'قطاع', sort: 1, is_active: true, code_prefix: 'P', has_bar: true },
+    { id: 'cat2', name: 'زجاج', sort: 2, is_active: true, code_prefix: 'G', has_bar: false },
+  ],
   units: [
     { id: 'u1', name: 'عود', sort: 1, is_active: true },
     { id: 'u2', name: 'متر', sort: 2, is_active: true },
@@ -154,6 +163,24 @@ const COMPONENT = {
 const PRICES = [
   { id: 'p2', price: 250, valid_from: '2026-12-01', note: 'زيادة المورد', created_at: '2026-12-01T09:00:00Z' },
   { id: 'p1', price: 230, valid_from: '2026-11-01', note: null, created_at: '2026-11-01T09:00:00Z' },
+]
+
+const CURRENT_PRICES = [
+  {
+    price_id: 'p2',
+    color_id: null,
+    color_name: null,
+    supplier_id: null,
+    supplier_name: null,
+    supplier_active: null,
+    price: 250,
+    includes_tax: false,
+    tax_name: null,
+    tax_rate: 0,
+    net_price: 250,
+    valid_from: '2026-12-01',
+    note: 'زيادة المورد',
+  },
 ]
 
 const QUOTE = {
@@ -282,6 +309,8 @@ type Options = {
   shared?: 'missing' | 'expired'
   /** the library item has a long code and name (as real ones do) */
   longItem?: boolean
+  /** saving a new item is refused */
+  saveItemFails?: boolean
   /** the manage-user function refuses with this code */
   manageError?: string
 }
@@ -321,6 +350,8 @@ const json = (route: Route, data: unknown, status = 200) =>
 /** Fakes the whole database API. Returns every write the app sent so a test can check it. */
 export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]> {
   const sent: Sent[] = []
+  // the items saved during the test: the list shows them after it is asked again
+  const added: object[] = []
   const profile = {
     id: ME.id,
     full_name: 'محمود',
@@ -346,6 +377,13 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       sent.push({ method, path, body: req.postDataJSON() })
       return json(route, { error: options.manageError }, 409)
     }
+    if (path.endsWith('/rpc/create_item')) {
+      const body = req.postDataJSON() as { p_item: { name: string } }
+      sent.push({ method, path, body })
+      if (options.saveItemFails) return json(route, { message: 'refused' }, 400)
+      added.push({ ...ITEM, id: 'new', code: 'P002', name: body.p_item.name })
+      return json(route, 'P002')
+    }
     if (method !== 'GET' && method !== 'HEAD') {
       const body: unknown = req.postData() ? req.postDataJSON() : null
       sent.push({ method, path, body })
@@ -364,6 +402,7 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
         options.longItem
           ? { ...ITEM, code: 'ALU-SLIDING-FRAME-120-LONG', name: 'حلق جرار ألوميتال سحاب ثقيل مقاس كبير جدا' }
           : ITEM,
+        ...added,
       ])
     if (path.endsWith('/model_list')) return json(route, [MODEL])
     if (path.endsWith('/system_list')) return json(route, [SYSTEM])
@@ -374,7 +413,7 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.endsWith('/model_variables')) return json(route, MODEL_VARIABLES)
     if (path.endsWith('/model_component_list')) return json(route, [COMPONENT])
     if (path.endsWith('/change_log_list')) return json(route, [])
-    if (path.endsWith('/current_prices')) return json(route, [])
+    if (path.endsWith('/current_prices')) return json(route, CURRENT_PRICES)
     if (path.endsWith('/quote_tax_list'))
       return json(route, [{ name: 'ضريبة القيمة المضافة', rate: 14, base: 1200, amount: 168 }])
     if (path.endsWith('/taxes'))

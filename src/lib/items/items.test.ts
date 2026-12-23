@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { emptyItemForm, firstPrice, itemErrorText, itemRow, listPrice, priceRow, type ItemForm } from './items'
+import { emptyItemForm, itemErrorText, itemRow, listPrice, type ItemForm } from './items'
+import { emptyPriceForm, ONE_PRICE, otherPrices, priceRows, type Price } from './prices'
 import { changeLines } from './changes'
 
 const form: ItemForm = {
   name: 'حلق',
   categoryId: 'c1',
   purchaseUnitId: 'u-bar',
+  otherUnit: true,
   usageUnitId: 'u-m',
   factor: '6',
   barLength: '6000',
@@ -17,7 +19,7 @@ const form: ItemForm = {
 
 describe('itemRow', () => {
   it('builds the row with both units and the factor', () => {
-    expect(itemRow(form)).toEqual({
+    expect(itemRow(form, true)).toEqual({
       row: {
         name: 'حلق',
         category_id: 'c1',
@@ -33,20 +35,30 @@ describe('itemRow', () => {
     })
   })
   it('bar length and weight are optional', () => {
-    expect(itemRow({ ...form, barLength: '', weight: '' })).toMatchObject({
+    expect(itemRow({ ...form, barLength: '', weight: '' }, true)).toMatchObject({
       row: { bar_length_mm: null, weight_kg_per_m: null },
     })
   })
   it('needs a category and both units', () => {
-    expect(itemRow({ ...form, categoryId: '' })).toEqual({ error: 'اختار التصنيف' })
-    expect(itemRow({ ...form, purchaseUnitId: '' })).toEqual({ error: 'اختار وحدة الشراء' })
-    expect(itemRow({ ...form, usageUnitId: '' })).toEqual({ error: 'اختار وحدة الاستخدام' })
+    expect(itemRow({ ...form, categoryId: '' }, true)).toEqual({ error: 'اختار التصنيف' })
+    expect(itemRow({ ...form, purchaseUnitId: '' }, true)).toEqual({ error: 'اختار الوحدة' })
+    expect(itemRow({ ...form, usageUnitId: '' }, true)).toEqual({ error: 'اختار وحدة الاستخدام' })
   })
   it('refuses a factor that is not above zero', () => {
-    expect(itemRow({ ...form, factor: '0' })).toEqual({ error: 'معامل التحويل لازم يكون رقم أكبر من صفر' })
+    expect(itemRow({ ...form, factor: '0' }, true)).toEqual({ error: 'معامل التحويل لازم يكون رقم أكبر من صفر' })
   })
   it('starts a new item with factor 1', () => {
     expect(emptyItemForm().factor).toBe('1')
+  })
+  it('used in the unit it is bought in: nothing more is asked for', () => {
+    expect(itemRow({ ...form, otherUnit: false, usageUnitId: '', factor: '' }, true)).toMatchObject({
+      row: { purchase_unit_id: 'u-bar', usage_unit_id: 'u-bar', conversion_factor: 1 },
+    })
+  })
+  it('an item that is not a bar has no length or weight', () => {
+    expect(itemRow({ ...form, barLength: 'x' }, false)).toMatchObject({
+      row: { bar_length_mm: null, weight_kg_per_m: null },
+    })
   })
 })
 
@@ -69,48 +81,47 @@ describe('itemErrorText', () => {
   })
 })
 
-describe('priceRow', () => {
-  const plain = { id: 'm1', price_varies_by_color: false }
-  const priceForm = {
-    price: '250.5',
-    validFrom: '2026-12-08',
-    note: ' ',
-    colorId: 'k1',
-    supplierId: '',
-    includesTax: false,
-    taxId: '',
+describe('priceRows', () => {
+  const base = { ...emptyPriceForm('2026-12-08'), note: ' مبدئي ' }
+  const row = {
+    valid_from: '2026-12-08',
+    note: 'مبدئي',
+    supplier_id: null,
+    includes_tax: false,
+    tax_id: null,
   }
   it('needs a price that is a number', () => {
-    expect(priceRow(plain, { ...priceForm, price: 'abc' })).toEqual({ error: 'اكتب السعر' })
+    expect(priceRows(false, base)).toEqual({ error: 'اكتب السعر' })
+    expect(priceRows(false, { ...base, prices: { [ONE_PRICE]: 'abc' } })).toEqual({ error: 'السعر لازم يكون رقم' })
   })
-  it('builds a general price, ignoring the colour for an item not priced by colour', () => {
-    expect(priceRow(plain, priceForm)).toEqual({
-      row: {
-        material_id: 'm1',
-        price: 250.5,
-        valid_from: '2026-12-08',
-        note: null,
-        color_id: null,
-        supplier_id: null,
-        includes_tax: false,
-        tax_id: null,
-      },
+  it('one price for an item not priced by colour, ignoring any colour typed before', () => {
+    expect(priceRows(false, { ...base, prices: { [ONE_PRICE]: '250.5', k1: '9' } })).toEqual({
+      rows: [{ ...row, price: 250.5, color_id: null }],
     })
   })
-  it('needs a colour for an item priced by colour', () => {
-    const coloured = { id: 'm1', price_varies_by_color: true }
-    expect(priceRow(coloured, { ...priceForm, colorId: '' })).toEqual({
-      error: 'الصنف ده سعره بيختلف باللون: اختار اللون',
+  it('a row for each colour typed, with the same day and note, and none for an empty one', () => {
+    expect(priceRows(true, { ...base, prices: { k1: '235', k2: '٢٦٥', k3: ' ', [ONE_PRICE]: '1' } })).toEqual({
+      rows: [
+        { ...row, price: 235, color_id: 'k1' },
+        { ...row, price: 265, color_id: 'k2' },
+      ],
     })
-    expect(priceRow(coloured, { ...priceForm, supplierId: 's1' })).toMatchObject({
-      row: { color_id: 'k1', supplier_id: 's1' },
+    expect(priceRows(true, base)).toEqual({ error: 'اكتب سعر لون واحد على الأقل' })
+  })
+  it('needs a start day, and the tax when the price has tax inside', () => {
+    const priced = { ...base, prices: { [ONE_PRICE]: '10' } }
+    expect(priceRows(false, { ...priced, validFrom: '' })).toEqual({ error: 'اختار تاريخ بداية السعر' })
+    expect(priceRows(false, { ...priced, includesTax: true })).toEqual({ error: 'اختار الضريبة اللي جوه السعر' })
+    expect(priceRows(false, { ...priced, includesTax: true, taxId: 't1' })).toMatchObject({
+      rows: [{ includes_tax: true, tax_id: 't1' }],
     })
   })
-  it('a price with tax inside needs the tax', () => {
-    expect(priceRow(plain, { ...priceForm, includesTax: true })).toEqual({ error: 'اختار الضريبة اللي جوه السعر' })
-    expect(priceRow(plain, { ...priceForm, includesTax: true, taxId: 't1' })).toMatchObject({
-      row: { includes_tax: true, tax_id: 't1' },
-    })
+})
+
+describe('otherPrices', () => {
+  it('leaves out the prices in force, so none is listed twice', () => {
+    const all = [{ id: 'new' }, { id: 'old' }] as Price[]
+    expect(otherPrices(all, [{ price_id: 'new' }]).map((p) => p.id)).toEqual(['old'])
   })
 })
 
@@ -119,29 +130,5 @@ describe('changeLines', () => {
     expect(
       changeLines({ changes: { name: ['أ', 'ب'], category_id: ['x', 'y'], conversion_factor: [6, 6.5] } }),
     ).toEqual(['الاسم: أ ← ب', 'معامل التحويل: 6 ← 6.5'])
-  })
-})
-
-describe('firstPrice', () => {
-  it('is nothing when the price is left empty', () => {
-    expect(firstPrice('  ', '2026-12-21')).toBeNull()
-  })
-  it('checks the price like any other price', () => {
-    expect(firstPrice('abc', '2026-12-21')).toEqual({ error: 'اكتب السعر' })
-    expect(firstPrice('250', '')).toEqual({ error: 'اختار تاريخ بداية السعر' })
-  })
-  it('is a general price from the chosen day, for the item filled in later', () => {
-    expect(firstPrice('250', '2026-12-21')).toEqual({
-      row: {
-        material_id: '',
-        price: 250,
-        valid_from: '2026-12-21',
-        note: null,
-        color_id: null,
-        supplier_id: null,
-        includes_tax: false,
-        tax_id: null,
-      },
-    })
   })
 })
