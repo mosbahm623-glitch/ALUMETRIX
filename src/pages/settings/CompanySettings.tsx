@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
+import ChoiceSelect from '../../components/ChoiceSelect'
+import { useList } from '../../lib/lists/useList'
 import { useAsync } from '../../lib/core/useAsync'
 import {
   cleanRules,
@@ -14,6 +16,7 @@ import {
 /** How taxes show on quotes and how the supplier is chosen. Saved right away, and logged. */
 export default function CompanySettings() {
   const { data, reload } = useAsync(fetchSettings)
+  const colors = useList('colors')
   const [s, setS] = useState<Settings | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => setS(data), [data])
@@ -110,6 +113,13 @@ export default function CompanySettings() {
         />
         <span>الموظف يقدر يغيّر المورد بإيده في سطر العرض</span>
       </label>
+      <ChoiceSelect
+        label="اللون الأساسي: سعره اللي بيظهر في مكتبة الأصناف (ولو مالوش سعر، بيظهر أقل سعر)"
+        value={s.base_color_id ?? ''}
+        entries={colors.data}
+        onChange={(id) => void change({ base_color_id: id || null })}
+        empty="من غير (أقل سعر دايمًا)"
+      />
       {error && (
         <p className="msg msg-error" role="alert">
           {error}

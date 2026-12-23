@@ -30,7 +30,7 @@ test('adds a customer', async ({ page }) => {
 test('shows the price in force and adds a new price without touching the old ones', async ({ page }) => {
   const sent = await mockApi(page)
   await signIn(page, 'items')
-  await expect(page.getByRole('cell', { name: '250.00 / عود' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '250.00 / عود أبيض' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'مشترك في 2 أنظمة' })).toBeVisible()
   await page.getByRole('button', { name: 'البطاقة' }).click()
   await expect(page.getByRole('cell', { name: 'زيادة المورد' })).toBeVisible()
@@ -78,7 +78,7 @@ test('a system page shows its items with the price in force', async ({ page }) =
   await mockApi(page)
   await signIn(page, 'systems/s1')
   await expect(page.getByRole('heading', { name: 'جرار 100' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: '250.00 / عود' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '250.00 / عود أبيض' })).toBeVisible()
 })
 
 test('a user who may only view customers cannot add or open systems and items', async ({ page }) => {
@@ -160,7 +160,6 @@ const NEW_ITEM_ID = '33333333-3333-4333-8333-333333333333'
 async function fillNewItem(page: Page) {
   const dialog = page.getByRole('dialog')
   await page.getByRole('button', { name: 'صنف جديد' }).click()
-  await dialog.getByLabel('الكود').fill('N1')
   await dialog.getByLabel('الاسم').fill('صنف تجربة')
   await dialog.getByLabel('التصنيف').selectOption('cat1')
   await dialog.getByLabel('وحدة الشراء (السعر بيبقى لكل)').selectOption('u1')
@@ -178,6 +177,7 @@ test('a new item takes its first price in the same form', async ({ page }) => {
   await dialog.getByRole('button', { name: 'حفظ' }).click()
   await expect(dialog).toBeHidden()
   await expect.poll(() => sent.map((s) => s.path)).toEqual(['/rest/v1/materials', '/rest/v1/material_prices'])
+  expect(sent[0].body).not.toHaveProperty('code')
   expect(sent[1].body).toMatchObject({ material_id: NEW_ITEM_ID, price: 265, valid_from: '2026-12-21', color_id: null })
 })
 
@@ -197,4 +197,39 @@ test('an item priced by colour has no price field in the new form', async ({ pag
   await dialog.getByLabel(/سعره بيختلف باللون/).check()
   await expect(dialog.getByLabel(/السعر \(اختياري/)).toHaveCount(0)
   await expect(dialog.getByText('سعر الصنف ده بيتحط لكل لون من بطاقة الصنف بعد الحفظ.')).toBeVisible()
+})
+
+test('the code of an item can be read but not typed, in the new form and in the edit form', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'items')
+  await expect(page.getByRole('columnheader', { name: 'السعر الأساسي' })).toBeVisible()
+  await page.getByRole('button', { name: 'صنف جديد' }).click()
+  const code = page.getByRole('dialog').getByLabel('الكود')
+  await expect(code).not.toBeEditable()
+  await expect(code).toHaveAttribute('placeholder', 'بيتولد لوحده عند الحفظ')
+  await page.getByRole('dialog').getByRole('button', { name: 'إلغاء' }).click()
+  await page.getByRole('button', { name: 'تعديل', exact: true }).click()
+  await expect(code).toHaveValue('S-100')
+  await expect(code).not.toBeEditable()
+  await page.getByRole('dialog').getByRole('button', { name: 'حفظ' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0].body).not.toHaveProperty('code')
+})
+
+test('settings: a category is added with its code prefix, and the base colour is chosen', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'settings')
+  const name = page.getByLabel('إضافة إلى تصنيفات الأصناف', { exact: true })
+  const add = page.locator('form', { has: name }).getByRole('button', { name: 'إضافة' })
+  await name.fill('سيليكون')
+  await add.click()
+  await expect(page.getByText('اكتب بادئة الكود: من حرف لـ 4 حروف إنجليزي')).toBeVisible()
+  await page.getByLabel('بادئة الكود: إضافة إلى تصنيفات الأصناف').fill('s')
+  await add.click()
+  await expect
+    .poll(() => sent)
+    .toEqual([{ method: 'POST', path: '/rest/v1/item_categories', body: { name: 'سيليكون', code_prefix: 'S' } }])
+  await page.getByLabel(/اللون الأساسي/).selectOption('')
+  await expect.poll(() => sent.length).toBe(2)
+  expect(sent[1].body).toMatchObject({ base_color_id: null })
 })

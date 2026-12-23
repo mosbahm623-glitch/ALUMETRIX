@@ -235,11 +235,11 @@ insert into r select 'refresh_takes_new_copy',
 
 -- issuing keeps the copy; a new version keeps copy and inputs, even after the model changes again
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
-  select 'VP', 'Item', c.id, u.id, u.id from public.item_categories c, public.units u where c.name = 'قطاع' and u.name = 'متر';
-insert into public.material_prices (material_id, price, valid_from) select id, 100, current_date - 1 from public.materials where code = 'VP';
+  select 'P001', 'Item', c.id, u.id, u.id from public.item_categories c, public.units u where c.name = 'قطاع' and u.name = 'متر';
+insert into public.material_prices (material_id, price, valid_from) select id, 100, current_date - 1 from public.materials where code = 'P001';
 update public.window_models set name = 'Slider renamed' where id = (select id from ids where name = 'slider');
 insert into public.quote_lines (quote_id, material_id, quantity)
-  select (select id from ids where name = 'quote'), id, 1 from public.materials where code = 'VP';
+  select (select id from ids where name = 'quote'), id, 1 from public.materials where code = 'P001';
 update public.quotes set width_cm = 15 where id = (select id from ids where name = 'quote');
 update public.quotes set status = 'issued' where id = (select id from ids where name = 'quote');
 insert into r select 'issued_keeps_copy', model_snapshot -> 'model' ->> 'name' = 'Slider renamed'

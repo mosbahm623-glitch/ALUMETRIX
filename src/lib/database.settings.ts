@@ -14,6 +14,7 @@ export type SettingsRow = {
   tax_number: string | null
   quote_terms: string | null
   share_days: number | null
+  base_color_id: string | null
 }
 export type SettingsInsert = { company_id: string } & Partial<
   Pick<
@@ -28,5 +29,6 @@ export type SettingsInsert = { company_id: string } & Partial<
     | 'tax_number'
     | 'quote_terms'
     | 'share_days'
+    | 'base_color_id'
   >
 >

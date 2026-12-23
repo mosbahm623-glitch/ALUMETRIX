@@ -21,12 +21,14 @@ export type Settings = {
   supplier_rules: string[]
   suggest_lowest: boolean
   allow_manual_supplier: boolean
+  /** the colour whose price the item list shows; an item with no price for it shows its lowest */
+  base_color_id: string | null
 }
 
 export const fetchSettings = () =>
   supabase
     .from('company_settings')
-    .select('taxes_enabled,price_display,supplier_rules,suggest_lowest,allow_manual_supplier')
+    .select('taxes_enabled,price_display,supplier_rules,suggest_lowest,allow_manual_supplier,base_color_id')
     .returns<Settings[]>()
     .maybeSingle()
 

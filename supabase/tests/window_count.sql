@@ -8,15 +8,15 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 set local role authenticated;
 insert into public.customers (name) values ('Customer of A');
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
-  select 'W1', 'Frame', c.id, u.id, u.id from public.item_categories c, public.units u
+  select 'P001', 'Frame', c.id, u.id, u.id from public.item_categories c, public.units u
   where c.name = 'قطاع' and u.name = 'متر';
 insert into public.material_prices (material_id, price, valid_from)
-  select id, 100, current_date - 1 from public.materials where code = 'W1';
+  select id, 100, current_date - 1 from public.materials where code = 'P001';
 insert into public.quotes (customer_id, window_name, width_cm, height_cm, window_count)
   select id, 'Windows', 150, 120, 1 from public.customers;
 insert into ids select 'quote', id from public.quotes;
 insert into public.quote_lines (quote_id, material_id, quantity)
-  select (select id from ids where name = 'quote'), id, 10 from public.materials where code = 'W1';
+  select (select id from ids where name = 'quote'), id, 10 from public.materials where code = 'P001';
 
 -- one window: 10 x 100 = 1000, VAT 14% = 140
 insert into r select 'one_window_is_the_line_total',

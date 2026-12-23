@@ -91,3 +91,18 @@ test('on a phone short words and numbers in the tables are never broken in the m
   await oneLine('التصنيف')
   await oneLine('البطاقة')
 })
+
+test('on a phone an item code stays on one line and the table still fits', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockApi(page)
+  await signIn(page, 'items')
+  const code = page.getByRole('cell', { name: 'S-100' })
+  await expect(code).toBeVisible()
+  const lines = await code.evaluate((c) => {
+    const r = document.createRange()
+    r.selectNodeContents(c)
+    return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size
+  })
+  expect(lines).toBe(1)
+  expect(await page.locator('.table-wrap').evaluate((w) => w.scrollWidth - w.clientWidth)).toBe(0)
+})

@@ -4,7 +4,7 @@ import FormActions from '../../components/FormActions'
 import { choices } from '../../lib/lists/lists'
 import { useList } from '../../lib/lists/useList'
 import { todayISO } from '../../lib/core/format'
-import { addPrice, emptyItemForm, firstPrice, itemRow, saveItem, type Item } from '../../lib/items/items'
+import { addPrice, emptyItemForm, firstPrice, itemErrorText, itemRow, saveItem, type Item } from '../../lib/items/items'
 import { linkItem } from '../../lib/systems/systems'
 
 type Props = {
@@ -49,7 +49,7 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
       const saved = await saveItem(built.row, item?.id)
       if (saved.error) {
         setBusy(false)
-        return setError(saved.error.code === '23505' ? 'الكود ده مستخدم لصنف تاني' : 'ما اتحفظش، جرّب تاني')
+        return setError(itemErrorText(saved.error.message))
       }
       id = saved.data.id
       if (!item) setCreatedId(id)
@@ -85,7 +85,12 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
         <div className="field-row">
           <label className="field">
             <span>الكود</span>
-            <input value={form.code} onChange={(e) => set({ code: e.target.value })} dir="ltr" required />
+            <input
+              value={item?.code ?? ''}
+              placeholder="بيتولد لوحده عند الحفظ"
+              dir={item ? 'ltr' : undefined}
+              readOnly
+            />
           </label>
           <label className="field">
             <span>الاسم</span>

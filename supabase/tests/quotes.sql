@@ -9,33 +9,33 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 set local role authenticated;
 insert into public.customers (name) values ('Customer of A');
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id, bar_length_mm)
-  select 'P1', 'Frame', c.id, u.id, u.id, 6000 from public.item_categories c, public.units u
+  select 'P001', 'Frame', c.id, u.id, u.id, 6000 from public.item_categories c, public.units u
   where c.name = 'قطاع' and u.name = 'متر';
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
-  select 'G1', 'Glass', c.id, u.id, u.id from public.item_categories c, public.units u
+  select 'G001', 'Glass', c.id, u.id, u.id from public.item_categories c, public.units u
   where c.name = 'زجاج' and u.name = 'متر مربع';
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
-  select 'A1', 'No price yet', c.id, u.id, u.id from public.item_categories c, public.units u
+  select 'A001', 'No price yet', c.id, u.id, u.id from public.item_categories c, public.units u
   where c.name = 'إكسسوار' and u.name = 'قطعة';
 insert into public.material_prices (material_id, price, valid_from)
-  select id, 180, current_date - 1 from public.materials where code = 'P1';
+  select id, 180, current_date - 1 from public.materials where code = 'P001';
 insert into public.material_prices (material_id, price, valid_from)
-  select id, 450, current_date - 1 from public.materials where code = 'G1';
+  select id, 450, current_date - 1 from public.materials where code = 'G001';
 insert into public.quotes (customer_id, window_name, width_cm, height_cm)
   select id, 'Sliding window', 150, 120 from public.customers;
 insert into ids select 'quote', id from public.quotes;
-insert into ids select 'p1', id from public.materials where code = 'P1';
+insert into ids select 'p1', id from public.materials where code = 'P001';
 insert into public.quote_lines (quote_id, material_id, quantity)
-  select (select id from ids where name = 'quote'), id, 5.4 from public.materials where code = 'P1';
+  select (select id from ids where name = 'quote'), id, 5.4 from public.materials where code = 'P001';
 insert into public.quote_lines (quote_id, material_id, quantity)
-  select (select id from ids where name = 'quote'), id, 1.5 from public.materials where code = 'G1';
+  select (select id from ids where name = 'quote'), id, 1.5 from public.materials where code = 'G001';
 insert into r select 'first_quote_gets_number_1', (select number = 1 and version = 1 and status = 'draft' from public.quotes);
 insert into r select 'line_takes_list_price', (select list_price = 180 and price = 180 from public.quote_lines l
-  join public.materials m on m.id = l.material_id where m.code = 'P1');
+  join public.materials m on m.id = l.material_id where m.code = 'P001');
 insert into r select 'total_is_quantity_times_price', (select total = 5.4 * 180 + 1.5 * 450 from public.quote_list);
 do $$ begin
   insert into public.quote_lines (quote_id, material_id, quantity)
-    select (select id from ids where name = 'quote'), id, 1 from public.materials where code = 'A1';
+    select (select id from ids where name = 'quote'), id, 1 from public.materials where code = 'A001';
   insert into r values ('material_without_price_refused', false);
 exception when raise_exception then insert into r values ('material_without_price_refused', true);
 end $$;
@@ -87,9 +87,9 @@ end $$;
 -- ===== new version, kept prices: every line exactly as on the issued version, even after the list changed =====
 reset role;
 insert into public.material_prices (company_id, material_id, price)
-  select company_id, id, 500 from public.materials where code = 'G1';
+  select company_id, id, 500 from public.materials where code = 'G001';
 insert into public.material_prices (company_id, material_id, price, valid_from)
-  select company_id, id, 170, current_date from public.materials where code = 'P1';
+  select company_id, id, 170, current_date from public.materials where code = 'P001';
 -- the owner makes the new version: the changed price still shows the admin who changed it, and when
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a2"}', true);
 set local role authenticated;
@@ -130,7 +130,7 @@ update public.quotes set status = 'issued' where id = (select id from ids where 
 insert into ids select 'v3', public.new_quote_version((select id from ids where name = 'v2'), 'current');
 insert into r select 'current_version_uses_todays_prices', (
   select count(*) = 2 and bool_and(n.price = n.list_price and n.price_reason is null and n.price_changed_by is null
-    and n.list_price = case m.code when 'G1' then 500 else 170 end)
+    and n.list_price = case m.code when 'G001' then 500 else 170 end)
   from public.quote_lines n join public.materials m on m.id = n.material_id
   where n.quote_id = (select id from ids where name = 'v3'));
 insert into r select 'current_version_keeps_quantities', (select sum(quantity) = 6 + 1.5 from public.quote_lines
@@ -158,13 +158,13 @@ do $$ begin
 exception when raise_exception then insert into r values ('copy_only_from_same_quote', true);
 end $$;
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
-  select 'S1', 'Stopped', c.id, u.id, u.id from public.item_categories c, public.units u
+  select 'A002', 'Stopped', c.id, u.id, u.id from public.item_categories c, public.units u
   where c.name = 'إكسسوار' and u.name = 'قطعة';
-insert into public.material_prices (material_id, price) select id, 10 from public.materials where code = 'S1';
-update public.materials set is_active = false where code = 'S1';
+insert into public.material_prices (material_id, price) select id, 10 from public.materials where code = 'A002';
+update public.materials set is_active = false where code = 'A002';
 do $$ begin
   insert into public.quote_lines (quote_id, material_id, quantity)
-    select q.id, m.id, 1 from public.quotes q, public.materials m where q.window_name = 'Second' and m.code = 'S1';
+    select q.id, m.id, 1 from public.quotes q, public.materials m where q.window_name = 'Second' and m.code = 'A002';
   insert into r values ('stopped_material_refused', false);
 exception when raise_exception then insert into r values ('stopped_material_refused', true);
 end $$;
