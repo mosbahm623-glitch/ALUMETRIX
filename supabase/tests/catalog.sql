@@ -6,7 +6,7 @@ grant all on r, ids to anon, authenticated;
 
 -- ===== every factory starts with its own lists =====
 insert into r select 'new_factory_gets_families', count(*) = 4 from public.material_families;
-insert into r select 'new_factory_gets_categories', count(*) = 6 from public.item_categories;
+insert into r select 'new_factory_gets_categories', count(*) = 10 and count(code_prefix) = 10 from public.item_categories;
 insert into r select 'new_factory_gets_units', count(*) = 10 from public.units;
 
 -- ===== admin of A: two systems, three items, links =====
@@ -20,24 +20,24 @@ insert into public.profile_systems (family_id, name)
 insert into ids select 'sys1', id from public.profile_systems where name = 'Sys One';
 insert into ids select 'sys2', id from public.profile_systems where name = 'Sys Two';
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id, conversion_factor, bar_length_mm)
-  select 'F1', 'Frame', c.id, b.id, m.id, 6, 6000 from public.item_categories c, public.units b, public.units m
+  select 'P001', 'Frame', c.id, b.id, m.id, 6, 6000 from public.item_categories c, public.units b, public.units m
   where c.name = 'قطاع' and b.name = 'عود' and m.name = 'متر';
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
   select v.code, v.name, c.id, u.id, u.id from public.item_categories c, public.units u,
-    (values ('W1', 'Wheel'), ('H1', 'Handle')) v(code, name)
+    (values ('A001', 'Wheel'), ('A002', 'Handle')) v(code, name)
   where c.name = 'إكسسوار' and u.name = 'قطعة';
 insert into public.system_items (system_id, material_id)
-  select (select id from ids where name = 'sys1'), id from public.materials where code in ('F1', 'W1', 'H1');
+  select (select id from ids where name = 'sys1'), id from public.materials where code in ('P001', 'A001', 'A002');
 insert into public.system_items (system_id, material_id)
-  select (select id from ids where name = 'sys2'), id from public.materials where code = 'W1';
-insert into r select 'item_shared_by_two_systems', system_count = 2 from public.material_list where code = 'W1';
-insert into r select 'item_own_to_one_system', system_count = 1 from public.material_list where code = 'F1';
+  select (select id from ids where name = 'sys2'), id from public.materials where code = 'A001';
+insert into r select 'item_shared_by_two_systems', system_count = 2 from public.material_list where code = 'A001';
+insert into r select 'item_own_to_one_system', system_count = 1 from public.material_list where code = 'P001';
 insert into r select 'system_counts_its_items', item_count = 3 from public.system_list where name = 'Sys One';
 insert into r select 'item_shows_units_and_factor',
-  purchase_unit = 'عود' and usage_unit = 'متر' and conversion_factor = 6 from public.material_list where code = 'F1';
+  purchase_unit = 'عود' and usage_unit = 'متر' and conversion_factor = 6 from public.material_list where code = 'P001';
 do $$ begin
   insert into public.system_items (system_id, material_id)
-    select (select id from ids where name = 'sys2'), id from public.materials where code = 'W1';
+    select (select id from ids where name = 'sys2'), id from public.materials where code = 'A001';
   insert into r values ('item_linked_once_per_system', false);
 exception when unique_violation then insert into r values ('item_linked_once_per_system', true);
 end $$;
@@ -45,7 +45,7 @@ insert into r select 'copy_adds_only_missing_links', public.copy_system_items(
   (select id from ids where name = 'sys2'), (select id from ids where name = 'sys1')) = 2;
 insert into r select 'copied_system_has_all_items', item_count = 3 from public.system_list where name = 'Sys Two';
 delete from public.system_items where system_id = (select id from ids where name = 'sys2')
-  and material_id = (select id from public.materials where code = 'H1');
+  and material_id = (select id from public.materials where code = 'A002');
 insert into r select 'link_can_be_removed', item_count = 2 from public.system_list where name = 'Sys Two';
 with d as (delete from public.profile_systems returning 1)
   insert into r select 'systems_are_never_deleted', count(*) = 0 from d;
@@ -61,14 +61,14 @@ with d as (delete from public.units where name = 'كرتونة' returning 1)
   insert into r select 'unused_unit_can_be_deleted', count(*) = 1 from d;
 
 -- ===== the change log: what changed, from what, to what, and who =====
-update public.materials set name = 'Frame 2', conversion_factor = 6.5 where code = 'F1';
-update public.materials set name = 'Frame 2' where code = 'F1';
+update public.materials set name = 'Frame 2', conversion_factor = 6.5 where code = 'P001';
+update public.materials set name = 'Frame 2' where code = 'P001';
 insert into r select 'change_log_keeps_old_and_new',
   changes = '{"name": ["Frame", "Frame 2"], "conversion_factor": [6, 6.5]}'::jsonb
   and changed_by_name = 'Admin A'
-  from public.change_log_list where action = 'update' and row_id = (select id from public.materials where code = 'F1');
+  from public.change_log_list where action = 'update' and row_id = (select id from public.materials where code = 'P001');
 insert into r select 'unchanged_save_not_logged', count(*) = 1 from public.change_log_list
-  where action = 'update' and row_id = (select id from public.materials where code = 'F1');
+  where action = 'update' and row_id = (select id from public.materials where code = 'P001');
 insert into r select 'link_removal_logged', count(*) = 1 from public.change_log_list
   where table_name = 'system_items' and action = 'delete';
 do $$ begin
@@ -79,8 +79,8 @@ exception when insufficient_privilege then insert into r values ('change_log_not
 end $$;
 with u as (update public.change_log set changes = '{}' returning 1)
   insert into r select 'change_log_cannot_be_rewritten', count(*) = 0 from u;
-insert into public.material_prices (material_id, price) select id, 900 from public.materials where code = 'F1';
-insert into r select 'admin_adds_price', current_price = 900 from public.material_list where code = 'F1';
+insert into public.material_prices (material_id, price) select id, 900 from public.materials where code = 'P001';
+insert into r select 'admin_adds_price', current_price = 900 from public.material_list where code = 'P001';
 
 -- ===== factory B can't use A's lists or systems =====
 reset role;
@@ -108,8 +108,8 @@ insert into r select 'other_factory_sees_no_a_changes', count(*) = 0 from public
 reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a2"}', true);
 set local role authenticated;
-insert into public.material_prices (material_id, price) select id, 40 from public.materials where code = 'W1';
-insert into r select 'owner_adds_price', current_price = 40 from public.material_list where code = 'W1';
+insert into public.material_prices (material_id, price) select id, 40 from public.materials where code = 'A001';
+insert into r select 'owner_adds_price', current_price = 40 from public.material_list where code = 'A001';
 
 -- ===== user of A with the systems page to edit: systems and items yes, prices and lists no =====
 reset role;
@@ -122,7 +122,7 @@ insert into public.profile_systems (family_id, name)
 insert into r select 'editor_adds_system', count(*) = 1 from public.system_list where name = 'By user';
 insert into r select 'editor_sees_prices', count(*) = 2 from public.material_prices;
 do $$ begin
-  insert into public.material_prices (material_id, price) select id, 1 from public.materials where code = 'H1';
+  insert into public.material_prices (material_id, price) select id, 1 from public.materials where code = 'A002';
   insert into r values ('editor_cannot_add_price', false);
 exception when insufficient_privilege then insert into r values ('editor_cannot_add_price', true);
 end $$;

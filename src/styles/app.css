@@ -365,12 +365,14 @@ textarea {
 @media (max-width: 640px) {
   .table th,
   .table td {
-    padding: 8px 6px;
+    padding: 8px 4px;
     white-space: normal;
     font-size: 0.9rem;
   }
   /* only free text (codes, names) may break inside a word; numbers, dates, status and headings never do */
   .table .wrap-long {
+    /* room for a code (P001) or a short word on one line */
+    min-width: 3.3rem;
     overflow-wrap: anywhere;
   }
   .table .row-actions {

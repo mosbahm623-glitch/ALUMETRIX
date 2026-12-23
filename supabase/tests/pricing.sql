@@ -21,13 +21,13 @@ insert into ids select 'x', id from public.suppliers where name = 'Sup X';
 insert into ids select 'y', id from public.suppliers where name = 'Sup Y';
 insert into public.customers (name) values ('Cust');
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id, price_varies_by_color)
-  select 'FR', 'Frame', c.id, u.id, u.id, true from public.item_categories c, public.units u
+  select 'P001', 'Frame', c.id, u.id, u.id, true from public.item_categories c, public.units u
   where c.name = 'قطاع' and u.name = 'عود';
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
-  select 'WH', 'Wheel', c.id, u.id, u.id from public.item_categories c, public.units u
+  select 'A001', 'Wheel', c.id, u.id, u.id from public.item_categories c, public.units u
   where c.name = 'إكسسوار' and u.name = 'قطعة';
-insert into ids select 'fr', id from public.materials where code = 'FR';
-insert into ids select 'wh', id from public.materials where code = 'WH';
+insert into ids select 'fr', id from public.materials where code = 'P001';
+insert into ids select 'wh', id from public.materials where code = 'A001';
 
 insert into r select 'colour_item_needs_colour',
   pg_temp.err('insert into public.material_prices (material_id, price) select id, 5 from ids where name = ''fr''') like '%choose a colour%';
@@ -51,9 +51,9 @@ insert into r select 'item_card_shows_prices_per_colour_and_supplier', count(*) 
 insert into r select 'net_price_strips_the_tax',
   net_price = 100 from public.current_prices where supplier_name = 'Sup X' and color_name = 'White';
 insert into r select 'item_list_flags_colours_without_price',
-  missing_colors = 0 from public.material_list where code = 'FR';
+  missing_colors = 0 from public.material_list where code = 'P001';
 insert into public.colors (name) values ('Green');
-insert into r select 'item_list_flags_green_missing', missing_colors = 1 from public.material_list where code = 'FR';
+insert into r select 'item_list_flags_green_missing', missing_colors = 1 from public.material_list where code = 'P001';
 
 -- ===== a quote and its lines under different rules =====
 insert into public.quotes (customer_id, window_name) select id, 'Win' from public.customers;
@@ -62,7 +62,7 @@ insert into ids select 'q', id from public.quotes;
 insert into public.quote_lines (quote_id, material_id, quantity) select q.id, w.id, 2 from ids q, ids w
   where q.name = 'q' and w.name = 'wh';
 insert into r select 'no_rules_general_price_used',
-  list_price = 10 and supplier_method = 'general' and supplier_id is null and item_code = 'WH' and unit_name = 'قطعة'
+  list_price = 10 and supplier_method = 'general' and supplier_id is null and item_code = 'A001' and unit_name = 'قطعة'
   from public.quote_lines;
 insert into r select 'no_rules_needs_a_supplier_choice',
   pg_temp.err('insert into public.quote_lines (quote_id, material_id, quantity, color_id) select q.id, f.id, 1, w.id from ids q, ids f, ids w where q.name = ''q'' and f.name = ''fr'' and w.name = ''white''') like '%choose a supplier%';
@@ -77,19 +77,19 @@ insert into public.quote_lines (quote_id, material_id, quantity, color_id, suppl
 insert into r select 'manual_supplier_snapshot',
   list_price = 114 and price_includes_tax and price_tax_rate = 14 and net_price = 100 and supplier_method = 'manual'
   and supplier_name = 'Sup X' and color_name = 'White' and price_row_id is not null
-  from public.quote_lines where item_code = 'FR';
+  from public.quote_lines where item_code = 'P001';
 -- the factory sets its rules: default supplier, then lowest
 update public.company_settings set supplier_rules = '{default,lowest}';
-update public.materials set default_supplier_id = (select id from ids where name = 'x') where code = 'FR';
+update public.materials set default_supplier_id = (select id from ids where name = 'x') where code = 'P001';
 insert into public.quote_lines (quote_id, material_id, quantity, color_id)
   select q.id, f.id, 1, w.id from ids q, ids f, ids w where q.name = 'q' and f.name = 'fr' and w.name = 'white';
 insert into r select 'rule_default_supplier_first', count(*) = 1 from public.quote_lines
-  where item_code = 'FR' and supplier_method = 'default' and supplier_name = 'Sup X';
-update public.materials set default_supplier_id = null where code = 'FR';
+  where item_code = 'P001' and supplier_method = 'default' and supplier_name = 'Sup X';
+update public.materials set default_supplier_id = null where code = 'P001';
 insert into public.quote_lines (quote_id, material_id, quantity, color_id)
   select q.id, f.id, 1, w.id from ids q, ids f, ids w where q.name = 'q' and f.name = 'fr' and w.name = 'white';
 insert into r select 'rule_lowest_compares_before_tax', count(*) = 1 from public.quote_lines
-  where item_code = 'FR' and supplier_method = 'lowest' and supplier_name = 'Sup Y' and list_price = 80;
+  where item_code = 'P001' and supplier_method = 'lowest' and supplier_name = 'Sup Y' and list_price = 80;
 update public.company_settings set allow_manual_supplier = false;
 insert into r select 'manual_supplier_can_be_denied',
   pg_temp.err('insert into public.quote_lines (quote_id, material_id, quantity, color_id, supplier_id) select q.id, f.id, 1, w.id, x.id from ids q, ids f, ids w, ids x where q.name = ''q'' and f.name = ''fr'' and w.name = ''white'' and x.name = ''x''') like '%not allowed%';
@@ -100,8 +100,8 @@ insert into r select 'settings_change_is_logged', count(*) >= 2 from public.chan
 insert into r select 'draft_line_not_stale_yet', not bool_or(price_changed) from public.quote_line_list;
 insert into public.material_prices (material_id, price, note, created_at)
   select id, 11, 'rise', now() + interval '1 second' from ids where name = 'wh';
-insert into r select 'draft_line_flags_new_price', price_changed from public.quote_line_list where code = 'WH';
-insert into r select 'draft_line_keeps_its_price', list_price = 10 from public.quote_line_list where code = 'WH';
+insert into r select 'draft_line_flags_new_price', price_changed from public.quote_line_list where code = 'A001';
+insert into r select 'draft_line_keeps_its_price', list_price = 10 from public.quote_line_list where code = 'A001';
 insert into r select 'draft_shows_live_vat',
   (select tax_total from public.quote_list) = round((select net_total from public.quote_list) * 0.14, 2);
 
@@ -137,10 +137,10 @@ update public.quotes set status = 'issued' where id = (select id from ids where 
 update public.company_settings set supplier_rules = '{lowest}';
 insert into ids select 'v_cur', public.new_quote_version((select id from ids where name = 'v_kept'), 'current');
 insert into r select 'current_version_uses_todays_prices',
-  (select list_price from public.quote_lines where quote_id = (select id from ids where name = 'v_cur') and item_code = 'WH' and supplier_method = 'lowest') = 12;
+  (select list_price from public.quote_lines where quote_id = (select id from ids where name = 'v_cur') and item_code = 'A001' and supplier_method = 'lowest') = 12;
 insert into r select 'current_version_keeps_hand_picked_supplier',
   (select count(*) from public.quote_lines where quote_id = (select id from ids where name = 'v_cur')
-   and item_code = 'FR' and supplier_method = 'manual' and supplier_name = 'Sup X') = 1;
+   and item_code = 'P001' and supplier_method = 'manual' and supplier_name = 'Sup X') = 1;
 
 -- ===== roles =====
 reset role;

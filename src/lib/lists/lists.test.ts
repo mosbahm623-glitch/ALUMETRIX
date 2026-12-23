@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choices } from './lists'
+import { categoryRow, choices } from './lists'
 
 const e = (id: string, is_active: boolean) => ({ id, name: id, sort: 0, is_active })
 
@@ -8,5 +8,15 @@ describe('choices', () => {
     const list = [e('a', true), e('b', false), e('c', false)]
     expect(choices(list, 'b').map((x) => x.id)).toEqual(['a', 'b'])
     expect(choices(null)).toEqual([])
+  })
+})
+
+describe('categoryRow', () => {
+  it('keeps the prefix in capital letters', () => {
+    expect(categoryRow({ name: ' قطاع ', prefix: ' p ' })).toEqual({ row: { name: 'قطاع', code_prefix: 'P' } })
+  })
+  it('refuses an empty name and a prefix that is not 1 to 4 English letters', () => {
+    expect(categoryRow({ name: ' ', prefix: 'P' })).toEqual({ error: 'اكتب الاسم' })
+    for (const prefix of ['', 'P1', 'ق', 'ABCDE']) expect(categoryRow({ name: 'س', prefix }).error).toContain('بادئة')
   })
 })

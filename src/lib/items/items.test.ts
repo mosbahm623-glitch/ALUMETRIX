@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { emptyItemForm, firstPrice, itemRow, priceRow, type ItemForm } from './items'
+import { emptyItemForm, firstPrice, itemErrorText, itemRow, listPrice, priceRow, type ItemForm } from './items'
 import { changeLines } from './changes'
 
 const form: ItemForm = {
-  code: ' S-100 ',
   name: 'حلق',
   categoryId: 'c1',
   purchaseUnitId: 'u-bar',
@@ -20,7 +19,6 @@ describe('itemRow', () => {
   it('builds the row with both units and the factor', () => {
     expect(itemRow(form)).toEqual({
       row: {
-        code: 'S-100',
         name: 'حلق',
         category_id: 'c1',
         purchase_unit_id: 'u-bar',
@@ -49,6 +47,25 @@ describe('itemRow', () => {
   })
   it('starts a new item with factor 1', () => {
     expect(emptyItemForm().factor).toBe('1')
+  })
+})
+
+describe('listPrice', () => {
+  const i = { current_price: 250, purchase_unit: 'عود', price_color: null, price_is_base: null }
+  it('shows the price for its unit, and nothing when there is none', () => {
+    expect(listPrice(i)).toEqual({ text: '250.00 / عود', note: null })
+    expect(listPrice({ ...i, current_price: null })).toBeNull()
+  })
+  it('names the colour, and says when it is the lowest and not the base one', () => {
+    expect(listPrice({ ...i, price_color: 'أبيض', price_is_base: true })?.note).toBe('أبيض')
+    expect(listPrice({ ...i, price_color: 'أسود', price_is_base: false })?.note).toBe('أقل سعر: أسود')
+  })
+})
+
+describe('itemErrorText', () => {
+  it('says what to do when the category has no prefix', () => {
+    expect(itemErrorText('category has no code prefix')).toContain('الإعدادات')
+    expect(itemErrorText('other')).toBe('ما اتحفظش، جرّب تاني')
   })
 })
 

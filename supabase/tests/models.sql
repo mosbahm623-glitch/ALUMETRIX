@@ -26,15 +26,15 @@ insert into r select 'model_change_logged', count(*) = 1 from public.change_log
 -- a quote naming the model; a new version keeps it
 insert into public.customers (name) values ('Customer M');
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id)
-  select 'MP', 'Item', c.id, u.id, u.id from public.item_categories c, public.units u
+  select 'P001', 'Item', c.id, u.id, u.id from public.item_categories c, public.units u
   where c.name = 'قطاع' and u.name = 'متر';
 insert into public.material_prices (material_id, price, valid_from)
-  select id, 100, current_date - 1 from public.materials where code = 'MP';
+  select id, 100, current_date - 1 from public.materials where code = 'P001';
 insert into public.quotes (customer_id, window_name, model_id)
   select c.id, 'w', (select id from ids where name = 'model') from public.customers c;
 insert into ids select 'quote', id from public.quotes;
 insert into public.quote_lines (quote_id, material_id, quantity)
-  select (select id from ids where name = 'quote'), id, 2 from public.materials where code = 'MP';
+  select (select id from ids where name = 'quote'), id, 2 from public.materials where code = 'P001';
 insert into r select 'quote_shows_model', model_name = 'Slider 2' from public.quote_list;
 do $$ begin
   delete from public.window_models;

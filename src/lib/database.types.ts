@@ -114,7 +114,7 @@ export type Database = {
       >
       materials: Table<
         MaterialRow,
-        Pick<MaterialRow, 'code' | 'name' | 'category_id' | 'purchase_unit_id' | 'usage_unit_id'> &
+        Pick<MaterialRow, 'name' | 'category_id' | 'purchase_unit_id' | 'usage_unit_id'> &
           Partial<
             Pick<
               MaterialRow,
@@ -140,7 +140,7 @@ export type Database = {
         ListInsert & { rate: number; auto_apply?: boolean }
       >
       company_settings: Table<SettingsRow, SettingsInsert>
-      item_categories: Table<ListRow, ListInsert>
+      item_categories: Table<ListRow & { code_prefix: string | null }, ListInsert & { code_prefix?: string }>
       product_types: Table<ListRow, ListInsert>
       opening_types: Table<ListRow, ListInsert>
             window_models: Table<ModelRow, ModelInsert>
@@ -198,6 +198,8 @@ export type Database = {
           usage_unit: string
           current_price: number | null
           price_from: string | null
+          price_color: string | null
+          price_is_base: boolean | null
           system_count: number
         }
         Relationships: []

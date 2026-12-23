@@ -3,10 +3,10 @@ import { Plus, Search } from 'lucide-react'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { money } from '../../lib/core/format'
-import { fetchItems, type Item } from '../../lib/items/items'
+import { fetchItems, PRICE_TITLE, type Item } from '../../lib/items/items'
 import ItemDialog from './ItemDialog'
 import ItemCard from './ItemCard'
+import ListPrice from './ListPrice'
 import { useList } from '../../lib/lists/useList'
 
 const where = (n: number) => (n === 0 ? 'مش مربوط بنظام' : n === 1 ? 'خاص بنظام' : `مشترك في ${n} أنظمة`)
@@ -71,7 +71,7 @@ export default function Items() {
                 <th>الاسم</th>
                 <th>التصنيف</th>
                 <th>الأنظمة</th>
-                <th>السعر الحالي</th>
+                <th>{PRICE_TITLE}</th>
                 <th />
               </tr>
             </thead>
@@ -88,11 +88,7 @@ export default function Items() {
                   <td>{i.category_name}</td>
                   <td>{where(i.system_count)}</td>
                   <td>
-                    {i.current_price === null ? (
-                      <span className="muted">مفيش سعر</span>
-                    ) : (
-                      `${money(i.current_price)} / ${i.purchase_unit}`
-                    )}
+                    <ListPrice item={i} />
                   </td>
                   <td className="row-actions">
                     <button className="btn btn-ghost btn-sm" onClick={() => setCard(i)}>

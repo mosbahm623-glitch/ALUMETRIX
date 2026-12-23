@@ -11,15 +11,15 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 set local role authenticated;
 insert into public.customers (name, phone) values ('Customer of A', '0100');
 insert into public.materials (code, name, category_id, purchase_unit_id, usage_unit_id, bar_length_mm)
-  select 'P1', 'Frame', c.id, u.id, u.id, 6000 from public.item_categories c, public.units u
+  select 'P001', 'Frame', c.id, u.id, u.id, 6000 from public.item_categories c, public.units u
   where c.name = 'قطاع' and u.name = 'متر';
 insert into public.material_prices (material_id, price, valid_from)
-  select id, 180, current_date - 1 from public.materials where code = 'P1';
+  select id, 180, current_date - 1 from public.materials where code = 'P001';
 insert into public.quotes (customer_id, window_name, width_cm, height_cm)
   select id, 'Sliding window', 150, 120 from public.customers;
 insert into ids select 'quote', id from public.quotes;
 insert into public.quote_lines (quote_id, material_id, quantity)
-  select (select id from ids where name = 'quote'), id, 5 from public.materials where code = 'P1';
+  select (select id from ids where name = 'quote'), id, 5 from public.materials where code = 'P001';
 
 do $$ begin
   perform public.create_quote_share((select id from ids where name = 'quote'));

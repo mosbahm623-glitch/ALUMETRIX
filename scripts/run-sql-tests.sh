@@ -25,4 +25,5 @@ for f in supabase/tests/*.sql; do
     if [ "$ok" == t ]; then echo "$name ok"; else echo "$name FAIL"; fail=1; fi
   done <<<"$rows"
 done
+scripts/run-concurrency-test.sh || fail=1
 exit $fail

@@ -40,6 +40,8 @@ const ITEM = {
   is_active: true,
   current_price: 250,
   price_from: '2026-12-01',
+  price_color: 'أبيض',
+  price_is_base: true,
   system_count: 2,
   price_varies_by_color: false,
   default_supplier_id: null,
@@ -79,13 +81,14 @@ const SETTINGS = {
   supplier_rules: ['default'],
   suggest_lowest: false,
   allow_manual_supplier: true,
+  base_color_id: 'k1',
   company_phone: '0222222222',
   company_address: 'القاهرة',
   tax_number: '123-456',
   quote_terms: 'الدفع 50% مقدم',
 }
 
-const LISTS: Record<string, { id: string; name: string; sort: number; is_active: boolean }[]> = {
+const LISTS: Record<string, { id: string; name: string; sort: number; is_active: boolean; code_prefix?: string }[]> = {
   material_families: [{ id: 'f1', name: 'ألومنيوم', sort: 1, is_active: true }],
   colors: [{ id: 'k1', name: 'أبيض', sort: 1, is_active: true }],
   suppliers: [{ id: 'sp1', name: 'مورد أ', sort: 1, is_active: true }],
@@ -95,7 +98,7 @@ const LISTS: Record<string, { id: string; name: string; sort: number; is_active:
   ],
   opening_types: [{ id: 'ot1', name: 'سحاب', sort: 1, is_active: true }],
   component_types: [{ id: 'ct1', name: 'زجاج', sort: 1, is_active: true }],
-  item_categories: [{ id: 'cat1', name: 'قطاع', sort: 1, is_active: true }],
+  item_categories: [{ id: 'cat1', name: 'قطاع', sort: 1, is_active: true, code_prefix: 'P' }],
   units: [
     { id: 'u1', name: 'عود', sort: 1, is_active: true },
     { id: 'u2', name: 'متر', sort: 2, is_active: true },

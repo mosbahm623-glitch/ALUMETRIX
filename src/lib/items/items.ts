@@ -1,5 +1,5 @@
 import { supabase } from '../supabase'
-import { numberOrNull, textOrNull } from '../core/format'
+import { money, numberOrNull, textOrNull } from '../core/format'
 
 export type Item = {
   id: string
@@ -18,13 +18,15 @@ export type Item = {
   is_active: boolean
   current_price: number | null
   price_from: string | null
+  /** the colour that price is for, and whether it is the base colour (empty for an item not priced by colour) */
+  price_color: string | null
+  price_is_base: boolean | null
   system_count: number
   price_varies_by_color: boolean
   default_supplier_id: string | null
   missing_colors: number
 }
 export type ItemForm = {
-  code: string
   name: string
   categoryId: string
   purchaseUnitId: string
@@ -37,7 +39,6 @@ export type ItemForm = {
   defaultSupplierId: string
 }
 type ItemRow = {
-  code: string
   name: string
   category_id: string
   purchase_unit_id: string
@@ -54,14 +55,13 @@ export const fetchItems = () =>
   supabase
     .from('material_list')
     .select(
-      'id,code,name,category_id,category_name,category_sort,purchase_unit_id,purchase_unit,usage_unit_id,usage_unit,conversion_factor,bar_length_mm,weight_kg_per_m,is_active,current_price,price_from,system_count,price_varies_by_color,default_supplier_id,missing_colors',
+      'id,code,name,category_id,category_name,category_sort,purchase_unit_id,purchase_unit,usage_unit_id,usage_unit,conversion_factor,bar_length_mm,weight_kg_per_m,is_active,current_price,price_from,price_color,price_is_base,system_count,price_varies_by_color,default_supplier_id,missing_colors',
     )
     .order('category_sort')
     .order('code')
     .returns<Item[]>()
 
 export const emptyItemForm = (item?: Item): ItemForm => ({
-  code: item?.code ?? '',
   name: item?.name ?? '',
   categoryId: item?.category_id ?? '',
   purchaseUnitId: item?.purchase_unit_id ?? '',
@@ -74,14 +74,12 @@ export const emptyItemForm = (item?: Item): ItemForm => ({
   defaultSupplierId: item?.default_supplier_id ?? '',
 })
 
-/** The form as the database row, or an error message to show. Same rules the database checks. */
+/** The form as the database row, or an error message to show. The code is not in it: the database gives it on saving. */
 export function itemRow(form: ItemForm): { error: string } | { row: ItemRow } {
-  const code = form.code.trim()
   const name = form.name.trim()
   const factor = numberOrNull(form.factor)
   const bar = numberOrNull(form.barLength)
   const weight = numberOrNull(form.weight)
-  if (!code) return { error: 'اكتب كود الصنف' }
   if (!name) return { error: 'اكتب اسم الصنف' }
   if (!form.categoryId) return { error: 'اختار التصنيف' }
   if (!form.purchaseUnitId) return { error: 'اختار وحدة الشراء' }
@@ -92,7 +90,6 @@ export function itemRow(form: ItemForm): { error: string } | { row: ItemRow } {
   if (form.weight.trim() && (weight === null || weight <= 0)) return { error: 'وزن المتر لازم يكون رقم' }
   return {
     row: {
-      code,
       name,
       category_id: form.categoryId,
       purchase_unit_id: form.purchaseUnitId,
@@ -106,6 +103,24 @@ export function itemRow(form: ItemForm): { error: string } | { row: ItemRow } {
     },
   }
 }
+
+/** The heading of the price in the lists of items. */
+export const PRICE_TITLE = 'السعر الأساسي'
+
+/** The price of an item in a list ("250.00 / عود") and, for an item priced by colour, which colour it is for. */
+export function listPrice(i: Pick<Item, 'current_price' | 'purchase_unit' | 'price_color' | 'price_is_base'>) {
+  if (i.current_price === null) return null
+  return {
+    text: `${money(i.current_price)} / ${i.purchase_unit}`,
+    note: i.price_color && (i.price_is_base ? i.price_color : `أقل سعر: ${i.price_color}`),
+  }
+}
+
+/** What to tell the person when an item can't be saved, from the database's reason. */
+export const itemErrorText = (message: string) =>
+  message.includes('no code prefix')
+    ? 'التصنيف ده مالوش بادئة أكواد. حددها من الإعدادات، تصنيفات الأصناف.'
+    : 'ما اتحفظش، جرّب تاني'
 
 /** A new item (its id comes back), or (with id) a change to an existing one. */
 export const saveItem = (row: ItemRow, id?: string) =>
