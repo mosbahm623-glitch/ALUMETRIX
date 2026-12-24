@@ -18,6 +18,12 @@ test("adds a component: a type, an item from the library and its type's properti
   await page.getByRole('button', { name: 'مكوّن جديد' }).click()
   await page.getByLabel('نوع المكوّن').selectOption({ label: 'زجاج' })
   await page.getByLabel('الصنف من المكتبة').selectOption({ label: 'S-100 - حلق جرار' })
+  await page.getByRole('button', { name: 'ضيف المحيط للكمية' }).click()
+  await page.getByRole('button', { name: 'ضيف × للكمية' }).click()
+  await expect(page.getByText('المعادلة ناقصة أو مكتوبة غلط')).toBeVisible()
+  await expect(page.getByLabel(/الكمية لشباك واحد/)).toBeFocused()
+  await page.keyboard.type('1.1')
+  await expect(page.getByText('على شباك 120 × 120 سم تطلع 5.28')).toBeVisible()
   await page.getByLabel('كود المكوّن (للمعادلات بعدين، اختياري)').fill('glass1')
   await page.getByLabel('السمك').fill('ستة')
   await page.getByRole('button', { name: 'حفظ' }).click()
@@ -38,6 +44,7 @@ test("adds a component: a type, an item from the library and its type's properti
         p_material: 'm1',
         p_notes: null,
         p_code: 'glass1',
+        p_quantity: 'المحيط × 1.1',
         p_values: [
           { variable_id: 'thickness', value: '8' },
           { variable_id: 'finish', value: 'مط' },

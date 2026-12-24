@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanRules, shareDaysValue, taxRow } from './settings'
+import { cleanRules, shareDaysValue, taxRow, wasteValue } from './settings'
 
 describe('taxRow', () => {
   it('builds the row', () => {
@@ -17,6 +17,14 @@ describe('taxRow', () => {
 describe('cleanRules', () => {
   it('keeps known rules once, in the order given', () => {
     expect(cleanRules(['lowest', 'default', 'lowest', 'made-up'])).toEqual(['lowest', 'default'])
+  })
+})
+
+describe('wasteValue', () => {
+  it('takes a percent from 0 to 100', () => {
+    expect(wasteValue('7.5')).toEqual({ value: 7.5 })
+    expect(wasteValue('0')).toEqual({ value: 0 })
+    for (const bad of ['', '-1', '101', 'x']) expect('error' in wasteValue(bad)).toBe(true)
   })
 })
 

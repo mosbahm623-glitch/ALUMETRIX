@@ -70,6 +70,7 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
                 {c.values.length > 0 && (
                   <div className="muted small">{valuesText(c, variables.data, options.data)}</div>
                 )}
+                <div className="muted small">الكمية: {c.quantity ?? 'لسه ما اتكتبتش'}</div>
                 {c.notes && <div className="muted small">{c.notes}</div>}
                 {canEdit && (
                   <>

@@ -7,12 +7,14 @@ type ModelComponentRow = {
   material_id: string | null
   code: string | null
   notes: string | null
+  /** for one window, as typed: a number or a formula */
+  quantity: string | null
   created_at: string
 }
 type ComponentValue = { variable_id: string; value: string }
 export type ModelComponentListRow = Pick<
   ModelComponentRow,
-  'id' | 'model_id' | 'component_type_id' | 'material_id' | 'code' | 'notes'
+  'id' | 'model_id' | 'component_type_id' | 'material_id' | 'code' | 'notes' | 'quantity'
 > & {
   component_type_name: string
   material_code: string | null
@@ -27,6 +29,7 @@ export type SaveComponentArgs = {
   p_notes: string | null
   p_values: ComponentValue[]
   p_code: string | null
+  p_quantity: string | null
 }
 
 type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] }

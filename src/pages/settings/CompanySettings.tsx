@@ -25,7 +25,9 @@ export default function CompanySettings() {
   async function change(patch: Partial<Settings>) {
     const next = { ...s!, ...patch, supplier_rules: cleanRules(patch.supplier_rules ?? s!.supplier_rules) }
     setS(next)
-    const { error: err } = await saveSettings(next)
+    // the waste percent has its own form: what this one read earlier must not go back over it
+    const { waste_percent: _, ...own } = next
+    const { error: err } = await saveSettings(own)
     setError(err ? 'ما اتحفظش، جرّب تاني' : null)
     reload()
   }

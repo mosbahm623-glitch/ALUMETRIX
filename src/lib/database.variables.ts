@@ -74,6 +74,8 @@ type SnapshotComponent = {
   id: string
   code: string | null
   notes: string | null
+  /** not there in copies taken before quantities existed */
+  quantity?: string | null
   type: { id: string; name: string }
   item: { id: string; code: string; name: string } | null
   values: { variable_id: string; code: string; name: string; kind: VariableKind; unit: string | null; value: string }[]
@@ -100,6 +102,18 @@ export type VariableTables = {
   quote_input_values: Table<QuoteInputRow, { quote_id: string; variable_id: string; value: string }>
 }
 export type VariableFunctions = {
+  price_items: {
+    Args: { p_items: string[]; p_color: string | null }
+    Returns: {
+      material_id: string
+      unit: string
+      conversion_factor: number
+      has_bar: boolean
+      needs_color: boolean
+      net_price: number | null
+      problem: string | null
+    }[]
+  }
   save_model_variables: { Args: { p_model: string; p_values: ValueArg[] }; Returns: undefined }
   save_quote_inputs: { Args: { p_quote: string; p_values: ValueArg[] }; Returns: undefined }
   refresh_quote_model: { Args: { p_quote: string }; Returns: undefined }

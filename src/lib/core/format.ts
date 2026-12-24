@@ -16,7 +16,7 @@ export const todayISO = () => new Date().toLocaleDateString('en-CA')
 export const textOrNull = (v: string) => v.trim() || null
 
 /** Arabic-Indic (١٢٣) and Persian (۱۲۳) digits as Latin ones, the Arabic decimal mark as ".", the Arabic thousands mark dropped. */
-const latinDigits = (v: string) =>
+export const latinDigits = (v: string) =>
   v
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))

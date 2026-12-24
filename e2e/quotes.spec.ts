@@ -135,3 +135,82 @@ test('a quote of one window has no such note', async ({ page }) => {
   await expect(page.getByText('الإجمالي شامل الضريبة')).toBeVisible()
   await expect(page.getByText(/لشباك واحد/)).toHaveCount(0)
 })
+
+test('fills a quote from its model: shows quantities and values first, then adds the chosen lines', async ({
+  page,
+}) => {
+  // the window is 150 × 120 cm: perimeter 5.4 m, area 1.8 m²
+  const sent = await mockApi(page, { model: true, fill: true, windows: 2 })
+  await signIn(page, 'quotes/q1')
+  await page.getByRole('button', { name: 'املأ من الموديل' }).click()
+  const dialog = page.getByRole('dialog')
+  const profile = dialog.getByRole('row', { name: /قطاع/ })
+  await expect(profile).toContainText('5.67 متر')
+  await expect(profile).toContainText('+ هدر 5%')
+  await expect(profile).toContainText('1,332.45')
+  await expect(dialog.getByRole('row', { name: /زجاج/ })).toContainText('576.00')
+  await expect(dialog.getByRole('row', { name: /شبك / })).toContainText('مش هيتضاف: مالوش صنف من المكتبة')
+  await expect(dialog.getByRole('row', { name: /لشباك واحد/ })).toContainText('1,908.45')
+  await expect(dialog.getByRole('row', { name: /لـ 2 شبابيك/ })).toContainText('3,816.90')
+  await expect(dialog.getByRole('row', { name: /شامل الضريبة/ })).toContainText('4,351.27')
+  expect(sent).toHaveLength(0)
+  await dialog.getByLabel('زجاج').uncheck()
+  await expect(dialog.getByRole('row', { name: /لشباك واحد/ })).toContainText('1,332.45')
+  await dialog.getByLabel('زجاج').check()
+  await dialog.getByRole('button', { name: 'ضيف 2 للعرض' }).click()
+  await expect(dialog).toBeHidden()
+  const line = { quote_id: 'q1', supplier_id: null }
+  expect(sent).toEqual([
+    {
+      method: 'POST',
+      path: '/rest/v1/quote_lines',
+      body: [
+        { ...line, material_id: 'mP', quantity: 5.67, color_id: 'k1' },
+        { ...line, material_id: 'mG', quantity: 1.8, color_id: null },
+      ],
+    },
+  ])
+})
+
+test('with no width and height, filling asks for them instead of counting zero', async ({ page }) => {
+  const sent = await mockApi(page, { model: true, fill: true, noSize: true })
+  await signIn(page, 'quotes/q1')
+  await page.getByRole('button', { name: 'املأ من الموديل' }).click()
+  await expect(page.getByRole('alert')).toContainText('اكتب العرض والارتفاع الأول')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'اكتب المقاس' }).click()
+  await expect(page.getByRole('dialog').getByLabel(/العرض/)).toBeVisible()
+  expect(sent).toHaveLength(0)
+})
+
+test('a model copy with no quantities says so and offers to take the model again', async ({ page }) => {
+  const sent = await mockApi(page, { model: true })
+  await signIn(page, 'quotes/q1')
+  await page.getByRole('button', { name: 'املأ من الموديل' }).click()
+  await expect(page.getByText(/مفيهاش كميات/)).toBeVisible()
+  await page.getByRole('button', { name: 'حدّث الموديل في العرض ده' }).click()
+  await expect
+    .poll(() => sent)
+    .toEqual([{ method: 'POST', path: '/rest/v1/rpc/refresh_quote_model', body: { p_quote: 'q1' } }])
+})
+
+test('no filling on an issued quote or one with no model', async ({ page }) => {
+  await mockApi(page, { model: true, fill: true, issued: true })
+  await signIn(page, 'quotes/q1')
+  await expect(page.getByText('العرض ده معتمد ومقفول')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'املأ من الموديل' })).toHaveCount(0)
+})
+
+test('settings: the waste percent is checked and saved alone', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'settings')
+  const form = page.locator('form', { has: page.getByLabel('نسبة الهدر %') })
+  await form.getByLabel('نسبة الهدر %').fill('150')
+  await form.getByRole('button', { name: 'حفظ' }).click()
+  await expect(form.getByText('اكتب نسبة من 0 لحد 100')).toBeVisible()
+  await form.getByLabel('نسبة الهدر %').fill('7.5')
+  await form.getByRole('button', { name: 'حفظ' }).click()
+  await expect
+    .poll(() => sent)
+    .toEqual([{ method: 'PATCH', path: '/rest/v1/company_settings', body: { waste_percent: 7.5 } }])
+})

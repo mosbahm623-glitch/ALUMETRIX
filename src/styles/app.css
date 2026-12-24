@@ -440,6 +440,15 @@ textarea {
   flex-wrap: wrap;
   gap: 12px;
 }
+.insert-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 6px;
+}
+.fill-btn {
+  align-self: flex-start;
+}
 .color-prices {
   display: grid;
   gap: 8px;

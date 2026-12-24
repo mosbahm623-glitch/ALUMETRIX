@@ -38,6 +38,7 @@ describe('componentArgs', () => {
         p_material: null,
         p_notes: null,
         p_code: null,
+        p_quantity: null,
         p_values: [{ variable_id: 'p1', value: '6' }],
       },
     })
@@ -46,6 +47,15 @@ describe('componentArgs', () => {
   it('keeps the id when editing, the chosen item and the code', () => {
     const built = componentArgs(form({ materialId: 'item1', notes: ' ملاحظة ', code: ' glass1 ' }), 'm', [], 'c1')
     expect(built).toMatchObject({ args: { p_id: 'c1', p_material: 'item1', p_notes: 'ملاحظة', p_code: 'glass1' } })
+  })
+
+  it('keeps a quantity as typed, and refuses one it cannot read', () => {
+    expect(componentArgs(form({ quantity: ' المحيط × 1.1 ' }), 'm', [])).toMatchObject({
+      args: { p_quantity: 'المحيط × 1.1' },
+    })
+    expect(componentArgs(form({ quantity: 'المحيط ×' }), 'm', [])).toEqual({
+      error: 'الكمية: المعادلة ناقصة أو مكتوبة غلط',
+    })
   })
 
   it('refuses a bad code', () => {
@@ -80,6 +90,7 @@ describe('emptyComponentForm / valuesText', () => {
     material_code: 'G1',
     material_name: 'شفاف',
     notes: 'ن',
+    quantity: '3',
     values: [{ variable_id: 'p1', value: '6' }],
   }
   it('fills the form from a component', () => {
@@ -88,6 +99,7 @@ describe('emptyComponentForm / valuesText', () => {
       materialId: 'i1',
       code: 'glass1',
       notes: 'ن',
+      quantity: '3',
       values: { p1: val('6') },
     })
   })

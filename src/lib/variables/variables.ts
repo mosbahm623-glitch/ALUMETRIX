@@ -287,6 +287,7 @@ export function snapshotLines(
     label: `${c.type.name}${c.code ? ` [${c.code}]` : ''}`,
     text: [
       c.item ? `${c.item.code} - ${c.item.name}` : null,
+      c.quantity ? `الكمية: ${c.quantity}` : null,
       ...c.values.map(
         (x) =>
           `${x.name}: ${x.kind === 'yes_no' ? (x.value === 'true' ? 'نعم' : 'لا') : x.value}${x.kind === 'number' ? unitText(x.unit) : ''}`,

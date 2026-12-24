@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import ChoiceSelect from '../../components/ChoiceSelect'
 import FormActions from '../../components/FormActions'
 import type { ListEntry } from '../../lib/lists/lists'
+import QuantityField from './QuantityField'
 import VariableInputs from '../../components/VariableInputs'
 import {
   componentArgs,
@@ -69,6 +70,7 @@ export default function ComponentForm({
           onChange={(materialId) => setForm({ ...form, materialId })}
         />
       </div>
+      <QuantityField value={form.quantity} onChange={(quantity) => setForm({ ...form, quantity })} />
       <label className="field">
         <span>كود المكوّن (للمعادلات بعدين، اختياري)</span>
         <input value={form.code} dir="ltr" onChange={(e) => setForm({ ...form, code: e.target.value })} />

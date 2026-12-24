@@ -1,6 +1,7 @@
 import { supabase } from '../supabase'
 import type { ModelComponentListRow, SaveComponentArgs } from '../database.components'
 import { textOrNull } from '../core/format'
+import { formulaError } from '../core/formula'
 import { plainValueArgs, shownValue, type VarValues, type Variable, type VariableOption } from '../variables/variables'
 
 export type ModelComponent = ModelComponentListRow
@@ -9,7 +10,7 @@ export const fetchComponents = (modelId: string) =>
   supabase
     .from('model_component_list')
     .select(
-      'id,model_id,code,component_type_id,component_type_name,material_id,material_code,material_name,notes,values',
+      'id,model_id,code,component_type_id,component_type_name,material_id,material_code,material_name,notes,values,quantity',
     )
     .eq('model_id', modelId)
     .order('component_type_name')
@@ -20,6 +21,8 @@ export type ComponentForm = {
   materialId: string
   code: string
   notes: string
+  /** for one window: a number or a formula */
+  quantity: string
   /** variable id -> the text typed */
   values: VarValues
 }
@@ -29,6 +32,7 @@ export const emptyComponentForm = (c?: ModelComponent): ComponentForm => ({
   materialId: c?.material_id ?? '',
   code: c?.code ?? '',
   notes: c?.notes ?? '',
+  quantity: c?.quantity ?? '',
   values: Object.fromEntries((c?.values ?? []).map((v) => [v.variable_id, { value: v.value, min: '', max: '' }])),
 })
 
@@ -42,6 +46,9 @@ export function componentArgs(
   if (!form.typeId) return { error: 'اختار نوع المكوّن' }
   const code = form.code.trim()
   if (code && !/^[a-z][a-z0-9_]{0,39}$/.test(code)) return { error: 'كود المكوّن حروف إنجليزي صغيرة وأرقام و _' }
+  const quantity = form.quantity.trim()
+  const wrong = quantity ? formulaError(quantity) : null
+  if (wrong) return { error: `الكمية: ${wrong}` }
   const built = plainValueArgs(variables, form.values)
   if ('error' in built) return built
   return {
@@ -53,6 +60,7 @@ export function componentArgs(
       p_notes: textOrNull(form.notes),
       p_values: built.args.map((a) => ({ variable_id: a.variable_id, value: a.value ?? '' })),
       p_code: code || null,
+      p_quantity: quantity || null,
     },
   }
 }
