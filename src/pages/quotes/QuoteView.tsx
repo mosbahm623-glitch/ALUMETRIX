@@ -17,6 +17,7 @@ import {
   type Line,
 } from '../../lib/quotes/quotes'
 import AddLine from './AddLine'
+import FillButton from './FillButton'
 import ModelSpec from './ModelSpec'
 import IssueDialog from './IssueDialog'
 import LineDialog from './LineDialog'
@@ -124,6 +125,15 @@ export default function QuoteView({ id }: { id: string }) {
       )}
       {!draft && <p className="muted small">العرض ده معتمد ومقفول. لو محتاج تغيير، اعمل نسخة جديدة.</p>}
 
+      {canEdit && q.model_snapshot && lines.data && (
+        <FillButton
+          quote={q}
+          lines={lines.data}
+          taxRate={taxLines.reduce((sum, t) => sum + t.rate, 0)}
+          onEditSize={() => setEditingHead(true)}
+          onChanged={reload}
+        />
+      )}
       {canEdit && <AddLine quoteId={id} onAdded={reload} />}
 
       {lines.loading ? (

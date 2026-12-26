@@ -23,17 +23,32 @@ export type Settings = {
   allow_manual_supplier: boolean
   /** the colour whose price the item list shows; an item with no price for it shows its lowest */
   base_color_id: string | null
+  /** added to the profiles when a quote is filled from its model */
+  waste_percent: number
 }
 
 export const fetchSettings = () =>
   supabase
     .from('company_settings')
-    .select('taxes_enabled,price_display,supplier_rules,suggest_lowest,allow_manual_supplier,base_color_id')
+    .select(
+      'taxes_enabled,price_display,supplier_rules,suggest_lowest,allow_manual_supplier,base_color_id,waste_percent',
+    )
     .returns<Settings[]>()
     .maybeSingle()
 
 /** Every company has exactly one settings row (made with the company), so this only ever changes it. */
-export const saveSettings = (s: Settings) => supabase.from('company_settings').update(s).not('company_id', 'is', null)
+export const saveSettings = (s: Omit<Settings, 'waste_percent'>) =>
+  supabase.from('company_settings').update(s).not('company_id', 'is', null)
+
+export const saveWaste = (percent: number) =>
+  supabase.from('company_settings').update({ waste_percent: percent }).not('company_id', 'is', null)
+
+/** The waste percent as typed: from 0 to 100, to two decimals (the database checks the same). */
+export function wasteValue(text: string): { error: string } | { value: number } {
+  const n = numberOrNull(text)
+  if (n === null || n < 0 || n > 100) return { error: 'اكتب نسبة من 0 لحد 100' }
+  return { value: Math.round(n * 100) / 100 }
+}
 
 /** The rules as the person arranged them: only known names, each once. */
 export const cleanRules = (rules: string[]) =>

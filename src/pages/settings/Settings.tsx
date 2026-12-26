@@ -1,5 +1,6 @@
 import PageHead from '../../components/PageHead'
 import { LIST_TITLE, type ListName } from '../../lib/lists/lists'
+import WasteSettings from './WasteSettings'
 import Variables from './Variables'
 import CompanyDetails from './CompanyDetails'
 import CompanySettings from './CompanySettings'
@@ -19,6 +20,7 @@ export default function Settings() {
       />
       <CompanyDetails />
       <CompanySettings />
+      <WasteSettings />
       <ShareSettings />
       <TaxEditor />
       <Variables />

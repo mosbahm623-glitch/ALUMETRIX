@@ -196,7 +196,7 @@ export type Line = {
   amount: number
 }
 
-/** The lines of a quote in the order they were added. */
+/** The lines of a quote in the order they were added (those added together, by their items' codes). */
 export const fetchLines = (quoteId: string) =>
   supabase
     .from('quote_line_list')
@@ -205,10 +205,11 @@ export const fetchLines = (quoteId: string) =>
     )
     .eq('quote_id', quoteId)
     .order('created_at')
+    .order('code')
     .returns<Line[]>()
 
 /** A quantity typed in the add-line form, or an error message. */
-type NewLine = {
+export type NewLine = {
   quote_id: string
   material_id: string
   quantity: number
@@ -247,6 +248,7 @@ export function lineErrorText(message: string): string {
   if (message.includes('choose a supplier')) return 'اختار المورد: مفيش قاعدة بتختاره لوحدها وملوش سعر عام.'
   if (message.includes('supplier has no price')) return 'المورد ده مالوش سعر للصنف واللون ده.'
   if (message.includes('not allowed')) return 'الشركة مانعة تغيير المورد بالإيد.'
+  if (message.includes('material is stopped')) return 'الصنف ده متوقف.'
   if (message.includes('has no price')) return 'الصنف ده ملوش سعر. سجّل سعره من الأصناف والأسعار.'
   return 'ما اتضافتش، جرّب تاني'
 }

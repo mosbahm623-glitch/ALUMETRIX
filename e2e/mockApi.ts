@@ -82,6 +82,7 @@ const SETTINGS = {
   suggest_lowest: false,
   allow_manual_supplier: true,
   base_color_id: 'k1',
+  waste_percent: 5,
   company_phone: '0222222222',
   company_address: 'القاهرة',
   tax_number: '123-456',
@@ -157,6 +158,7 @@ const COMPONENT = {
   material_name: 'حلق جرار',
   code: 'glass1',
   notes: null,
+  quantity: null,
   values: [{ variable_id: 'thickness', value: '6' }],
 }
 
@@ -259,6 +261,31 @@ const SNAPSHOT = {
   components: [],
 }
 
+/** The same model with quantities on its components: two items (a profile priced by colour, glass) and one with no item. */
+const component = (id: string, name: string, quantity: string | null, item = true) => ({
+  id,
+  code: null,
+  notes: null,
+  quantity,
+  type: { id, name },
+  item: item ? { id, code: id, name: `صنف ${name}` } : null,
+  values: [],
+})
+const FILL_COMPONENTS = [
+  component('mP', 'قطاع', 'المحيط'),
+  component('mG', 'زجاج', 'العرض × الارتفاع'),
+  component('mX', 'شبك', '1', false),
+]
+const itemPrice = (material_id: string, net_price: number, profile: boolean) => ({
+  material_id,
+  unit: profile ? 'متر' : 'متر مربع',
+  conversion_factor: 1,
+  has_bar: profile,
+  needs_color: profile,
+  net_price,
+  problem: null,
+})
+
 const LINES = [
   {
     id: 'l1',
@@ -309,6 +336,10 @@ type Options = {
   shared?: 'missing' | 'expired'
   /** the library item has a long code and name (as real ones do) */
   longItem?: boolean
+  /** the quote's model has quantities on its components */
+  fill?: boolean
+  /** the quote has no width and height yet */
+  noSize?: boolean
   /** saving a new item is refused */
   saveItemFails?: boolean
   /** the manage-user function refuses with this code */
@@ -377,6 +408,7 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       sent.push({ method, path, body: req.postDataJSON() })
       return json(route, { error: options.manageError }, 409)
     }
+    if (path.endsWith('/rpc/price_items')) return json(route, [itemPrice('mP', 235, true), itemPrice('mG', 320, false)])
     if (path.endsWith('/rpc/create_item')) {
       const body = req.postDataJSON() as { p_item: { name: string } }
       sent.push({ method, path, body })
@@ -435,9 +467,18 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.endsWith('/material_prices')) return json(route, PRICES)
     if (path.endsWith('/quote_list')) {
       const base = options.model
-        ? { ...QUOTE, model_id: 'md1', model_name: 'جرار ضلفتين', model_snapshot: SNAPSHOT }
+        ? {
+            ...QUOTE,
+            model_id: 'md1',
+            model_name: 'جرار ضلفتين',
+            model_snapshot: options.fill ? { ...SNAPSHOT, components: FILL_COMPONENTS } : SNAPSHOT,
+          }
         : { ...QUOTE, model_id: null, model_name: null, model_snapshot: null }
-      const counted = { ...base, window_count: options.windows ?? 1 }
+      const counted = {
+        ...base,
+        window_count: options.windows ?? 1,
+        ...(options.noSize && { width_cm: null, height_cm: null }),
+      }
       const quote = options.issued ? { ...counted, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : counted
       return json(route, single ? quote : [quote])
     }
