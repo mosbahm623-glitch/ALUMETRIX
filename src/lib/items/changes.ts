@@ -1,5 +1,6 @@
 import { supabase } from '../supabase'
 import { num } from '../core/format'
+import { barMetres } from './items'
 
 export type Change = {
   id: number
@@ -37,9 +38,12 @@ export const fetchChanges = (rowId: string) =>
 const show = (v: unknown) =>
   v === null || v === undefined || v === '' ? '—' : typeof v === 'number' ? num(v) : String(v)
 
+const showField = (field: string, v: unknown) =>
+  field === 'bar_length_mm' && typeof v === 'number' ? `${barMetres(v)} متر` : show(v)
+
 /** One line per changed field: "الاسم: قديم ← جديد". Links to lists (ids) are left out: a name is shown by its own entry. */
 export function changeLines(c: Pick<Change, 'changes'>): string[] {
   return Object.entries(c.changes)
     .filter(([k]) => k in FIELD && !k.endsWith('_id'))
-    .map(([k, [from, to]]) => `${FIELD[k]}: ${show(from)} ← ${show(to)}`)
+    .map(([k, [from, to]]) => `${FIELD[k]}: ${showField(k, from)} ← ${showField(k, to)}`)
 }
