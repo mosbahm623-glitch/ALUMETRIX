@@ -1,0 +1,1 @@
+import{g as e}from"./index-DZgybZ5N.js";import{t}from"./useAsync-DDvHagBx.js";import{o as n}from"./ChoiceSelect-CnI8TLhg.js";var r=e(),i=e=>t((0,r.useCallback)(()=>n(e),[e]));export{i as t};
