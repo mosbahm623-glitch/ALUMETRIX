@@ -9,7 +9,7 @@ import ItemCard from './ItemCard'
 import ListPrice from './ListPrice'
 import { useList } from '../../lib/lists/useList'
 
-const where = (n: number) => (n === 0 ? 'مش مربوط بنظام' : n === 1 ? 'خاص بنظام' : `مشترك في ${n} أنظمة`)
+const where = (n: number) => (n === 0 ? 'مش مربوط بقطاع' : n === 1 ? 'خاص بقطاع' : `مشترك في ${n} قطاعات`)
 
 /** The central item library: every item once, whatever systems use it. */
 export default function Items() {
@@ -50,7 +50,7 @@ export default function Items() {
     <div className="page-stack">
       <PageHead
         title="مكتبة الأصناف"
-        note="كل صنف بيتسجل مرة واحدة، وبعدين بيتربط بالأنظمة اللي بتستخدمه."
+        note="كل صنف بيتسجل مرة واحدة، وبعدين بيتربط بالقطاعات اللي بتستخدمه."
         actions={
           canEdit && (
             <button className="btn btn-primary" onClick={() => setEditing('new')}>
@@ -92,7 +92,7 @@ export default function Items() {
                 <th>الكود</th>
                 <th>الاسم</th>
                 <th>التصنيف</th>
-                <th>الأنظمة</th>
+                <th>القطاع</th>
                 <th>{PRICE_TITLE}</th>
                 <th />
               </tr>

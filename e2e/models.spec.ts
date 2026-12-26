@@ -9,7 +9,7 @@ test('adds a model: a system, a type, an opening method and the variables that a
   await expect(page.getByRole('cell', { name: /العرض: 100 – 300 متر/ })).toBeVisible()
   await page.getByRole('button', { name: 'موديل جديد' }).click()
   await page.getByLabel('اسم الموديل').fill(' جرار ثلاث ضلف ')
-  await page.getByLabel('نظام القطاعات').selectOption({ label: 'جرار 100 (ألومنيوم)' })
+  await page.getByLabel('القطاع').selectOption({ label: 'جرار 100 (ألومنيوم)' })
   await page.getByRole('dialog').getByLabel('النوع').selectOption({ label: 'شباك' })
   await page.getByLabel('طريقة الفتح').selectOption({ label: 'سحاب' })
   // a door-only variable is not offered for a window

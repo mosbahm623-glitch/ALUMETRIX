@@ -1,7 +1,7 @@
 /** The pages a user can be given rights on. The database accepts exactly these names. */
 export const MODULES = [
   { id: 'customers', label: 'العملاء' },
-  { id: 'systems', label: 'الأنظمة والأصناف' },
+  { id: 'systems', label: 'القطاعات والأصناف' },
   { id: 'quotes', label: 'عروض الأسعار' },
 ] as const
 

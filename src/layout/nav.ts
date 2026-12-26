@@ -14,7 +14,7 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { path: 'home', label: 'الرئيسية', icon: Home },
   { path: 'customers', label: 'العملاء', icon: Users, module: 'customers' },
-  { path: 'systems', label: 'الأنظمة', icon: Layers, module: 'systems' },
+  { path: 'systems', label: 'القطاعات', icon: Layers, module: 'systems' },
   { path: 'models', label: 'الموديلات', icon: DoorOpen, module: 'systems' },
   { path: 'items', label: 'الأصناف والأسعار', icon: Package, module: 'systems' },
   { path: 'quotes', label: 'عروض الأسعار', icon: FileText, module: 'quotes' },

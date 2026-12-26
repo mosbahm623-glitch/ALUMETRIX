@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { systemRow } from './systems'
+import { makersOf, systemRow } from './systems'
 
 describe('systemRow', () => {
   it('builds the row, empty text as null', () => {
@@ -12,7 +12,14 @@ describe('systemRow', () => {
       error: 'اختار نوع الخامة',
     })
     expect(systemRow({ familyId: 'f1', name: ' ', maker: '', notes: '', isActive: true })).toEqual({
-      error: 'اكتب اسم النظام',
+      error: 'اكتب اسم القطاع',
     })
+  })
+})
+
+describe('makersOf', () => {
+  it('names each company once, in order, and leaves out the systems with none', () => {
+    const makers = ['جامبو', null, 'تانجو', 'جامبو'].map((maker) => ({ maker }))
+    expect(makersOf(makers)).toEqual(['تانجو', 'جامبو'])
   })
 })

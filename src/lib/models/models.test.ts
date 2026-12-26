@@ -24,7 +24,7 @@ describe('modelRow', () => {
   })
 
   it.each([
-    ['systemId', 'اختار نظام القطاعات'],
+    ['systemId', 'اختار القطاع'],
     ['productTypeId', 'اختار نوع المنتج'],
     ['openingTypeId', 'اختار طريقة الفتح'],
     ['name', 'اكتب اسم الموديل'],

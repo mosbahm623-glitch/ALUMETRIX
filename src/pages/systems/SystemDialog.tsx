@@ -21,12 +21,12 @@ export default function SystemDialog({ system, onClose, onSaved }: Props) {
     setBusy(true)
     const { data, error: err } = await saveSystem(built.row, system?.id)
     setBusy(false)
-    if (err) return setError(err.code === '23505' ? 'الاسم ده مستخدم لنظام تاني' : 'ما اتحفظش، جرّب تاني')
+    if (err) return setError(err.code === '23505' ? 'الاسم ده مستخدم لقطاع تاني' : 'ما اتحفظش، جرّب تاني')
     onSaved(data.id)
   }
 
   return (
-    <Dialog title={system ? 'تعديل نظام' : 'نظام جديد'} onClose={onClose}>
+    <Dialog title={system ? 'تعديل قطاع' : 'قطاع جديد'} onClose={onClose}>
       <form className="form" onSubmit={onSubmit}>
         <ChoiceSelect
           label="نوع الخامة"
@@ -36,11 +36,11 @@ export default function SystemDialog({ system, onClose, onSaved }: Props) {
         />
         <div className="field-row">
           <label className="field">
-            <span>اسم النظام</span>
+            <span>اسم القطاع</span>
             <input value={form.name} onChange={(e) => set({ name: e.target.value })} required />
           </label>
           <label className="field">
-            <span>الشركة المنتجة</span>
+            <span>الشركة (اختياري)</span>
             <input value={form.maker} onChange={(e) => set({ maker: e.target.value })} />
           </label>
         </div>
@@ -51,7 +51,7 @@ export default function SystemDialog({ system, onClose, onSaved }: Props) {
         {system && (
           <label className="check">
             <input type="checkbox" checked={form.isActive} onChange={(e) => set({ isActive: e.target.checked })} />
-            <span>شغّال (النظام الموقوف مش بيظهر في الاختيارات الجديدة)</span>
+            <span>شغّال (القطاع الموقوف مش بيظهر في الاختيارات الجديدة)</span>
           </label>
         )}
         <FormActions busy={busy} error={error} onCancel={onClose} />

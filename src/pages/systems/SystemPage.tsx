@@ -27,7 +27,7 @@ export default function SystemPage({ id }: { id: string }) {
   }
 
   if (systems.loading) return <p className="muted">بيحمّل...</p>
-  if (!system) return <p className="empty">النظام ده مش موجود</p>
+  if (!system) return <p className="empty">القطاع ده مش موجود</p>
   return (
     <div className="page-stack">
       <PageHead
@@ -37,7 +37,7 @@ export default function SystemPage({ id }: { id: string }) {
           canEdit && (
             <>
               <button className="btn btn-ghost" onClick={() => setDialog('edit')}>
-                تعديل النظام
+                تعديل القطاع
               </button>
               <button className="btn btn-ghost" onClick={() => setDialog('link')}>
                 ربط / نسخ أصناف
@@ -49,9 +49,9 @@ export default function SystemPage({ id }: { id: string }) {
           )
         }
       />
-      <a href="#/systems">← كل الأنظمة</a>
+      <a href="#/systems">← كل القطاعات</a>
       {rows.length === 0 ? (
-        <p className="empty">لسه مفيش أصناف في النظام ده</p>
+        <p className="empty">لسه مفيش أصناف في القطاع ده</p>
       ) : (
         groups.map((g) => (
           <section key={g} className="page-stack">

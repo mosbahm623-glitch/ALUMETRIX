@@ -23,6 +23,10 @@ export const fetchSystems = () =>
     .order('name')
     .returns<System[]>()
 
+/** The companies named on the systems, each once, for the filter. */
+export const makersOf = (systems: Pick<System, 'maker'>[]) =>
+  [...new Set(systems.flatMap((s) => s.maker ?? []))].sort((a, b) => a.localeCompare(b, 'ar'))
+
 export const emptySystemForm = (s?: System): SystemForm => ({
   familyId: s?.family_id ?? '',
   name: s?.name ?? '',
@@ -34,7 +38,7 @@ export const emptySystemForm = (s?: System): SystemForm => ({
 export function systemRow(form: SystemForm): { error: string } | { row: SystemRow } {
   const name = form.name.trim()
   if (!form.familyId) return { error: 'اختار نوع الخامة' }
-  if (!name) return { error: 'اكتب اسم النظام' }
+  if (!name) return { error: 'اكتب اسم القطاع' }
   return {
     row: {
       family_id: form.familyId,

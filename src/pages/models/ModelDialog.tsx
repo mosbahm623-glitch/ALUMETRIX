@@ -77,7 +77,7 @@ export default function ModelDialog({ model, onClose, onSaved }: Props) {
           <input {...text('name')} required autoFocus />
         </label>
         <ChoiceSelect
-          label="نظام القطاعات"
+          label="القطاع"
           value={form.systemId}
           entries={systemEntries}
           onChange={(systemId) => set({ systemId })}

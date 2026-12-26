@@ -30,7 +30,7 @@ export default function LinkDialog({ systemId, linked, onClose, onDone }: Props)
   }
 
   return (
-    <Dialog title="ربط أصناف بالنظام" onClose={onClose}>
+    <Dialog title="ربط أصناف بالقطاع" onClose={onClose}>
       <div className="form">
         <label className="field">
           <span>صنف من المكتبة</span>
@@ -56,9 +56,9 @@ export default function LinkDialog({ systemId, linked, onClose, onDone }: Props)
           ربط الصنف
         </button>
         <label className="field">
-          <span>أو انسخ أصناف نظام تاني (اللي موجود عندك مش بيتأثر)</span>
+          <span>أو انسخ أصناف قطاع تاني (اللي موجود عندك مش بيتأثر)</span>
           <select value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
-            <option value="">اختار النظام</option>
+            <option value="">اختار القطاع</option>
             {(systems.data ?? [])
               .filter((s) => s.id !== systemId)
               .map((s) => (

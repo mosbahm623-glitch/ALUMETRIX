@@ -43,7 +43,7 @@ export default function Models() {
     <div className="page-stack">
       <PageHead
         title="الموديلات"
-        note="موديلات الشبابيك والأبواب، كل موديل مربوط بنظام قطاعات."
+        note="موديلات الشبابيك والأبواب، كل موديل مربوط بقطاع."
         actions={
           canEdit && (
             <button className="btn btn-primary" onClick={() => setDialog('new')}>
@@ -87,7 +87,7 @@ export default function Models() {
                 <th>الموديل</th>
                 <th>النوع</th>
                 <th>الفتح</th>
-                <th>النظام</th>
+                <th>القطاع</th>
                 <th>المواصفات</th>
                 <th />
               </tr>

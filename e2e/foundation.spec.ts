@@ -31,7 +31,7 @@ test('shows the price in force and adds a new price without touching the old one
   const sent = await mockApi(page)
   await signIn(page, 'items')
   await expect(page.getByRole('cell', { name: '250.00 / عود أبيض' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: 'مشترك في 2 أنظمة' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'مشترك في 2 قطاعات' })).toBeVisible()
   await page.getByRole('button', { name: 'البطاقة' }).click()
   await expect(page.getByRole('cell', { name: 'زيادة المورد' })).toBeVisible()
   await page.getByLabel('السعر لكل عود').fill('265')
@@ -63,9 +63,9 @@ test('adds a system', async ({ page }) => {
   const sent = await mockApi(page)
   await signIn(page, 'systems')
   await expect(page.getByRole('link', { name: 'جرار 100' })).toBeVisible()
-  await page.getByRole('button', { name: 'نظام جديد' }).click()
+  await page.getByRole('button', { name: 'قطاع جديد' }).click()
   await page.getByRole('dialog').getByLabel('نوع الخامة').selectOption('f1')
-  await page.getByLabel('اسم النظام').fill(' كومبين ')
+  await page.getByLabel('اسم القطاع').fill(' كومبين ')
   await page.getByRole('button', { name: 'حفظ' }).click()
   await expect
     .poll(() => sent)
@@ -74,6 +74,25 @@ test('adds a system', async ({ page }) => {
       path: '/rest/v1/profile_systems',
       body: { family_id: 'f1', name: 'كومبين', maker: null, notes: null, is_active: true },
     })
+})
+
+test('profiles: the company is a column, a box in the form, and a filter over the table', async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'systems')
+  await expect(page.getByRole('heading', { name: 'القطاعات' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'الشركة' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'مفصلي 45' })).toBeVisible()
+  await page.getByLabel('الشركة').selectOption('الشركة')
+  await expect(page.getByRole('link', { name: 'جرار 100' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'مفصلي 45' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'قطاع جديد' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('نوع الخامة').selectOption('f1')
+  await dialog.getByLabel('اسم القطاع').fill('سوناتا')
+  await dialog.getByLabel('الشركة (اختياري)').fill(' تانجو ')
+  await dialog.getByRole('button', { name: 'حفظ' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0].body).toMatchObject({ name: 'سوناتا', maker: 'تانجو' })
 })
 
 test('a system page shows its items with the price in force', async ({ page }) => {

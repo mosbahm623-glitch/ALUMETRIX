@@ -48,7 +48,7 @@ export const emptyModelForm = (m?: Model): ModelForm => ({
 /** The form as the database row, or an error message to show. Same rules the database checks. */
 export function modelRow(form: ModelForm): { error: string } | { row: ModelInsert } {
   const name = form.name.trim()
-  if (!form.systemId) return { error: 'اختار نظام القطاعات' }
+  if (!form.systemId) return { error: 'اختار القطاع' }
   if (!form.productTypeId) return { error: 'اختار نوع المنتج' }
   if (!form.openingTypeId) return { error: 'اختار طريقة الفتح' }
   if (!name) return { error: 'اكتب اسم الموديل' }

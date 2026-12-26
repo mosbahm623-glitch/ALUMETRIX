@@ -59,6 +59,8 @@ const SYSTEM = {
   item_count: 1,
 }
 
+const OTHER_SYSTEM = { ...SYSTEM, id: 's2', name: 'مفصلي 45', maker: null }
+
 const MODEL = {
   id: 'md1',
   system_id: 's1',
@@ -437,7 +439,7 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
         ...added,
       ])
     if (path.endsWith('/model_list')) return json(route, [MODEL])
-    if (path.endsWith('/system_list')) return json(route, [SYSTEM])
+    if (path.endsWith('/system_list')) return json(route, [SYSTEM, OTHER_SYSTEM])
     if (path.endsWith('/system_item_list'))
       return json(route, [{ ...ITEM, link_id: 'l1', system_id: 's1', note: null }])
     if (path.endsWith('/variable_definitions')) return json(route, VARIABLES)
