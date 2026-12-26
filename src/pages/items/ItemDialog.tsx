@@ -121,11 +121,11 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
         {hasBar && (
           <div className="field-row">
             <label className="field">
-              <span>طول العود (مم)</span>
+              <span>طول العود (متر)</span>
               <input
                 value={form.barLength}
                 onChange={(e) => set({ barLength: e.target.value })}
-                inputMode="numeric"
+                inputMode="decimal"
                 dir="ltr"
               />
             </label>
