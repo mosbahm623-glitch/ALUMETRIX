@@ -1,5 +1,6 @@
 import { supabase } from '../supabase'
 import { numberOrNull, textOrNull } from '../core/format'
+import { isLeafCount, MAX_LEAVES } from './drawing'
 import type { PriceDisplay } from '../database.types'
 import type { ModelSnapshot } from '../database.variables'
 
@@ -27,6 +28,7 @@ export type Quote = {
   model_id: string | null
   model_name: string | null
   model_snapshot: ModelSnapshot | null
+  sash_count: number | null
   status: Status
   issued_at: string | null
   created_at: string
@@ -40,7 +42,7 @@ export type Quote = {
 }
 
 const QUOTE_COLUMNS =
-  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,model_id,model_name,model_snapshot,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
+  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,model_id,model_name,model_snapshot,sash_count,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
 
 /** Every quote, newest number first, each number's versions newest first. */
 export const fetchQuotes = () =>
@@ -116,6 +118,7 @@ export type QuoteForm = {
   width: string
   height: string
   count: string
+  sashes: string
   notes: string
   modelId: string
 }
@@ -125,6 +128,7 @@ type QuoteRow = {
   width_cm: number | null
   height_cm: number | null
   window_count: number
+  sash_count: number | null
   notes: string | null
   model_id: string | null
 }
@@ -135,10 +139,13 @@ export function quoteRow(form: QuoteForm): { error: string } | { row: QuoteRow }
   const width = numberOrNull(form.width)
   const height = numberOrNull(form.height)
   const count = form.count.trim() ? numberOrNull(form.count) : 1
+  const sashes = numberOrNull(form.sashes)
   if (!form.customerId) return { error: 'اختار العميل' }
   if (!windowName) return { error: 'اكتب اسم الشباك' }
   if (form.width.trim() && (width === null || width <= 0)) return { error: 'العرض لازم يكون رقم' }
   if (form.height.trim() && (height === null || height <= 0)) return { error: 'الارتفاع لازم يكون رقم' }
+  if (form.sashes.trim() && !isLeafCount(sashes))
+    return { error: `عدد الضلف لازم يكون رقم صحيح من 1 لحد ${MAX_LEAVES}` }
   if (count === null || count <= 0 || !Number.isInteger(count)) return { error: 'العدد لازم يكون رقم صحيح' }
   return {
     row: {
@@ -147,6 +154,7 @@ export function quoteRow(form: QuoteForm): { error: string } | { row: QuoteRow }
       width_cm: width,
       height_cm: height,
       window_count: count,
+      sash_count: sashes,
       notes: textOrNull(form.notes),
       model_id: form.modelId || null,
     },

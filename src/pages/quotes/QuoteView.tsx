@@ -16,6 +16,7 @@ import {
   STATUS_LABEL,
   type Line,
 } from '../../lib/quotes/quotes'
+import { shapeOf } from '../../lib/quotes/drawing'
 import AddLine from './AddLine'
 import FillButton from './FillButton'
 import ModelSpec from './ModelSpec'
@@ -24,6 +25,7 @@ import LineDialog from './LineDialog'
 import QuoteDialog from './QuoteDialog'
 import ShareDialog from './ShareDialog'
 import VersionDialog from './VersionDialog'
+import WindowDrawing from './WindowDrawing'
 
 /** One quote: the window, the lines (material × quantity × price) and the total. */
 export default function QuoteView({ id }: { id: string }) {
@@ -120,6 +122,7 @@ export default function QuoteView({ id }: { id: string }) {
           </div>
         )}
       </div>
+      <WindowDrawing shape={shapeOf(q)} width={q.width_cm} height={q.height_cm} />
       {q.model_snapshot && (
         <ModelSpec quoteId={id} snapshot={q.model_snapshot} canRefresh={draft && canEdit} onRefreshed={reload} />
       )}

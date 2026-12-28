@@ -15,8 +15,16 @@ insert into public.materials (code, name, category_id, purchase_unit_id, usage_u
   where c.name = 'قطاع' and u.name = 'متر';
 insert into public.material_prices (material_id, price, valid_from)
   select id, 180, current_date - 1 from public.materials where code = 'P001';
-insert into public.quotes (customer_id, window_name, width_cm, height_cm)
-  select id, 'Sliding window', 150, 120 from public.customers;
+insert into public.profile_systems (family_id, name) select id, 'Sys S' from public.material_families where name = 'ألومنيوم';
+insert into public.window_models (system_id, product_type_id, opening_type_id, name)
+  select s.id, t.id, o.id, 'Slider' from public.profile_systems s, public.product_types t, public.opening_types o
+  where t.name = 'شباك' and o.name = 'سحاب';
+insert into public.variable_definitions (scope, name, code, kind, source) values
+  ('model', 'Leaves', 'sash_count', 'number', 'fixed');
+select public.save_model_variables(m.id, jsonb_build_array(jsonb_build_object('variable_id', d.id, 'value', '3')))
+  from public.window_models m, public.variable_definitions d;
+insert into public.quotes (customer_id, window_name, width_cm, height_cm, model_id)
+  select c.id, 'Sliding window', 150, 120, m.id from public.customers c, public.window_models m;
 insert into ids select 'quote', id from public.quotes;
 insert into public.quote_lines (quote_id, material_id, quantity)
   select (select id from ids where name = 'quote'), id, 5 from public.materials where code = 'P001';
@@ -27,6 +35,13 @@ do $$ begin
 exception when others then insert into r values ('draft_cannot_be_shared', true);
 end $$;
 
+do $$ begin
+  update public.quotes set sash_count = 0;
+  insert into r values ('zero_leaves_refused', false);
+exception when check_violation then insert into r values ('zero_leaves_refused', true);
+end $$;
+insert into r select 'leaves_change_no_total', a.total = b.total from
+  (select total from public.quote_list) a, lateral (select sum(quantity * price) total from public.quote_lines) b;
 update public.quotes set status = 'issued';
 
 -- ===== a user with no rights to quotes cannot make a link =====
@@ -71,6 +86,8 @@ insert into r select 'public_gets_the_quote_totals',
 insert into r select 'public_gets_no_materials_or_costs',
   (select not (s::text like '%Frame%' or s::text like '%P1%' or s::text like '%list_price%' or s::text like '%"lines"%')
    from (select public.shared_quote(token) s from tok) x);
+insert into r select 'public_gets_the_shape',
+  (select public.shared_quote(token) -> 'shape' = '{"product": "شباك", "opening": "سحاب", "sashes": "3"}'::jsonb from tok);
 insert into r select 'wrong_token_opens_nothing', (select public.shared_quote('nope') ->> 'status' = 'missing');
 insert into r select 'public_cannot_read_links', (select count(*) = 0 from public.quote_shares);
 insert into r select 'public_cannot_read_quotes', (select count(*) = 0 from public.quotes);
@@ -141,6 +158,26 @@ reset role;
 select set_config('request.jwt.claims', '', true);
 set local role anon;
 insert into r select 'stopped_link_opens_nothing', (select public.shared_quote(token) ->> 'status' = 'missing' from tok where name = 'fourth');
+
+-- ===== the quote's own number of leaves wins over the model's, and stays with a new version =====
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1"}', true);
+set local role authenticated;
+insert into ids select 'v2', public.new_quote_version((select id from ids where name = 'quote'), 'kept');
+update public.quotes set sash_count = 4 where id = (select id from ids where name = 'v2');
+update public.quotes set status = 'issued' where id = (select id from ids where name = 'v2');
+do $$ begin
+  update public.quotes set sash_count = 2 where id = (select id from ids where name = 'v2');
+  insert into r values ('issued_leaves_locked', false);
+exception when others then insert into r values ('issued_leaves_locked', true);
+end $$;
+insert into ids select 'v3', public.new_quote_version((select id from ids where name = 'v2'), 'kept');
+insert into r select 'version_keeps_leaves', sash_count = 4 from public.quote_list where id = (select id from ids where name = 'v3');
+insert into tok select 'fifth', public.create_quote_share((select id from ids where name = 'v2'));
+reset role;
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+insert into r select 'own_leaves_win', public.shared_quote(token) -> 'shape' ->> 'sashes' = '4' from tok where name = 'fifth';
 
 reset role;
 select name, ok from r;

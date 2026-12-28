@@ -195,6 +195,7 @@ const QUOTE = {
   width_cm: 150,
   height_cm: 120,
   window_count: 1,
+  sash_count: null,
   notes: null,
   status: 'draft',
   issued_at: null,
@@ -373,6 +374,7 @@ const SHARED = {
     price_display: 'net_plus_tax',
   },
   taxes: [{ name: 'ضريبة القيمة المضافة', rate: 14, base: 1200, amount: 168 }],
+  shape: { product: 'شباك', opening: 'سحاب', sashes: '2' },
 }
 
 const json = (route: Route, data: unknown, status = 200) =>

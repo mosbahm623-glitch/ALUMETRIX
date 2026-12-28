@@ -19,6 +19,7 @@ const form: QuoteForm = {
   width: '150',
   height: '120',
   count: '2',
+  sashes: '',
   notes: ' ',
   modelId: '',
 }
@@ -32,10 +33,16 @@ describe('quoteRow', () => {
         width_cm: 150,
         height_cm: 120,
         window_count: 2,
+        sash_count: null,
         notes: null,
         model_id: null,
       },
     })
+  })
+  it('takes the number of leaves, and refuses one that is not a whole number from 1 to 12', () => {
+    expect(quoteRow({ ...form, sashes: '3' })).toMatchObject({ row: { sash_count: 3 } })
+    for (const sashes of ['0', '2.5', '13', 'x'])
+      expect(quoteRow({ ...form, sashes })).toEqual({ error: 'عدد الضلف لازم يكون رقم صحيح من 1 لحد 12' })
   })
   it('keeps the chosen model', () => {
     expect(quoteRow({ ...form, modelId: 'm1' })).toMatchObject({ row: { model_id: 'm1' } })

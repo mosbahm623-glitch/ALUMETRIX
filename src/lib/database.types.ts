@@ -69,6 +69,7 @@ type QuoteRow = {
   price_display: PriceDisplay | null
   model_id: string | null
   model_snapshot: ModelSnapshot | null
+  sash_count: number | null
 }
 type QuoteLineRow = {
   id: string
@@ -168,7 +169,7 @@ export type Database = {
       quotes: Table<
         QuoteRow,
         Pick<QuoteRow, 'customer_id' | 'window_name'> &
-          Partial<Pick<QuoteRow, 'width_cm' | 'height_cm' | 'window_count' | 'notes' | 'status' | 'model_id'>>
+          Partial<Pick<QuoteRow, 'width_cm' | 'height_cm' | 'window_count' | 'notes' | 'status' | 'model_id' | 'sash_count'>>
       >
       quote_shares: Table<ShareRow, { quote_id: string }>
       quote_lines: Table<
@@ -279,6 +280,7 @@ export type Database = {
           | 'pricing'
           | 'model_id'
           | 'model_snapshot'
+          | 'sash_count'
         > & {
           price_display: PriceDisplay
           model_name: string | null

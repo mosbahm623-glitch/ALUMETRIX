@@ -798,3 +798,17 @@ summary {
   font: inherit;
   cursor: pointer;
 }
+
+/* the drawing of the window or door: always on white, as it is on the printed sheet */
+.window-drawing {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 12px;
+  background: #fff;
+  border-radius: var(--radius);
+}
+.window-drawing svg {
+  max-width: 100%;
+  height: auto;
+}
