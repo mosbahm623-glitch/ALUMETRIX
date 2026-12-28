@@ -12,6 +12,9 @@ export type ShareRow = {
   created_at: string
 }
 
+/** What the drawing needs to know of the model: its product type, its opening method and its number of leaves. */
+export type QuoteShape = { product: string; opening: string; sashes: string | null }
+
 /** What the public gets for one link: the figures the printed sheet shows, nothing from inside the factory. */
 type SharedQuoteData = {
   status: 'ok'
@@ -40,6 +43,8 @@ type SharedQuoteData = {
     price_display: PriceDisplay
   }
   taxes: { name: string; rate: number; base: number; amount: number }[]
+  /** null when the quote has no model; not there until the database gives it */
+  shape?: QuoteShape | null
 }
 type SharedQuoteResult = SharedQuoteData | { status: 'missing' | 'expired' }
 

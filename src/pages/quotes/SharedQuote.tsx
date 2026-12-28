@@ -58,6 +58,7 @@ export default function SharedQuote({ token }: { token: string }) {
           customer: data.customer,
           quote: data.quote,
           taxes: data.taxes,
+          shape: data.shape ?? null,
         }}
       />
     </main>

@@ -2,6 +2,8 @@ import type { Ref } from 'react'
 import { dateText, money, num } from '../../lib/core/format'
 import type { CompanyInfo } from '../../lib/settings/settings'
 import { printRow, quoteTitle, quoteTotal, type SheetQuote, type TaxLine } from '../../lib/quotes/quotes'
+import type { QuoteShape } from '../../lib/database.shares'
+import WindowDrawing from './WindowDrawing'
 import '../../styles/print.css'
 
 /** The mark of the sheet: a window frame with a sash, drawn here so no picture file is needed. */
@@ -21,6 +23,7 @@ export type SheetData = {
   customer: { phone: string | null; address: string | null } | null
   quote: SheetQuote
   taxes: TaxLine[]
+  shape: QuoteShape | null
 }
 
 /**
@@ -29,7 +32,7 @@ export type SheetData = {
  * figures: no material, cost, waste or margin is on it. One sheet for printing and for the customer's link.
  */
 export default function QuoteSheet({ data, ref }: { data: SheetData; ref?: Ref<HTMLElement> }) {
-  const { company, info, customer: c, quote: q, taxes } = data
+  const { company, info, customer: c, quote: q, taxes, shape } = data
   const row = printRow(q)
   const when = dateText((q.issued_at ?? q.created_at).slice(0, 10))
   const mode = q.price_display
@@ -105,6 +108,8 @@ export default function QuoteSheet({ data, ref }: { data: SheetData; ref?: Ref<H
           </tr>
         </tbody>
       </table>
+
+      <WindowDrawing shape={shape} width={q.width_cm} height={q.height_cm} />
 
       <section className="sheet-mid">
         <div className="sheet-notes">

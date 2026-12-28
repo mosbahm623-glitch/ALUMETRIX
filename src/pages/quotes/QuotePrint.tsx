@@ -5,6 +5,7 @@ import { useAsync } from '../../lib/core/useAsync'
 import { fetchCustomer } from '../../lib/customers/customers'
 import { fetchCompanyInfo } from '../../lib/settings/settings'
 import { fetchQuote, fetchTaxLines } from '../../lib/quotes/quotes'
+import { shapeOf } from '../../lib/quotes/drawing'
 import QuoteSheet from './QuoteSheet'
 
 /** The quote on A4 for the signed-in factory to print or save as PDF. The sheet itself is shared with the customer's link. */
@@ -38,6 +39,7 @@ export default function QuotePrint({ id }: { id: string }) {
           customer: customer.data,
           quote: q,
           taxes: taxes.data ?? [],
+          shape: shapeOf(q.model_snapshot),
         }}
       />
     </div>

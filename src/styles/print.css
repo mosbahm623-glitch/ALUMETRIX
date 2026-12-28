@@ -371,6 +371,7 @@
     print-color-adjust: exact;
   }
   .sheet tr,
+  .window-drawing,
   .sheet-box {
     break-inside: avoid;
   }

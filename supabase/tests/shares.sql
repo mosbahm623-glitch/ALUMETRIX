@@ -15,8 +15,16 @@ insert into public.materials (code, name, category_id, purchase_unit_id, usage_u
   where c.name = 'قطاع' and u.name = 'متر';
 insert into public.material_prices (material_id, price, valid_from)
   select id, 180, current_date - 1 from public.materials where code = 'P001';
-insert into public.quotes (customer_id, window_name, width_cm, height_cm)
-  select id, 'Sliding window', 150, 120 from public.customers;
+insert into public.profile_systems (family_id, name) select id, 'Sys S' from public.material_families where name = 'ألومنيوم';
+insert into public.window_models (system_id, product_type_id, opening_type_id, name)
+  select s.id, t.id, o.id, 'Slider' from public.profile_systems s, public.product_types t, public.opening_types o
+  where t.name = 'شباك' and o.name = 'سحاب';
+insert into public.variable_definitions (scope, name, code, kind, source) values
+  ('model', 'Leaves', 'sash_count', 'number', 'fixed');
+select public.save_model_variables(m.id, jsonb_build_array(jsonb_build_object('variable_id', d.id, 'value', '3')))
+  from public.window_models m, public.variable_definitions d;
+insert into public.quotes (customer_id, window_name, width_cm, height_cm, model_id)
+  select c.id, 'Sliding window', 150, 120, m.id from public.customers c, public.window_models m;
 insert into ids select 'quote', id from public.quotes;
 insert into public.quote_lines (quote_id, material_id, quantity)
   select (select id from ids where name = 'quote'), id, 5 from public.materials where code = 'P001';
@@ -71,6 +79,8 @@ insert into r select 'public_gets_the_quote_totals',
 insert into r select 'public_gets_no_materials_or_costs',
   (select not (s::text like '%Frame%' or s::text like '%P1%' or s::text like '%list_price%' or s::text like '%"lines"%')
    from (select public.shared_quote(token) s from tok) x);
+insert into r select 'public_gets_the_shape',
+  (select public.shared_quote(token) -> 'shape' = '{"product": "شباك", "opening": "سحاب", "sashes": "3"}'::jsonb from tok);
 insert into r select 'wrong_token_opens_nothing', (select public.shared_quote('nope') ->> 'status' = 'missing');
 insert into r select 'public_cannot_read_links', (select count(*) = 0 from public.quote_shares);
 insert into r select 'public_cannot_read_quotes', (select count(*) = 0 from public.quotes);
