@@ -92,6 +92,6 @@ left join lateral (
 
 alter table public.quotes drop column sash_count;
 
-delete from supabase_migrations.schema_migrations where name in ('20261229_021_quote_sash_count', 'quote_sash_count');
+delete from supabase_migrations.schema_migrations where name in ('20261229_021_quote_sash_count', '021_quote_sash_count');
 
 commit;
