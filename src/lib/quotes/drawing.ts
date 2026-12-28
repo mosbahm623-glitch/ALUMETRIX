@@ -16,36 +16,34 @@ export type Drawing = {
 }
 
 const SIDE = 200
-/** Only for the picture, when the model does not say how many leaves a sliding window has: from this width it gets 3. */
-const WIDE_CM = 240
-const MAX_LEAVES = 8
+/** the code of the model variable that holds the number of leaves */
+export const SASH_CODE = 'sash_count'
+/** The most leaves a quote may have (the database refuses more too). */
+export const MAX_LEAVES = 12
+export const isLeafCount = (n: number | null): n is number =>
+  n !== null && Number.isInteger(n) && n >= 1 && n <= MAX_LEAVES
 
-/** What the drawing needs from the quote's frozen model copy. */
-export const shapeOf = (snapshot: ModelSnapshot | null): QuoteShape | null =>
-  snapshot && {
-    product: snapshot.model.product_type.name,
-    opening: snapshot.model.opening_type.name,
-    sashes: snapshot.variables.find((v) => v.code === 'sash_count')?.value ?? null,
-  }
+/** The number of leaves a model copy holds, as written there. */
+export const modelSashes = (snapshot: ModelSnapshot | null) =>
+  snapshot?.variables.find((v) => v.code === SASH_CODE)?.value ?? null
+
+/** What the drawing needs from a quote: the leaves typed on it, else those of its frozen model copy. */
+export const shapeOf = (q: { model_snapshot: ModelSnapshot | null; sash_count: number | null }): QuoteShape => ({
+  product: q.model_snapshot?.model.product_type.name ?? null,
+  opening: q.model_snapshot?.model.opening_type.name ?? null,
+  sashes: q.sash_count === null ? modelSashes(q.model_snapshot) : String(q.sash_count),
+})
 
 const isSize = (n: number | null): n is number => n !== null && Number.isFinite(n) && n > 0
 
-/** The model's own number of leaves; without a usable one, what suits the type and the width. */
-function leafCount(sliding: boolean, door: boolean, sashes: string | null, width: number, height: number) {
-  const least = sliding ? 2 : 1
-  const own = Number(sashes)
-  if (Number.isInteger(own) && own >= least && own <= MAX_LEAVES) return own
-  if (sliding) return !door && width >= WIDE_CM ? 3 : 2
-  return width > height ? 2 : 1
-}
-
 /**
- * The window or door as shapes, in its true proportion. With no size, or a type that is neither sliding nor hinged,
- * it is a general frame with glass; with neither a size nor a model there is nothing to draw (null).
+ * The window or door as shapes, in its true proportion. Nothing is guessed: with no size or no number of leaves it is
+ * a general frame with glass; a type that is neither sliding nor hinged gets its leaves with no handles or hinges;
+ * with neither a size nor a model there is nothing to draw (null).
  */
-export function drawingOf(shape: QuoteShape | null, width: number | null, height: number | null): Drawing | null {
+export function drawingOf(shape: QuoteShape, width: number | null, height: number | null): Drawing | null {
   const sized = isSize(width) && isSize(height)
-  if (!sized && !shape) return null
+  if (!sized && !shape.product) return null
   const [realW, realH] = sized ? [width, height] : [1, 1]
   const scale = SIDE / Math.max(realW, realH)
   const w = realW * scale
@@ -53,16 +51,17 @@ export function drawingOf(shape: QuoteShape | null, width: number | null, height
   const frame = Math.min(8, Math.min(w, h) * 0.1)
   const drawing: Drawing = { w, h, frame, leaves: [], handles: [], hinges: [] }
 
-  const sliding = /سحاب|جرار/.test(shape?.opening ?? '')
-  const hinged = /مفصل/.test(shape?.opening ?? '')
-  if (!sized || !shape || (!sliding && !hinged)) return drawing
+  const count = shape.sashes === null ? null : Number(shape.sashes)
+  if (!sized || !isLeafCount(count)) return drawing
 
-  const door = shape.product.includes('باب')
-  const count = leafCount(sliding, door, shape.sashes, realW, realH)
   const leafW = (w - 2 * frame) / count
   const leafH = h - 2 * frame
   drawing.leaves = Array.from({ length: count }, (_, i) => ({ x: frame + i * leafW, y: frame, w: leafW, h: leafH }))
 
+  const sliding = /سحاب|جرار/.test(shape.opening ?? '')
+  if (!sliding && !/مفصل/.test(shape.opening ?? '')) return drawing
+
+  const door = shape.product?.includes('باب') ?? false
   const thick = Math.min(frame * 0.45, leafW * 0.1)
   const handleH = leafH * (door && sliding ? 0.4 : 0.14)
   /** a handle just inside one side of a leaf, half way up */
@@ -75,11 +74,10 @@ export function drawingOf(shape: QuoteShape | null, width: number | null, height
 
   if (sliding) {
     // an even count meets in the middle; an odd one has a middle leaf, with a handle on each of its sides
-    const right = Math.floor(count / 2)
-    const odd = count % 2 === 1
-    drawing.handles = odd
-      ? [handle(drawing.leaves[right], 'left'), handle(drawing.leaves[right], 'right')]
-      : [handle(drawing.leaves[right - 1], 'right'), handle(drawing.leaves[right], 'left')]
+    const middle = Math.floor(count / 2)
+    const before = drawing.leaves[count % 2 === 0 ? middle - 1 : middle]
+    drawing.handles = [handle(before, 'right')]
+    if (count > 1) drawing.handles.push(handle(drawing.leaves[middle], 'left'))
     return drawing
   }
   drawing.leaves.forEach((leaf, i) => {

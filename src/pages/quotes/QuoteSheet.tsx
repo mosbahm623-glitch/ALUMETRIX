@@ -23,7 +23,7 @@ export type SheetData = {
   customer: { phone: string | null; address: string | null } | null
   quote: SheetQuote
   taxes: TaxLine[]
-  shape: QuoteShape | null
+  shape: QuoteShape
 }
 
 /**

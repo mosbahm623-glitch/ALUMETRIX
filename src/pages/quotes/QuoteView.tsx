@@ -122,7 +122,7 @@ export default function QuoteView({ id }: { id: string }) {
           </div>
         )}
       </div>
-      <WindowDrawing shape={shapeOf(q.model_snapshot)} width={q.width_cm} height={q.height_cm} />
+      <WindowDrawing shape={shapeOf(q)} width={q.width_cm} height={q.height_cm} />
       {q.model_snapshot && (
         <ModelSpec quoteId={id} snapshot={q.model_snapshot} canRefresh={draft && canEdit} onRefreshed={reload} />
       )}

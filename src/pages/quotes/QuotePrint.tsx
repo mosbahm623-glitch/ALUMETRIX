@@ -39,7 +39,7 @@ export default function QuotePrint({ id }: { id: string }) {
           customer: customer.data,
           quote: q,
           taxes: taxes.data ?? [],
-          shape: shapeOf(q.model_snapshot),
+          shape: shapeOf(q),
         }}
       />
     </div>

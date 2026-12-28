@@ -195,6 +195,7 @@ const QUOTE = {
   width_cm: 150,
   height_cm: 120,
   window_count: 1,
+  sash_count: null,
   notes: null,
   status: 'draft',
   issued_at: null,

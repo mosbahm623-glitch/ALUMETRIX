@@ -6,6 +6,7 @@ import { useAsync } from '../../lib/core/useAsync'
 import { fetchCustomers } from '../../lib/customers/customers'
 import { fetchUnits } from '../../lib/lists/lists'
 import { fetchModels } from '../../lib/models/models'
+import { modelSashes, SASH_CODE } from '../../lib/quotes/drawing'
 import { quoteRow, saveQuote, type Quote } from '../../lib/quotes/quotes'
 import VariableInputs from '../../components/VariableInputs'
 import {
@@ -44,6 +45,7 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
     width: text(quote?.width_cm ?? null),
     height: text(quote?.height_cm ?? null),
     count: String(quote?.window_count ?? 1),
+    sashes: text(quote?.sash_count ?? null) || (modelSashes(quote?.model_snapshot ?? null) ?? ''),
     notes: quote?.notes ?? '',
     modelId: quote?.model_id ?? '',
   })
@@ -82,11 +84,22 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
     sort: 0,
     is_active: m.is_active,
   }))
-  /** Picking a model names the window after it, unless the person already wrote another name. */
+  /** The number of leaves the model has now, or '' when it has none. */
+  function sashesOf(modelId: string): string {
+    const def = (variables.data ?? []).find((v) => v.scope === 'model' && v.code === SASH_CODE)
+    return (modelValues.data ?? []).find((r) => r.model_id === modelId && r.variable_id === def?.id)?.value ?? ''
+  }
+  /** Picking a model fills in its name and its number of leaves, unless the person already wrote their own. */
   function pickModel(modelId: string) {
     const next = (models.data ?? []).find((m) => m.id === modelId)
     const nameIsOurs = !form.windowName.trim() || form.windowName === model?.name
-    setForm({ ...form, modelId, windowName: next && nameIsOurs ? next.name : form.windowName })
+    const sashesAreOurs = !form.sashes.trim() || form.sashes === sashesOf(form.modelId)
+    setForm({
+      ...form,
+      modelId,
+      windowName: next && nameIsOurs ? next.name : form.windowName,
+      sashes: next && sashesAreOurs ? sashesOf(modelId) : form.sashes,
+    })
   }
 
   async function onSubmit(e: FormEvent) {
@@ -153,6 +166,10 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
           <label className="field">
             <span>العدد</span>
             <input value={form.count} onChange={set('count')} inputMode="numeric" dir="ltr" />
+          </label>
+          <label className="field">
+            <span>عدد الضلف (للرسمة)</span>
+            <input value={form.sashes} onChange={set('sashes')} inputMode="numeric" dir="ltr" />
           </label>
         </div>
         <VariableInputs

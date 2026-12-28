@@ -35,6 +35,13 @@ do $$ begin
 exception when others then insert into r values ('draft_cannot_be_shared', true);
 end $$;
 
+do $$ begin
+  update public.quotes set sash_count = 0;
+  insert into r values ('zero_leaves_refused', false);
+exception when check_violation then insert into r values ('zero_leaves_refused', true);
+end $$;
+insert into r select 'leaves_change_no_total', a.total = b.total from
+  (select total from public.quote_list) a, lateral (select sum(quantity * price) total from public.quote_lines) b;
 update public.quotes set status = 'issued';
 
 -- ===== a user with no rights to quotes cannot make a link =====
@@ -151,6 +158,26 @@ reset role;
 select set_config('request.jwt.claims', '', true);
 set local role anon;
 insert into r select 'stopped_link_opens_nothing', (select public.shared_quote(token) ->> 'status' = 'missing' from tok where name = 'fourth');
+
+-- ===== the quote's own number of leaves wins over the model's, and stays with a new version =====
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000a1"}', true);
+set local role authenticated;
+insert into ids select 'v2', public.new_quote_version((select id from ids where name = 'quote'), 'kept');
+update public.quotes set sash_count = 4 where id = (select id from ids where name = 'v2');
+update public.quotes set status = 'issued' where id = (select id from ids where name = 'v2');
+do $$ begin
+  update public.quotes set sash_count = 2 where id = (select id from ids where name = 'v2');
+  insert into r values ('issued_leaves_locked', false);
+exception when others then insert into r values ('issued_leaves_locked', true);
+end $$;
+insert into ids select 'v3', public.new_quote_version((select id from ids where name = 'v2'), 'kept');
+insert into r select 'version_keeps_leaves', sash_count = 4 from public.quote_list where id = (select id from ids where name = 'v3');
+insert into tok select 'fifth', public.create_quote_share((select id from ids where name = 'v2'));
+reset role;
+select set_config('request.jwt.claims', '', true);
+set local role anon;
+insert into r select 'own_leaves_win', public.shared_quote(token) -> 'shape' ->> 'sashes' = '4' from tok where name = 'fifth';
 
 reset role;
 select name, ok from r;

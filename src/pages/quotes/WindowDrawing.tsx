@@ -13,7 +13,7 @@ const EDGE = 4
 /** half the length of a size's text: a very short or narrow window still leaves room for it */
 const HALF_TEXT = 24
 
-type Props = { shape: QuoteShape | null; width: number | null; height: number | null }
+type Props = { shape: QuoteShape; width: number | null; height: number | null }
 
 /** The quote's window or door drawn with lines, in its true proportion, with its size written outside it. */
 export default function WindowDrawing({ shape, width, height }: Props) {
@@ -23,7 +23,7 @@ export default function WindowDrawing({ shape, width, height }: Props) {
   const inner = frame * 0.4
   const sized = width !== null && height !== null && width > 0 && height > 0
   const size = sized ? `${num(width)} × ${num(height)} سم` : ''
-  const label = ['رسمة', shape?.product, shape?.opening, size].filter(Boolean).join(' ')
+  const label = ['رسمة', shape.product, shape.opening, size].filter(Boolean).join(' ')
   const top = Math.max(EDGE, HALF_TEXT - h / 2)
   const full = { w: w + ROOM + Math.max(EDGE, HALF_TEXT - w / 2), h: h + ROOM + top }
   const text = { fontSize: 11, fill: DIM, textAnchor: 'middle', direction: 'rtl' } as const
