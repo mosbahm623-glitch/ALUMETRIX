@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import Dialog from '../../components/Dialog'
 import { useAsync } from '../../lib/core/useAsync'
 import { dateText, money, num, todayISO } from '../../lib/core/format'
-import type { Item } from '../../lib/items/items'
+import { NO_FACTOR, type Item } from '../../lib/items/items'
 import { fetchCurrentPrices, fetchPrices, otherPrices } from '../../lib/items/prices'
 import { changeLines, fetchChanges } from '../../lib/items/changes'
 import PriceForm from './PriceForm'
@@ -28,8 +28,13 @@ export default function ItemCard({ item, canPrice, onClose, onAdded }: Props) {
     <Dialog title="بطاقة الصنف" subtitle={`${item.code} · ${item.name}`} onClose={onClose}>
       <p className="muted small">
         {item.category_name} · الشراء بـ{item.purchase_unit}، والاستخدام بـ{item.usage_unit}
-        {item.conversion_factor !== 1 && ` (الواحدة = ${num(item.conversion_factor)})`}
+        {item.conversion_factor !== null &&
+          item.conversion_factor !== 1 &&
+          ` (الواحدة = ${num(item.conversion_factor)})`}
       </p>
+      {item.conversion_factor === null && (
+        <p className="msg msg-error">{NO_FACTOR}: الصنف مش هيدخل العروض غير لما يتكتب من «تعديل».</p>
+      )}
       {item.price_varies_by_color && item.missing_colors > 0 && (
         <p className="msg msg-error">فيه {item.missing_colors} لون مالوش سعر، والصنف مش هيتسعّر بيه.</p>
       )}

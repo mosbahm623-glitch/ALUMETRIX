@@ -55,8 +55,13 @@ describe('itemRow', () => {
   it('refuses a factor that is not above zero', () => {
     expect(itemRow({ ...form, factor: '0' }, true)).toEqual({ error: 'معامل التحويل لازم يكون رقم أكبر من صفر' })
   })
-  it('starts a new item with factor 1', () => {
-    expect(emptyItemForm().factor).toBe('1')
+  it('a factor left empty waits to be set, and is never taken as 1', () => {
+    expect(emptyItemForm().factor).toBe('')
+    expect(itemRow({ ...form, factor: ' ' }, true)).toMatchObject({ row: { conversion_factor: null } })
+    expect(itemRow({ ...form, factor: 'x' }, true)).toHaveProperty('error')
+    expect(itemRow({ ...form, factor: '', usageUnitId: 'u-bar' }, true)).toHaveProperty('error')
+    const waiting = { conversion_factor: null, purchase_unit_id: 'a', usage_unit_id: 'b' } as Item
+    expect(emptyItemForm(waiting)).toMatchObject({ factor: '', otherUnit: true })
   })
   it('used in the unit it is bought in: nothing more is asked for', () => {
     expect(itemRow({ ...form, otherUnit: false, usageUnitId: '', factor: '' }, true)).toMatchObject({

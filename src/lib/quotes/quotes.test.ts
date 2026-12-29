@@ -131,6 +131,7 @@ describe('quoteTitle', () => {
 describe('versionErrorText', () => {
   it('names the reason the database gave', () => {
     expect(versionErrorText('material is stopped')).toContain('متوقفة')
+    expect(versionErrorText('item has no conversion factor')).toContain('معامل تحويل')
     expect(versionErrorText('material has no price')).toContain('ملهاش سعر')
     expect(versionErrorText('duplicate key value')).toContain('نسخة مسودة')
   })

@@ -178,6 +178,8 @@ export const newVersion = (id: string, pricing: Pricing) =>
 export function versionErrorText(message: string): string {
   if (message.includes('material is stopped'))
     return 'فيه خامة في العرض ده متوقفة. شغّلها تاني من صفحة الأصناف، وبعدين اعمل النسخة الجديدة.'
+  if (message.includes('no conversion factor'))
+    return 'فيه صنف في العرض ده محتاج معامل تحويل. اكتبه من صفحة الأصناف، وبعدين اعمل النسخة الجديدة.'
   if (message.includes('has no price') || message.includes('choose a supplier') || message.includes('choose a colour'))
     return 'فيه صنف في العرض ده ملهاش سعر النهارده (للون أو للمورد). سجّل سعره من صفحة الأصناف، وبعدين اعمل النسخة الجديدة.'
   return 'فيه نسخة مسودة من العرض ده بالفعل، أو حصلت مشكلة. افتح قايمة العروض.'
@@ -256,6 +258,7 @@ export function lineErrorText(message: string): string {
   if (message.includes('choose a supplier')) return 'اختار المورد: مفيش قاعدة بتختاره لوحدها وملوش سعر عام.'
   if (message.includes('supplier has no price')) return 'المورد ده مالوش سعر للصنف واللون ده.'
   if (message.includes('not allowed')) return 'الشركة مانعة تغيير المورد بالإيد.'
+  if (message.includes('no conversion factor')) return 'الصنف ده محتاج معامل تحويل. اكتبه من الأصناف والأسعار.'
   if (message.includes('material is stopped')) return 'الصنف ده متوقف.'
   if (message.includes('has no price')) return 'الصنف ده ملوش سعر. سجّل سعره من الأصناف والأسعار.'
   return 'ما اتضافتش، جرّب تاني'

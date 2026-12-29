@@ -27,7 +27,7 @@ type MaterialRow = {
   category_id: string
   purchase_unit_id: string
   usage_unit_id: string
-  conversion_factor: number
+  conversion_factor: number | null
   price_varies_by_color: boolean
   default_supplier_id: string | null
   bar_length_mm: number | null

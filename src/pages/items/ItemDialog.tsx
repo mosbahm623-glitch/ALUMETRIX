@@ -112,6 +112,7 @@ export default function ItemDialog({ item, systemId, onClose, onSaved }: Props) 
               <input
                 value={form.factor}
                 onChange={(e) => set({ factor: e.target.value })}
+                placeholder="لسه ما اتحددش"
                 inputMode="decimal"
                 dir="ltr"
               />

@@ -52,6 +52,10 @@ describe('fillRows', () => {
     expect(only(comp('A', undefined), p).problem).toBe('مالوش كمية في الموديل')
     expect(only(comp('A', 'العرض - 5'), p).problem).toContain('صفر أو أقل')
     expect(only(comp('A', '1'), [price('A', null, { problem: 'colour has no price' })]).problem).toContain('اللون ده')
+    expect(only(comp('A', '1'), [price('A', 10, { conversion_factor: null })])).toMatchObject({
+      problem: expect.stringContaining('معامل تحويل'),
+      quantity: 0,
+    })
     expect(only(comp('A', '1'), [price('A', null, { problem: 'material is stopped' })]).problem).toBe('الصنف ده متوقف.')
   })
 })

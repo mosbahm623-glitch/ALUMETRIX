@@ -341,6 +341,8 @@ type Options = {
   fill?: boolean
   /** the quote has no width and height yet */
   noSize?: boolean
+  /** the library item still waits for its conversion factor */
+  noFactor?: boolean
   /** saving a new item is refused */
   saveItemFails?: boolean
   /** the manage-user function refuses with this code */
@@ -435,7 +437,9 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       return json(route, [
         options.longItem
           ? { ...ITEM, code: 'ALU-SLIDING-FRAME-120-LONG', name: 'حلق جرار ألوميتال سحاب ثقيل مقاس كبير جدا' }
-          : ITEM,
+          : options.noFactor
+            ? { ...ITEM, conversion_factor: null }
+            : ITEM,
         ...added,
       ])
     if (path.endsWith('/model_list')) return json(route, [MODEL])

@@ -19,8 +19,10 @@ export default function AddLine({ quoteId, onAdded }: { quoteId: string; onAdded
   const [form, setForm] = useState(blank)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // an item with no price at all can't be on a quote
-  const usable = (items.data ?? []).filter((m) => m.is_active && m.current_price !== null)
+  // an item with no price at all, or with no conversion factor yet, can't be on a quote
+  const usable = (items.data ?? []).filter(
+    (m) => m.is_active && m.current_price !== null && m.conversion_factor !== null,
+  )
   const picked = usable.find((m) => m.id === form.materialId)
   const loadPrices = useCallback(
     () => (form.materialId ? fetchCurrentPrices(form.materialId) : Promise.resolve({ data: [], error: null })),
