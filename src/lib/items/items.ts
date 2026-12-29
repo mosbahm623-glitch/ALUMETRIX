@@ -13,7 +13,8 @@ export type Item = {
   purchase_unit: string
   usage_unit_id: string
   usage_unit: string
-  conversion_factor: number
+  /** how many usage units are in one it is bought in; empty: not set yet, and the item stays out of quotes */
+  conversion_factor: number | null
   bar_length_mm: number | null
   weight_kg_per_m: number | null
   is_active: boolean
@@ -27,6 +28,9 @@ export type Item = {
   default_supplier_id: string | null
   missing_colors: number
 }
+/** Bars are kept in millimetres and shown and typed in metres: 5800 as "5.8". */
+export const barMetres = (mm: number) => String(mm / 1000)
+
 export type ItemForm = {
   name: string
   categoryId: string
@@ -35,6 +39,7 @@ export type ItemForm = {
   otherUnit: boolean
   usageUnitId: string
   factor: string
+  /** in metres */
   barLength: string
   weight: string
   isActive: boolean
@@ -46,7 +51,7 @@ type ItemRow = {
   category_id: string
   purchase_unit_id: string
   usage_unit_id: string
-  conversion_factor: number
+  conversion_factor: number | null
   bar_length_mm: number | null
   weight_kg_per_m: number | null
   is_active: boolean
@@ -70,8 +75,8 @@ export const emptyItemForm = (item?: Item): ItemForm => ({
   purchaseUnitId: item?.purchase_unit_id ?? '',
   otherUnit: item ? item.usage_unit_id !== item.purchase_unit_id || item.conversion_factor !== 1 : false,
   usageUnitId: item?.usage_unit_id ?? '',
-  factor: item?.conversion_factor.toString() ?? '1',
-  barLength: item?.bar_length_mm?.toString() ?? '',
+  factor: item?.conversion_factor?.toString() ?? '',
+  barLength: item?.bar_length_mm ? barMetres(item.bar_length_mm) : '',
   weight: item?.weight_kg_per_m?.toString() ?? '',
   isActive: item?.is_active ?? true,
   variesByColor: item?.price_varies_by_color ?? false,
@@ -85,15 +90,18 @@ export const emptyItemForm = (item?: Item): ItemForm => ({
 export function itemRow(form: ItemForm, hasBar: boolean): { error: string } | { row: ItemRow } {
   const name = form.name.trim()
   const factor = form.otherUnit ? numberOrNull(form.factor) : 1
-  const bar = hasBar ? numberOrNull(form.barLength) : null
+  const metres = hasBar ? numberOrNull(form.barLength) : null
+  const bar = metres === null ? null : Math.round(metres * 1000)
   const weight = hasBar ? numberOrNull(form.weight) : null
   if (!name) return { error: 'اكتب اسم الصنف' }
   if (!form.categoryId) return { error: 'اختار التصنيف' }
   if (!form.purchaseUnitId) return { error: 'اختار الوحدة' }
   if (form.otherUnit && !form.usageUnitId) return { error: 'اختار وحدة الاستخدام' }
-  if (factor === null || factor <= 0) return { error: 'معامل التحويل لازم يكون رقم أكبر من صفر' }
-  if (hasBar && form.barLength.trim() && (bar === null || bar <= 0 || !Number.isInteger(bar)))
-    return { error: 'طول العود لازم يكون رقم صحيح بالمللي' }
+  // left empty it waits for its factor, but only between two different units
+  const waits = form.otherUnit && !form.factor.trim() && form.usageUnitId !== form.purchaseUnitId
+  if (!waits && (factor === null || factor <= 0)) return { error: 'معامل التحويل لازم يكون رقم أكبر من صفر' }
+  if (hasBar && form.barLength.trim() && (bar === null || bar <= 0))
+    return { error: 'طول العود لازم يكون رقم بالمتر، زي 6 أو 5.8' }
   if (hasBar && form.weight.trim() && (weight === null || weight <= 0)) return { error: 'وزن المتر لازم يكون رقم' }
   return {
     row: {
@@ -122,6 +130,9 @@ export function listPrice(i: Pick<Item, 'current_price' | 'purchase_unit' | 'pri
     note: i.price_color && (i.price_is_base ? i.price_color : `أقل سعر: ${i.price_color}`),
   }
 }
+
+/** Shown on an item that can't be on a quote before someone sets its factor. */
+export const NO_FACTOR = 'محتاج معامل تحويل'
 
 /** What to tell the person when an item can't be saved, from the database's reason. */
 export const itemErrorText = (message: string) =>

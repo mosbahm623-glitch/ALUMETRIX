@@ -107,7 +107,7 @@ export type VariableFunctions = {
     Returns: {
       material_id: string
       unit: string
-      conversion_factor: number
+      conversion_factor: number | null
       has_bar: boolean
       needs_color: boolean
       net_price: number | null

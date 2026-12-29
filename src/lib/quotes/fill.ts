@@ -7,7 +7,7 @@ import { lineErrorText, type NewLine } from './quotes'
 export type ItemPrice = {
   material_id: string
   unit: string
-  conversion_factor: number
+  conversion_factor: number | null
   has_bar: boolean
   needs_color: boolean
   net_price: number | null
@@ -66,6 +66,7 @@ export function fillRows(
     const result = evaluate(row.formula, size)
     if ('error' in result) return left(result.error)
     if (!p) return left('الصنف مش موجود')
+    if (p.conversion_factor === null) return left(lineErrorText('item has no conversion factor'))
     const quantity = round((result.value * (1 + waste / 100)) / p.conversion_factor, 2)
     if (quantity <= 0) return left('الكمية طلعت صفر أو أقل، راجع المعادلة')
     if (p.problem !== null || p.net_price === null) return { ...left(lineErrorText(p.problem ?? '')), quantity }

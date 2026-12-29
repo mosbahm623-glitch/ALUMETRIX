@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyItemForm, itemErrorText, itemRow, listPrice, type ItemForm } from './items'
+import { emptyItemForm, itemErrorText, itemRow, listPrice, type Item, type ItemForm } from './items'
 import { emptyPriceForm, ONE_PRICE, otherPrices, priceRows, type Price } from './prices'
 import { changeLines } from './changes'
 
@@ -10,7 +10,7 @@ const form: ItemForm = {
   otherUnit: true,
   usageUnitId: 'u-m',
   factor: '6',
-  barLength: '6000',
+  barLength: '6',
   weight: '1.25',
   isActive: true,
   variesByColor: false,
@@ -39,6 +39,14 @@ describe('itemRow', () => {
       row: { bar_length_mm: null, weight_kg_per_m: null },
     })
   })
+  it('the bar length is typed in metres and kept in millimetres', () => {
+    const bar = (barLength: string) => itemRow({ ...form, barLength }, true)
+    expect(bar('5.8')).toMatchObject({ row: { bar_length_mm: 5800 } })
+    expect(bar('٦٫٥')).toMatchObject({ row: { bar_length_mm: 6500 } })
+    expect(bar('1.001')).toMatchObject({ row: { bar_length_mm: 1001 } })
+    for (const wrong of ['0', '-6', 'x']) expect(bar(wrong)).toHaveProperty('error')
+    expect(emptyItemForm({ bar_length_mm: 5800, conversion_factor: 1 } as Item).barLength).toBe('5.8')
+  })
   it('needs a category and both units', () => {
     expect(itemRow({ ...form, categoryId: '' }, true)).toEqual({ error: 'اختار التصنيف' })
     expect(itemRow({ ...form, purchaseUnitId: '' }, true)).toEqual({ error: 'اختار الوحدة' })
@@ -47,8 +55,13 @@ describe('itemRow', () => {
   it('refuses a factor that is not above zero', () => {
     expect(itemRow({ ...form, factor: '0' }, true)).toEqual({ error: 'معامل التحويل لازم يكون رقم أكبر من صفر' })
   })
-  it('starts a new item with factor 1', () => {
-    expect(emptyItemForm().factor).toBe('1')
+  it('a factor left empty waits to be set, and is never taken as 1', () => {
+    expect(emptyItemForm().factor).toBe('')
+    expect(itemRow({ ...form, factor: ' ' }, true)).toMatchObject({ row: { conversion_factor: null } })
+    expect(itemRow({ ...form, factor: 'x' }, true)).toHaveProperty('error')
+    expect(itemRow({ ...form, factor: '', usageUnitId: 'u-bar' }, true)).toHaveProperty('error')
+    const waiting = { conversion_factor: null, purchase_unit_id: 'a', usage_unit_id: 'b' } as Item
+    expect(emptyItemForm(waiting)).toMatchObject({ factor: '', otherUnit: true })
   })
   it('used in the unit it is bought in: nothing more is asked for', () => {
     expect(itemRow({ ...form, otherUnit: false, usageUnitId: '', factor: '' }, true)).toMatchObject({
@@ -130,5 +143,8 @@ describe('changeLines', () => {
     expect(
       changeLines({ changes: { name: ['أ', 'ب'], category_id: ['x', 'y'], conversion_factor: [6, 6.5] } }),
     ).toEqual(['الاسم: أ ← ب', 'معامل التحويل: 6 ← 6.5'])
+  })
+  it('shows a bar length in metres', () => {
+    expect(changeLines({ changes: { bar_length_mm: [null, 5800] } })).toEqual(['طول العود: — ← 5.8 متر'])
   })
 })
