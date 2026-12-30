@@ -10,6 +10,8 @@ import {
   saveComponent,
   type ModelComponent,
 } from '../../lib/modelcomponents/modelcomponents'
+import { mergeVars, type FormulaVar } from '../../lib/core/formula'
+import { componentFormulaVars } from '../../lib/variables/formulaVars'
 import { variablesForComponent, type Variable, type VariableOption } from '../../lib/variables/variables'
 
 type Props = {
@@ -19,6 +21,8 @@ type Props = {
   /** the items library as pick-list entries */
   items: ListEntry[]
   variables: Variable[] | null
+  /** the numbers the model gives its formulas */
+  modelVars: FormulaVar[]
   options: VariableOption[] | null
   units: ListEntry[] | null
   onClose: () => void
@@ -32,6 +36,7 @@ export default function ComponentForm({
   types,
   items,
   variables,
+  modelVars,
   options,
   units,
   onClose,
@@ -41,10 +46,11 @@ export default function ComponentForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const shown = variablesForComponent(variables, form.typeId, (id) => !!form.values[id]?.value.trim())
+  const formulaVars = mergeVars(modelVars, componentFormulaVars(shown, form.values, units))
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    const built = componentArgs(form, modelId, shown, component?.id)
+    const built = componentArgs(form, modelId, shown, formulaVars, component?.id)
     if ('error' in built) return setError(built.error)
     setBusy(true)
     const { error: err } = await saveComponent(built.args)
@@ -70,7 +76,7 @@ export default function ComponentForm({
           onChange={(materialId) => setForm({ ...form, materialId })}
         />
       </div>
-      <QuantityField value={form.quantity} onChange={(quantity) => setForm({ ...form, quantity })} />
+      <QuantityField value={form.quantity} vars={formulaVars} onChange={(quantity) => setForm({ ...form, quantity })} />
       <label className="field">
         <span>كود المكوّن (للمعادلات بعدين، اختياري)</span>
         <input value={form.code} dir="ltr" onChange={(e) => setForm({ ...form, code: e.target.value })} />

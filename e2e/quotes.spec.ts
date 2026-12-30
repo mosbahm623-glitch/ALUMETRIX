@@ -151,6 +151,10 @@ test('fills a quote from its model: shows quantities and values first, then adds
   await expect(profile).toContainText('1,332.45')
   await expect(dialog.getByRole('row', { name: /زجاج/ })).toContainText('576.00')
   await expect(dialog.getByRole('row', { name: /شبك / })).toContainText('مش هيتضاف: مالوش صنف من المكتبة')
+  // its number is typed with the quote, and is not there yet
+  const handles = dialog.getByRole('row', { name: /مقبض/ })
+  await expect(handles).toContainText('مش هيتضاف: "المقابض" لسه مالوش قيمة')
+  await expect(handles).toContainText('المقابض × عدد الضلف')
   await expect(dialog.getByRole('row', { name: /لشباك واحد/ })).toContainText('1,908.45')
   await expect(dialog.getByRole('row', { name: /لـ 2 شبابيك/ })).toContainText('3,816.90')
   await expect(dialog.getByRole('row', { name: /شامل الضريبة/ })).toContainText('4,351.27')

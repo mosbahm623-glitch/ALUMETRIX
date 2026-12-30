@@ -12,7 +12,8 @@ import {
   valuesText,
   type ModelComponent,
 } from '../../lib/modelcomponents/modelcomponents'
-import { fetchOptions, fetchVariables } from '../../lib/variables/variables'
+import { modelFormulaVars } from '../../lib/variables/formulaVars'
+import { fetchModelVariables, fetchOptions, fetchVariables } from '../../lib/variables/variables'
 import ComponentForm from './ComponentForm'
 
 type Props = { model: Model; canEdit: boolean; onClose: () => void }
@@ -22,6 +23,7 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
   const load = useAsync(useCallback(() => fetchComponents(model.id), [model.id]))
   const types = useList('component_types')
   const variables = useAsync(fetchVariables)
+  const modelValues = useAsync(fetchModelVariables)
   const options = useAsync(fetchOptions)
   const units = useAsync(fetchUnits)
   const items = useAsync(fetchItems)
@@ -91,7 +93,10 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
             <Plus size={16} aria-hidden="true" /> مكوّن جديد
           </button>
         )}
-        {editing !== null && (
+        {editing !== null && (variables.failed || modelValues.failed) && (
+          <p className="msg msg-error">ما قدرناش نجيب متغيرات الموديل، جرّب تاني</p>
+        )}
+        {editing !== null && variables.data && modelValues.data && (
           <ComponentForm
             key={editing === 'new' ? 'new' : editing.id}
             modelId={model.id}
@@ -99,6 +104,7 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
             types={types.data}
             items={itemEntries}
             variables={variables.data}
+            modelVars={modelFormulaVars(variables.data, modelValues.data, model, units.data)}
             options={options.data}
             units={units.data}
             onClose={() => setEditing(null)}

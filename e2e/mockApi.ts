@@ -276,6 +276,7 @@ const FILL_COMPONENTS = [
   component('mP', 'قطاع', 'المحيط'),
   component('mG', 'زجاج', 'العرض × الارتفاع'),
   component('mX', 'شبك', '1', false),
+  component('mH', 'مقبض', 'handles × sash_count'),
 ]
 const itemPrice = (material_id: string, net_price: number, profile: boolean) => ({
   material_id,
@@ -412,7 +413,8 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       sent.push({ method, path, body: req.postDataJSON() })
       return json(route, { error: options.manageError }, 409)
     }
-    if (path.endsWith('/rpc/price_items')) return json(route, [itemPrice('mP', 235, true), itemPrice('mG', 320, false)])
+    if (path.endsWith('/rpc/price_items'))
+      return json(route, [itemPrice('mP', 235, true), itemPrice('mG', 320, false), itemPrice('mH', 10, false)])
     if (path.endsWith('/rpc/create_item')) {
       const body = req.postDataJSON() as { p_item: { name: string } }
       sent.push({ method, path, body })
