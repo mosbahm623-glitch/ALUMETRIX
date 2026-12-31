@@ -69,7 +69,7 @@ textarea {
   background: var(--hover);
 }
 .btn-sm {
-  min-height: 32px;
+  min-height: 36px;
   padding: 0 10px;
   font-size: 0.9rem;
 }
@@ -239,6 +239,7 @@ textarea {
 }
 .head-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .empty {
@@ -295,6 +296,9 @@ textarea {
 }
 .search {
   max-width: 420px;
+}
+.toolbar .search {
+  flex: 1 1 300px;
 }
 .segmented {
   display: inline-flex;
@@ -500,8 +504,19 @@ summary {
   align-items: flex-start;
   margin-bottom: 16px;
 }
+/* a dialog with a table is wider, and long texts wrap instead of pushing the numbers out of sight */
+.dialog:has(.table) {
+  width: min(760px, calc(100vw - 24px));
+}
 .dialog .table {
   margin-top: 16px;
+}
+.dialog .table-wrap .table {
+  margin-top: 0;
+}
+.dialog .table td,
+.dialog .table th {
+  white-space: normal;
 }
 
 /* ===== sign in ===== */
@@ -792,11 +807,38 @@ summary {
 }
 .link-btn {
   padding: 0;
+  text-align: start;
   border: 0;
   background: none;
   color: var(--accent);
   font: inherit;
   cursor: pointer;
+}
+/* beside each other in a row: tall and apart enough for a finger */
+.link-btn.small {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 6px;
+}
+.load-failed,
+.update-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.update-notice {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: 12px;
+  z-index: 30;
+  justify-content: space-between;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 /* the drawing of the window or door: always on white, as it is on the printed sheet */

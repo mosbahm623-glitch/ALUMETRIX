@@ -2,6 +2,8 @@ import { useCallback, useState, type FormEvent } from 'react'
 import ChoiceSelect from '../../components/ChoiceSelect'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
+import LoadFailed from '../../components/LoadFailed'
+import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { fetchCustomers } from '../../lib/customers/customers'
 import { fetchUnits } from '../../lib/lists/lists'
@@ -9,6 +11,7 @@ import { fetchModels } from '../../lib/models/models'
 import { modelSashes, SASH_CODE } from '../../lib/quotes/drawing'
 import { quoteRow, saveQuote, type Quote } from '../../lib/quotes/quotes'
 import VariableInputs from '../../components/VariableInputs'
+import CustomerDialog from '../customers/CustomerDialog'
 import {
   fetchModelVariables,
   fetchOptions,
@@ -50,6 +53,14 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
     notes: quote?.notes ?? '',
     modelId: quote?.model_id ?? '',
   })
+  const [addingCustomer, setAddingCustomer] = useState(false)
+  // a new quote that was saved while its values were not: trying again must not make another one
+  const [madeId, setMadeId] = useState<string | undefined>()
+  const { can } = useAuth()
+  // saving before all of it is here would write over what the form hasn't shown yet
+  const sources = [customers, models, variables, modelValues, options, units, saved]
+  const loading = sources.some((s) => s.loading)
+  const failed = sources.some((s) => s.failed)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
@@ -110,11 +121,12 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
     const vals = plainValueArgs(inputVariables, typed)
     if ('error' in vals) return setError(vals.error)
     setBusy(true)
-    const { data, error: err } = await saveQuote(built.row, quote?.id)
+    const { data, error: err } = await saveQuote(built.row, quote?.id ?? madeId)
     if (err || !data) {
       setBusy(false)
       return setError(err?.code === 'P0001' ? 'المقاس برا حدود الموديل' : 'ما اتحفظش، جرّب تاني')
     }
+    setMadeId(data.id)
     const { error: inputErr } = form.modelId ? await saveQuoteInputs(data.id, vals.args) : { error: null }
     setBusy(false)
     if (inputErr) return setError('العرض اتحفظ لكن القيم الإضافية ما اتحفظتش، جرّب تاني')
@@ -122,68 +134,85 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
   }
 
   return (
-    <Dialog title={quote ? 'تعديل بيانات العرض' : 'عرض سعر جديد'} onClose={onClose}>
-      <form className="form" onSubmit={onSubmit}>
-        <label className="field">
-          <span>العميل</span>
-          <select value={form.customerId} onChange={set('customerId')} required autoFocus>
-            <option value="">اختار العميل</option>
-            {(customers.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {customers.data?.length === 0 && (
-          <p className="muted small">
-            لسه مفيش عملاء. ضيف العميل الأول من <a href="#/customers">صفحة العملاء</a>.
-          </p>
-        )}
-        <ChoiceSelect
-          label="الموديل (اختياري)"
-          value={form.modelId}
-          entries={modelEntries}
-          onChange={pickModel}
-          empty="بدون موديل"
+    <>
+      <Dialog title={quote ? 'تعديل بيانات العرض' : 'عرض سعر جديد'} onClose={onClose}>
+        <form className="form" onSubmit={onSubmit}>
+          <label className="field">
+            <span>العميل</span>
+            <select value={form.customerId} onChange={set('customerId')} required autoFocus>
+              <option value="">اختار العميل</option>
+              {(customers.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {can('customers', 'edit') && (
+            <button type="button" className="link-btn small" onClick={() => setAddingCustomer(true)}>
+              + عميل جديد
+            </button>
+          )}
+          <ChoiceSelect
+            label="الموديل (اختياري)"
+            value={form.modelId}
+            entries={modelEntries}
+            onChange={pickModel}
+            empty="بدون موديل"
+          />
+          {model && <p className="muted small">{[model.product_type_name, model.opening_type_name].join(' · ')}</p>}
+          <label className="field">
+            <span>اسم الشباك</span>
+            <input value={form.windowName} onChange={set('windowName')} placeholder="مثلاً: شباك جرار ضلفتين" required />
+          </label>
+          <div className="field-row">
+            <label className="field">
+              <span>العرض (سم){sizeRange('width') && ` — المسموح ${sizeRange('width')}`}</span>
+              <input value={form.width} onChange={set('width')} inputMode="decimal" dir="ltr" />
+            </label>
+            <label className="field">
+              <span>الارتفاع (سم){sizeRange('height') && ` — المسموح ${sizeRange('height')}`}</span>
+              <input value={form.height} onChange={set('height')} inputMode="decimal" dir="ltr" />
+            </label>
+            <label className="field">
+              <span>العدد</span>
+              <input value={form.count} onChange={set('count')} inputMode="numeric" dir="ltr" />
+            </label>
+            <label className="field">
+              <span>عدد الضلف (للرسمة)</span>
+              <input value={form.sashes} onChange={set('sashes')} inputMode="numeric" dir="ltr" />
+            </label>
+          </div>
+          <VariableInputs
+            variables={inputVariables}
+            values={typed}
+            onChange={setInputs}
+            options={options.data}
+            units={units.data}
+            mode="value"
+          />
+          <label className="field">
+            <span>ملاحظات</span>
+            <textarea value={form.notes} onChange={set('notes')} rows={2} />
+          </label>
+          {failed ? (
+            <LoadFailed what="بيانات العرض كلها" onRetry={() => sources.forEach((s) => s.reload())} />
+          ) : (
+            <FormActions busy={busy || loading} error={error} onCancel={onClose} />
+          )}
+        </form>
+      </Dialog>
+      {addingCustomer && (
+        <CustomerDialog
+          customer={null}
+          onClose={() => setAddingCustomer(false)}
+          onSaved={(id) => {
+            setAddingCustomer(false)
+            customers.reload()
+            if (id) setForm({ ...form, customerId: id })
+          }}
         />
-        {model && <p className="muted small">{[model.product_type_name, model.opening_type_name].join(' · ')}</p>}
-        <label className="field">
-          <span>اسم الشباك</span>
-          <input value={form.windowName} onChange={set('windowName')} placeholder="مثلاً: شباك جرار ضلفتين" required />
-        </label>
-        <div className="field-row">
-          <label className="field">
-            <span>العرض (سم){sizeRange('width') && ` — المسموح ${sizeRange('width')}`}</span>
-            <input value={form.width} onChange={set('width')} inputMode="decimal" dir="ltr" />
-          </label>
-          <label className="field">
-            <span>الارتفاع (سم){sizeRange('height') && ` — المسموح ${sizeRange('height')}`}</span>
-            <input value={form.height} onChange={set('height')} inputMode="decimal" dir="ltr" />
-          </label>
-          <label className="field">
-            <span>العدد</span>
-            <input value={form.count} onChange={set('count')} inputMode="numeric" dir="ltr" />
-          </label>
-          <label className="field">
-            <span>عدد الضلف (للرسمة)</span>
-            <input value={form.sashes} onChange={set('sashes')} inputMode="numeric" dir="ltr" />
-          </label>
-        </div>
-        <VariableInputs
-          variables={inputVariables}
-          values={typed}
-          onChange={setInputs}
-          options={options.data}
-          units={units.data}
-          mode="value"
-        />
-        <label className="field">
-          <span>ملاحظات</span>
-          <textarea value={form.notes} onChange={set('notes')} rows={2} />
-        </label>
-        <FormActions busy={busy} error={error} onCancel={onClose} />
-      </form>
-    </Dialog>
+      )}
+    </>
   )
 }

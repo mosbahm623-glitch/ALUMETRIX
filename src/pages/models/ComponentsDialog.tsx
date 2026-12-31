@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Plus } from 'lucide-react'
+import LoadFailed from '../../components/LoadFailed'
 import Dialog from '../../components/Dialog'
 import { useAsync } from '../../lib/core/useAsync'
 import { fetchItems } from '../../lib/items/items'
@@ -56,7 +57,7 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
         {load.loading ? (
           <p className="muted">بيحمّل...</p>
         ) : load.failed ? (
-          <p className="msg msg-error">ما قدرناش نجيب المكونات، جرّب تاني</p>
+          <LoadFailed what="المكونات" onRetry={load.reload} />
         ) : (load.data ?? []).length === 0 ? (
           <p className="empty">لسه مفيش مكونات للموديل ده</p>
         ) : (

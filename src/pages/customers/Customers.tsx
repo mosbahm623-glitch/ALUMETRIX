@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import LoadFailed from '../../components/LoadFailed'
 import PageHead from '../../components/PageHead'
+import SearchBox from '../../components/SearchBox'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
+import { matches } from '../../lib/core/search'
 import { fetchCustomers, type Customer } from '../../lib/customers/customers'
 import CustomerDialog from './CustomerDialog'
 
@@ -13,10 +16,7 @@ export default function Customers() {
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<Customer | 'new' | null>(null)
 
-  const rows = useMemo(() => {
-    const t = q.trim()
-    return (data ?? []).filter((c) => !t || c.name.includes(t) || (c.phone ?? '').includes(t))
-  }, [data, q])
+  const rows = useMemo(() => (data ?? []).filter((c) => matches(q, [c.name, c.phone])), [data, q])
 
   return (
     <div className="page-stack">
@@ -30,16 +30,13 @@ export default function Customers() {
           )
         }
       />
-      <label className="search">
-        <Search size={18} aria-hidden="true" />
-        <input type="search" placeholder="بحث بالاسم أو التليفون" value={q} onChange={(e) => setQ(e.target.value)} />
-      </label>
+      <SearchBox value={q} onChange={setQ} placeholder="بحث بالاسم أو التليفون" />
       {loading ? (
         <p className="muted">بيحمّل...</p>
       ) : failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب العملاء، جرّب تاني</p>
+        <LoadFailed what="العملاء" onRetry={reload} />
       ) : rows.length === 0 ? (
-        <p className="empty">{q ? 'مفيش عميل بالاسم ده' : 'لسه مفيش عملاء'}</p>
+        <p className="empty">{q ? 'مفيش عميل بالاسم أو التليفون ده' : 'لسه مفيش عملاء'}</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -52,12 +49,13 @@ export default function Customers() {
             </thead>
             <tbody>
               {rows.map((c) => (
+                // the name is a button for the keyboard; its press reaches the row
                 <tr
                   key={c.id}
                   className={canEdit ? 'clickable' : undefined}
                   onClick={canEdit ? () => setEditing(c) : undefined}
                 >
-                  <td>{c.name}</td>
+                  <td>{canEdit ? <button className="link-btn">{c.name}</button> : c.name}</td>
                   <td dir="ltr" className="cell-start">
                     {c.phone}
                   </td>

@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
-import { customerRow, saveCustomer, type Customer } from '../../lib/customers/customers'
+import { customerRow, deleteCustomer, saveCustomer, type Customer } from '../../lib/customers/customers'
 
-type Props = { customer: Customer | null; onClose: () => void; onSaved: () => void }
+type Props = {
+  customer: Customer | null
+  onClose: () => void
+  /** gets the saved customer's id, or null when it was deleted */ onSaved: (id: string | null) => void
+}
 
 export default function CustomerDialog({ customer, onClose, onSaved }: Props) {
   const [form, setForm] = useState({
@@ -21,10 +25,20 @@ export default function CustomerDialog({ customer, onClose, onSaved }: Props) {
     const built = customerRow(form)
     if ('error' in built) return setError(built.error)
     setBusy(true)
-    const { error: err } = await saveCustomer(built.row, customer?.id)
+    const { data, error: err } = await saveCustomer(built.row, customer?.id)
     setBusy(false)
-    if (err) return setError('ما اتحفظش، جرّب تاني')
-    onSaved()
+    if (err || !data) return setError('ما اتحفظش، جرّب تاني')
+    onSaved(data.id)
+  }
+
+  async function remove() {
+    if (!customer || !window.confirm(`تمسح العميل "${customer.name}"؟ المسح نهائي.`)) return
+    setBusy(true)
+    const { error: err } = await deleteCustomer(customer.id)
+    setBusy(false)
+    if (err)
+      return setError(err.code === '23503' ? 'العميل ده عنده عروض أسعار، فماينفعش يتمسح.' : 'ما اتمسحش، جرّب تاني')
+    onSaved(null)
   }
 
   return (
@@ -47,6 +61,11 @@ export default function CustomerDialog({ customer, onClose, onSaved }: Props) {
           <textarea value={form.notes} onChange={set('notes')} rows={3} />
         </label>
         <FormActions busy={busy} error={error} onCancel={onClose} />
+        {customer && (
+          <button type="button" className="btn btn-ghost btn-danger" disabled={busy} onClick={() => void remove()}>
+            مسح العميل
+          </button>
+        )}
       </form>
     </Dialog>
   )

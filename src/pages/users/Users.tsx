@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import LoadFailed from '../../components/LoadFailed'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
@@ -53,7 +54,7 @@ export default function Users() {
       {loading ? (
         <p className="muted">بيحمّل...</p>
       ) : failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب المستخدمين، جرّب تاني</p>
+        <LoadFailed what="المستخدمين" onRetry={reload} />
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -67,13 +68,14 @@ export default function Users() {
             </thead>
             <tbody>
               {(data ?? []).map((a) => (
+                // the name is a button for the keyboard; its press reaches the row
                 <tr
                   key={a.id}
                   className={`${canManage(a) ? 'clickable' : ''} ${a.is_active ? '' : 'row-off'}`}
                   onClick={canManage(a) ? () => setEditing(a) : undefined}
                 >
                   <td>
-                    {a.full_name ?? '—'}
+                    {canManage(a) ? <button className="link-btn">{a.full_name ?? '—'}</button> : (a.full_name ?? '—')}
                     {a.id === profile?.id && <span className="chip">إنت</span>}
                   </td>
                   <td>{ROLE_LABEL[a.role]}</td>

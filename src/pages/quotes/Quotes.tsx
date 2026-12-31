@@ -1,18 +1,29 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
+import LoadFailed from '../../components/LoadFailed'
 import PageHead from '../../components/PageHead'
+import SearchBox from '../../components/SearchBox'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { dateText, money } from '../../lib/core/format'
-import { fetchQuotes, quoteTitle, quoteTotal, STATUS_LABEL } from '../../lib/quotes/quotes'
+import { matches } from '../../lib/core/search'
+import { fetchQuotes, quoteTitle, quoteTotal, STATUS_LABEL, type Status } from '../../lib/quotes/quotes'
 import QuoteDialog from './QuoteDialog'
 
 export default function Quotes() {
   const { can } = useAuth()
   const canEdit = can('quotes', 'edit')
-  const { data, loading, failed } = useAsync(fetchQuotes)
+  const { data, loading, failed, reload } = useAsync(fetchQuotes)
   const [adding, setAdding] = useState(false)
-  const rows = data ?? []
+  const [q, setQ] = useState('')
+  const [status, setStatus] = useState<Status | ''>('')
+  const rows = useMemo(
+    () =>
+      (data ?? []).filter(
+        (x) => (!status || x.status === status) && matches(q, [quoteTitle(x), x.customer_name, x.window_name]),
+      ),
+    [data, status, q],
+  )
 
   return (
     <div className="page-stack">
@@ -27,12 +38,23 @@ export default function Quotes() {
           )
         }
       />
+      <div className="toolbar">
+        <SearchBox value={q} onChange={setQ} placeholder="بحث برقم العرض أو العميل أو الشباك" />
+        <select aria-label="الحالة" value={status} onChange={(e) => setStatus(e.target.value as Status | '')}>
+          <option value="">كل الحالات</option>
+          {(Object.keys(STATUS_LABEL) as Status[]).map((s) => (
+            <option key={s} value={s}>
+              {STATUS_LABEL[s]}
+            </option>
+          ))}
+        </select>
+      </div>
       {loading ? (
         <p className="muted">بيحمّل...</p>
       ) : failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب العروض، جرّب تاني</p>
+        <LoadFailed what="العروض" onRetry={reload} />
       ) : rows.length === 0 ? (
-        <p className="empty">لسه مفيش عروض أسعار</p>
+        <p className="empty">{q || status ? 'مفيش عرض بالبحث ده' : 'لسه مفيش عروض أسعار'}</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -47,18 +69,18 @@ export default function Quotes() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((q) => (
-                <tr key={q.id} className="clickable" onClick={() => (window.location.hash = `#/quotes/${q.id}`)}>
+              {rows.map((x) => (
+                <tr key={x.id} className="clickable" onClick={() => (window.location.hash = `#/quotes/${x.id}`)}>
                   <td>
-                    <a href={`#/quotes/${q.id}`}>{quoteTitle(q)}</a>
+                    <a href={`#/quotes/${x.id}`}>{quoteTitle(x)}</a>
                   </td>
-                  <td>{q.customer_name}</td>
-                  <td>{q.window_name}</td>
-                  <td>{money(quoteTotal(q))}</td>
+                  <td>{x.customer_name}</td>
+                  <td>{x.window_name}</td>
+                  <td>{money(quoteTotal(x))}</td>
                   <td>
-                    <span className={q.status === 'issued' ? 'chip chip-ok' : 'chip'}>{STATUS_LABEL[q.status]}</span>
+                    <span className={x.status === 'issued' ? 'chip chip-ok' : 'chip'}>{STATUS_LABEL[x.status]}</span>
                   </td>
-                  <td>{dateText((q.issued_at ?? q.created_at).slice(0, 10))}</td>
+                  <td>{dateText((x.issued_at ?? x.created_at).slice(0, 10))}</td>
                 </tr>
               ))}
             </tbody>

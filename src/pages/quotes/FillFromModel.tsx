@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import ChoiceSelect from '../../components/ChoiceSelect'
 import Dialog from '../../components/Dialog'
 import FormActions from '../../components/FormActions'
+import LoadFailed from '../../components/LoadFailed'
 import { useAsync } from '../../lib/core/useAsync'
 import { money, num } from '../../lib/core/format'
 import { useList } from '../../lib/lists/useList'
@@ -94,7 +95,13 @@ export default function FillFromModel({ quote, components, inputs, lines, taxRat
       ) : settings.loading || prices.loading ? (
         <p className="muted">بيحسب...</p>
       ) : settings.failed || !settings.data || prices.failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب الأسعار، جرّب تاني</p>
+        <LoadFailed
+          what="الأسعار"
+          onRetry={() => {
+            settings.reload()
+            prices.reload()
+          }}
+        />
       ) : (
         <form
           className="form"

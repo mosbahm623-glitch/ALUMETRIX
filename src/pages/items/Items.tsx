@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import LoadFailed from '../../components/LoadFailed'
 import PageHead from '../../components/PageHead'
+import SearchBox from '../../components/SearchBox'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
+import { matches } from '../../lib/core/search'
 import { fetchItems, PRICE_TITLE, type Item } from '../../lib/items/items'
 import ItemDialog from './ItemDialog'
 import ItemCard from './ItemCard'
@@ -38,13 +41,10 @@ export default function Items() {
     document.addEventListener('visibilitychange', onShow)
     return () => document.removeEventListener('visibilitychange', onShow)
   }, [reload])
-  const rows = useMemo(() => {
-    const t = q.trim().toLowerCase()
-    return (data ?? []).filter(
-      (i) =>
-        (!category || i.category_id === category) && (!t || i.code.toLowerCase().includes(t) || i.name.includes(t)),
-    )
-  }, [data, category, q])
+  const rows = useMemo(
+    () => (data ?? []).filter((i) => (!category || i.category_id === category) && matches(q, [i.code, i.name])),
+    [data, category, q],
+  )
 
   return (
     <div className="page-stack">
@@ -60,10 +60,7 @@ export default function Items() {
         }
       />
       <div className="toolbar">
-        <label className="search">
-          <Search size={18} aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر بالكود أو الاسم" />
-        </label>
+        <SearchBox value={q} onChange={setQ} placeholder="دوّر بالكود أو الاسم" />
         <select aria-label="التصنيف" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">كل التصنيفات</option>
           {(categories.data ?? []).map((c) => (
@@ -81,9 +78,9 @@ export default function Items() {
       {loading ? (
         <p className="muted">بيحمّل...</p>
       ) : failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب الأصناف، جرّب تاني</p>
+        <LoadFailed what="الأصناف" onRetry={reload} />
       ) : rows.length === 0 ? (
-        <p className="empty">لسه مفيش أصناف</p>
+        <p className="empty">{q || category ? 'مفيش صنف بالبحث ده' : 'لسه مفيش أصناف'}</p>
       ) : (
         <div className="table-wrap">
           <table className="table">

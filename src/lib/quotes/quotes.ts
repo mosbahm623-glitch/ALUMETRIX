@@ -170,6 +170,9 @@ export const saveQuote = (row: QuoteRow, id?: string) =>
     ? supabase.from('quotes').update(row).eq('id', id).select('id').single()
     : supabase.from('quotes').insert(row).select('id').single()
 
+/** Deletes a draft with its lines. An issued quote is never deleted: the database finds no draft, which is an error here. */
+export const deleteQuote = (id: string) => supabase.from('quotes').delete().eq('id', id).select('id').single()
+
 /** What to tell the person when a quote can't be issued, from the database's reason. */
 export function issueErrorText(message: string): string {
   if (message.includes('out of date')) return 'الكميات محسوبة لمقاس أو اختيار تاني. دوس «أعد الحساب من الموديل» الأول.'
