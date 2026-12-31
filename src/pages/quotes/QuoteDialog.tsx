@@ -17,6 +17,7 @@ import {
   plainValueArgs,
   rangeText,
   saveQuoteInputs,
+  variablesForModel,
   type VarValues,
 } from '../../lib/variables/variables'
 
@@ -60,16 +61,16 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
     ...inputs,
   }
   const frozen = quote?.model_snapshot && form.modelId === quote.model_id ? quote.model_snapshot : null
-  const inputVariables = (variables.data ?? []).filter(
-    (v) =>
-      v.scope === 'model' &&
-      v.source === 'input' &&
-      !v.size_role &&
-      v.is_active &&
-      (frozen
-        ? frozen.variables.some((x) => x.variable_id === v.id)
-        : (modelValues.data ?? []).some((r) => r.model_id === form.modelId && r.variable_id === v.id)),
-  )
+  // the same ones the quote's copy of the model holds, or will hold when it is saved
+  const ofModel = frozen
+    ? (variables.data ?? []).filter((v) => frozen.variables.some((x) => x.variable_id === v.id))
+    : model
+      ? variablesForModel(variables.data, {
+          productTypeId: model.product_type_id,
+          openingTypeId: model.opening_type_id,
+        })
+      : []
+  const inputVariables = ofModel.filter((v) => v.source === 'input' && !v.size_role && v.is_active)
   /** The allowed range of the window's width or height: from the frozen copy of the quote, else the model now. */
   function sizeRange(role: 'width' | 'height'): string {
     const f = frozen?.variables.find((v) => v.size_role === role)
@@ -106,16 +107,13 @@ export default function QuoteDialog({ quote, onClose, onSaved }: Props) {
     e.preventDefault()
     const built = quoteRow(form)
     if ('error' in built) return setError(built.error)
+    const vals = plainValueArgs(inputVariables, typed)
+    if ('error' in vals) return setError(vals.error)
     setBusy(true)
     const { data, error: err } = await saveQuote(built.row, quote?.id)
     if (err || !data) {
       setBusy(false)
       return setError(err?.code === 'P0001' ? 'المقاس برا حدود الموديل' : 'ما اتحفظش، جرّب تاني')
-    }
-    const vals = plainValueArgs(inputVariables, typed)
-    if ('error' in vals) {
-      setBusy(false)
-      return setError(vals.error)
     }
     const { error: inputErr } = form.modelId ? await saveQuoteInputs(data.id, vals.args) : { error: null }
     setBusy(false)

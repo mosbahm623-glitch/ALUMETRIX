@@ -22,6 +22,8 @@ export default function VariableInputs({ variables, values, onChange, options, u
       {variables.map((v) => {
         const e = entryOf(values, v.id)
         const label = `${v.name}${unitOf(v) ? ` (${unitOf(v)})` : ''}`
+        // a choice made on the quote has nothing to set on the model
+        if (mode === 'limits' && v.source === 'input' && v.kind === 'choice') return null
         if (mode === 'limits' && v.source === 'input') {
           return (
             <div className="field-row" key={v.id}>

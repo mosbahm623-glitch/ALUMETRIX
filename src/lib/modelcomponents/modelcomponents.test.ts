@@ -39,6 +39,7 @@ describe('componentArgs', () => {
         p_notes: null,
         p_code: null,
         p_quantity: null,
+        p_only_option: null,
         p_values: [{ variable_id: 'p1', value: '6' }],
       },
     })
@@ -100,6 +101,7 @@ describe('emptyComponentForm / valuesText', () => {
     material_name: 'شفاف',
     notes: 'ن',
     quantity: '3',
+    only_option_id: 'o1',
     values: [{ variable_id: 'p1', value: '6' }],
   }
   it('fills the form from a component', () => {
@@ -109,6 +111,7 @@ describe('emptyComponentForm / valuesText', () => {
       code: 'glass1',
       notes: 'ن',
       quantity: '3',
+      onlyOptionId: 'o1',
       values: { p1: val('6') },
     })
   })

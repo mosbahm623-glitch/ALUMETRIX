@@ -50,7 +50,7 @@ export default function Variables() {
 
   const where = (v: Variable) =>
     [
-      v.source === 'input' ? 'بيتكتب مع العرض' : null,
+      v.source === 'input' ? 'بيتحدد مع العرض' : null,
       nameOf(productTypes.data, v.product_type_id),
       nameOf(openingTypes.data, v.opening_type_id),
     ]

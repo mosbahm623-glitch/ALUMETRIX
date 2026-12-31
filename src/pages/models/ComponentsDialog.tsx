@@ -12,6 +12,7 @@ import {
   valuesText,
   type ModelComponent,
 } from '../../lib/modelcomponents/modelcomponents'
+import { quoteOptionEntries } from '../../lib/variables/optionEntries'
 import { modelFormulaVars } from '../../lib/variables/formulaVars'
 import { fetchModelVariables, fetchOptions, fetchVariables } from '../../lib/variables/variables'
 import ComponentForm from './ComponentForm'
@@ -29,6 +30,7 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
   const items = useAsync(fetchItems)
   const [editing, setEditing] = useState<ModelComponent | 'new' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const quoteOptions = quoteOptionEntries(variables.data ?? [], options.data, model)
   const itemEntries = (items.data ?? []).map((i) => ({
     id: i.id,
     name: `${i.code} - ${i.name}`,
@@ -73,6 +75,11 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
                   <div className="muted small">{valuesText(c, variables.data, options.data)}</div>
                 )}
                 <div className="muted small">الكمية: {c.quantity ?? 'لسه ما اتكتبتش'}</div>
+                {c.only_option_id && (
+                  <div className="muted small">
+                    بيتحسب بس مع {quoteOptions.find((o) => o.id === c.only_option_id)?.name}
+                  </div>
+                )}
                 {c.notes && <div className="muted small">{c.notes}</div>}
                 {canEdit && (
                   <>
@@ -105,6 +112,7 @@ export default function ComponentsDialog({ model, canEdit, onClose }: Props) {
             items={itemEntries}
             variables={variables.data}
             modelVars={modelFormulaVars(variables.data, modelValues.data, model, units.data)}
+            quoteOptions={quoteOptions}
             options={options.data}
             units={units.data}
             onClose={() => setEditing(null)}

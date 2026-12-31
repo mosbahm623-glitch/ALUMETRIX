@@ -10,7 +10,7 @@ export const fetchComponents = (modelId: string) =>
   supabase
     .from('model_component_list')
     .select(
-      'id,model_id,code,component_type_id,component_type_name,material_id,material_code,material_name,notes,values,quantity',
+      'id,model_id,code,component_type_id,component_type_name,material_id,material_code,material_name,notes,values,quantity,only_option_id',
     )
     .eq('model_id', modelId)
     .order('component_type_name')
@@ -23,6 +23,8 @@ export type ComponentForm = {
   notes: string
   /** for one window: a number or a formula */
   quantity: string
+  /** the option it is counted for only, or '' for always */
+  onlyOptionId: string
   /** variable id -> the text typed */
   values: VarValues
 }
@@ -33,6 +35,7 @@ export const emptyComponentForm = (c?: ModelComponent): ComponentForm => ({
   code: c?.code ?? '',
   notes: c?.notes ?? '',
   quantity: c?.quantity ?? '',
+  onlyOptionId: c?.only_option_id ?? '',
   values: Object.fromEntries((c?.values ?? []).map((v) => [v.variable_id, { value: v.value, min: '', max: '' }])),
 })
 
@@ -63,6 +66,7 @@ export function componentArgs(
       p_values: built.args.map((a) => ({ variable_id: a.variable_id, value: a.value ?? '' })),
       p_code: code || null,
       p_quantity: quantity || null,
+      p_only_option: form.onlyOptionId || null,
     },
   }
 }

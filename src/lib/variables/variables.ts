@@ -22,7 +22,7 @@ export const KIND_TITLE: Record<VariableKind, string> = {
 }
 export const SOURCE_TITLE: Record<VariableSource, string> = {
   fixed: 'قيمة ثابتة في الموديل',
-  input: 'بتتكتب مع كل عرض سعر (الموديل بيحدد الحدود)',
+  input: 'بتتحدد مع كل عرض سعر (رقم في حدود الموديل، أو اختيار)',
 }
 export const SIZE_ROLE_TITLE: Record<SizeRole, string> = { width: 'عرض الشباك', height: 'ارتفاع الشباك' }
 
@@ -80,7 +80,8 @@ export function variableRow(form: VariableForm): { error: string } | { row: Vari
   if (form.scope === 'component' && !form.componentTypeId) return { error: 'اختار نوع المكوّن' }
   const model = form.scope === 'model'
   const input = model && form.source === 'input'
-  if (input && form.kind !== 'number') return { error: 'المتغير اللي بيتكتب مع العرض لازم يكون رقم' }
+  if (input && form.kind !== 'number' && form.kind !== 'choice')
+    return { error: 'المتغير اللي بيتحدد مع العرض لازم يكون رقم أو اختيار من قائمة' }
   return {
     row: {
       scope: form.scope,
@@ -90,7 +91,7 @@ export function variableRow(form: VariableForm): { error: string } | { row: Vari
       kind: form.kind,
       unit_id: form.kind === 'number' ? form.unitId || null : null,
       source: model ? form.source : 'fixed',
-      size_role: input ? form.sizeRole || null : null,
+      size_role: input && form.kind === 'number' ? form.sizeRole || null : null,
       product_type_id: model ? form.productTypeId || null : null,
       opening_type_id: model ? form.openingTypeId || null : null,
       is_required: form.isRequired,
@@ -272,7 +273,8 @@ export function snapshotLines(
 ): { label: string; text: string }[] {
   const variables = snapshot.variables.map((v) => {
     if (v.source === 'input') {
-      const typed = (inputs ?? []).find((i) => i.variable_id === v.variable_id)?.value
+      const kept = (inputs ?? []).find((i) => i.variable_id === v.variable_id)?.value
+      const typed = v.kind === 'choice' ? v.options?.find((o) => o.id === kept)?.name : kept
       const limits = rangeText(v.min, v.max)
       const parts = [
         typed ? `${typed}${unitText(v.unit)}` : null,

@@ -16,6 +16,7 @@ import {
   STATUS_LABEL,
   type Line,
 } from '../../lib/quotes/quotes'
+import { fetchQuoteInputs } from '../../lib/variables/variables'
 import { shapeOf } from '../../lib/quotes/drawing'
 import AddLine from './AddLine'
 import FillButton from './FillButton'
@@ -36,6 +37,7 @@ export default function QuoteView({ id }: { id: string }) {
   const quote = useAsync(loadQuote)
   const taxes = useAsync(loadTaxes)
   const lines = useAsync(loadLines)
+  const inputs = useAsync(useCallback(() => fetchQuoteInputs(id), [id]))
   const [editingHead, setEditingHead] = useState(false)
   const [editingLine, setEditingLine] = useState<Line | null>(null)
   const [issuing, setIssuing] = useState(false)
@@ -48,6 +50,7 @@ export default function QuoteView({ id }: { id: string }) {
     quote.reload()
     lines.reload()
     taxes.reload()
+    inputs.reload()
   }
 
   if (quote.loading) return <p className="muted">بيحمّل...</p>
@@ -124,16 +127,23 @@ export default function QuoteView({ id }: { id: string }) {
       </div>
       <WindowDrawing shape={shapeOf(q)} width={q.width_cm} height={q.height_cm} />
       {q.model_snapshot && (
-        <ModelSpec quoteId={id} snapshot={q.model_snapshot} canRefresh={draft && canEdit} onRefreshed={reload} />
+        <ModelSpec
+          quoteId={id}
+          snapshot={q.model_snapshot}
+          inputs={inputs.data}
+          canRefresh={draft && canEdit}
+          onRefreshed={reload}
+        />
       )}
       {!draft && <p className="muted small">العرض ده معتمد ومقفول. لو محتاج تغيير، اعمل نسخة جديدة.</p>}
 
-      {canEdit && q.model_snapshot && lines.data && (
+      {canEdit && q.model_snapshot && lines.data && inputs.data && (
         <FillButton
-          quote={q}
+          quote={{ ...q, model_snapshot: q.model_snapshot }}
+          inputs={inputs.data}
           lines={lines.data}
           taxRate={taxLines.reduce((sum, t) => sum + t.rate, 0)}
-          onEditSize={() => setEditingHead(true)}
+          onEdit={() => setEditingHead(true)}
           onChanged={reload}
         />
       )}

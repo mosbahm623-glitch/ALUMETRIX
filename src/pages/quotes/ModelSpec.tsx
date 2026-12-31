@@ -1,18 +1,21 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import { useAsync } from '../../lib/core/useAsync'
 import { dateText } from '../../lib/core/format'
-import { fetchQuoteInputs, refreshQuoteModel, snapshotLines } from '../../lib/variables/variables'
+import { refreshQuoteModel, snapshotLines } from '../../lib/variables/variables'
 import type { ModelSnapshot } from '../../lib/database.variables'
 
-type Props = { quoteId: string; snapshot: ModelSnapshot; canRefresh: boolean; onRefreshed: () => void }
+type Props = {
+  quoteId: string
+  snapshot: ModelSnapshot
+  inputs: { variable_id: string; value: string }[] | null
+  canRefresh: boolean
+  onRefreshed: () => void
+}
 
 /** The model as it was when this quote took it (a frozen copy: later changes to the model don't reach it). */
-export default function ModelSpec({ quoteId, snapshot, canRefresh, onRefreshed }: Props) {
-  const load = useCallback(() => fetchQuoteInputs(quoteId), [quoteId])
-  const inputs = useAsync(load)
+export default function ModelSpec({ quoteId, snapshot, inputs, canRefresh, onRefreshed }: Props) {
   const [error, setError] = useState<string | null>(null)
-  const lines = snapshotLines(snapshot, inputs.data)
+  const lines = snapshotLines(snapshot, inputs)
 
   async function refresh() {
     if (!window.confirm('تاخد نسخة جديدة من إعدادات الموديل الحالية؟ القيم القديمة في العرض ده هتتغير.')) return

@@ -219,3 +219,28 @@ test('settings: the waste percent is checked and saved alone', async ({ page }) 
     .poll(() => sent)
     .toEqual([{ method: 'PATCH', path: '/rest/v1/company_settings', body: { waste_percent: 7.5 } }])
 })
+
+test('a choice not made yet is asked for before counting', async ({ page }) => {
+  await mockApi(page, { model: true, pane: null })
+  await signIn(page, 'quotes/q1')
+  await page.getByRole('button', { name: 'املأ من الموديل' }).click()
+  await expect(page.getByRole('alert')).toContainText('اختار الزجاج الأول')
+  await page.getByRole('button', { name: 'اختار دلوقتي' }).click()
+  await expect(page.getByRole('dialog').getByLabel('الزجاج')).toBeVisible()
+})
+
+test('counts only the components of the choice made, and offers to remove a line of the other one', async ({
+  page,
+}) => {
+  // the quote already has the item of the double glass, and single is picked
+  const sent = await mockApi(page, { model: true, pane: 'one' })
+  await signIn(page, 'quotes/q1')
+  await expect(page.getByRole('alert')).toContainText('وده مش مع اختيارك الحالي')
+  await page.getByRole('button', { name: 'املأ من الموديل' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('row', { name: /زجاج سنجل/ })).toContainText('1.8 متر مربع')
+  await expect(dialog.getByText('زجاج دبل')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'إلغاء' }).click()
+  await page.getByRole('button', { name: 'شيله من العرض' }).click()
+  await expect.poll(() => sent.map((s) => s.method)).toEqual(['DELETE'])
+})

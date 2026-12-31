@@ -138,10 +138,15 @@ const VARIABLES = [
   variable('handles', 'model', 'المقابض', { source: 'input', sort: 3 }),
   variable('lock_points', 'model', 'نقط القفل', { product_type_id: 'pt2', sort: 4 }),
   variable('glass_kind', 'model', 'نوع الزجاج', { kind: 'choice', sort: 5 }),
+  variable('pane', 'model', 'الزجاج', { kind: 'choice', source: 'input', sort: 6 }),
   variable('thickness', 'component', 'السمك'),
   variable('finish', 'component', 'التشطيب', { kind: 'text', sort: 2 }),
 ]
-const OPTIONS = [{ id: 'op1', variable_id: 'glass_kind', name: 'مزدوج', sort: 1, is_active: true }]
+const OPTIONS = [
+  { id: 'op1', variable_id: 'glass_kind', name: 'مزدوج', sort: 1, is_active: true },
+  { id: 'one', variable_id: 'pane', name: 'سنجل', sort: 1, is_active: true },
+  { id: 'two', variable_id: 'pane', name: 'دبل', sort: 2, is_active: true },
+]
 const MODEL_VARIABLES = [
   { model_id: 'md1', variable_id: 'sash_count', value: '2', min_value: null, max_value: null },
   { model_id: 'md1', variable_id: 'width', value: null, min_value: 100, max_value: 300 },
@@ -159,6 +164,7 @@ const COMPONENT = {
   code: 'glass1',
   notes: null,
   quantity: null,
+  only_option_id: null,
   values: [{ variable_id: 'thickness', value: '6' }],
 }
 
@@ -278,6 +284,30 @@ const FILL_COMPONENTS = [
   component('mX', 'شبك', '1', false),
   component('mH', 'مقبض', 'handles × sash_count'),
 ]
+/** The model with a choice made on the quote: glass for single, other glass for double, and a common profile. */
+const CHOICE_SNAPSHOT = {
+  ...SNAPSHOT,
+  variables: [
+    {
+      ...SNAPSHOT.variables[2],
+      variable_id: 'pane',
+      code: 'pane',
+      name: 'الزجاج',
+      kind: 'choice',
+      min: null,
+      max: null,
+      options: [
+        { id: 'one', name: 'سنجل' },
+        { id: 'two', name: 'دبل' },
+      ],
+    },
+  ],
+  components: [
+    component('mP', 'قطاع', 'المحيط'),
+    { ...component('mG', 'زجاج سنجل', 'المساحة'), only: { variable_id: 'pane', option_id: 'one' } },
+    { ...component('m1', 'زجاج دبل', 'المساحة × 2'), only: { variable_id: 'pane', option_id: 'two' } },
+  ],
+}
 const itemPrice = (material_id: string, net_price: number, profile: boolean) => ({
   material_id,
   unit: profile ? 'متر' : 'متر مربع',
@@ -338,6 +368,8 @@ type Options = {
   shared?: 'missing' | 'expired'
   /** the library item has a long code and name (as real ones do) */
   longItem?: boolean
+  /** the quote's model has a choice made on the quote, and this one is picked (null: none yet) */
+  pane?: 'one' | 'two' | null
   /** the quote's model has quantities on its components */
   fill?: boolean
   /** the quote has no width and height yet */
@@ -414,7 +446,12 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       return json(route, { error: options.manageError }, 409)
     }
     if (path.endsWith('/rpc/price_items'))
-      return json(route, [itemPrice('mP', 235, true), itemPrice('mG', 320, false), itemPrice('mH', 10, false)])
+      return json(route, [
+        itemPrice('mP', 235, true),
+        itemPrice('mG', 320, false),
+        itemPrice('mH', 10, false),
+        itemPrice('m1', 500, false),
+      ])
     if (path.endsWith('/rpc/create_item')) {
       const body = req.postDataJSON() as { p_item: { name: string } }
       sent.push({ method, path, body })
@@ -479,7 +516,12 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
             ...QUOTE,
             model_id: 'md1',
             model_name: 'جرار ضلفتين',
-            model_snapshot: options.fill ? { ...SNAPSHOT, components: FILL_COMPONENTS } : SNAPSHOT,
+            model_snapshot:
+              options.pane !== undefined
+                ? CHOICE_SNAPSHOT
+                : options.fill
+                  ? { ...SNAPSHOT, components: FILL_COMPONENTS }
+                  : SNAPSHOT,
           }
         : { ...QUOTE, model_id: null, model_name: null, model_snapshot: null }
       const counted = {
@@ -490,6 +532,8 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
       const quote = options.issued ? { ...counted, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : counted
       return json(route, single ? quote : [quote])
     }
+    if (path.endsWith('/quote_input_values') && options.pane)
+      return json(route, [{ variable_id: 'pane', value: options.pane }])
     if (path.endsWith('/quote_line_list')) return json(route, LINES)
     return json(route, single ? null : [])
   })
