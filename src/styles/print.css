@@ -335,8 +335,19 @@
   .sheet td {
     padding: 8px 5px;
   }
-  .sheet-items td {
-    font-size: 14px;
+  .sheet .sheet-items th,
+  .sheet .sheet-items tbody td {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+  /* many columns on a phone: they sit closer, and a unit or a heading may go under its number */
+  .sheet .num {
+    white-space: normal;
+  }
+  .sheet .sheet-parts th,
+  .sheet .sheet-parts td {
+    padding: 6px 3px;
+    font-size: 12px;
   }
   .sheet-foot {
     flex-wrap: wrap;
