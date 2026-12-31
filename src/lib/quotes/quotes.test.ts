@@ -160,5 +160,6 @@ describe('pdfFileName', () => {
   it('names the file by the quote with no brackets', () => {
     expect(pdfFileName({ number: 12, version: 1 })).toBe('عرض 12.pdf')
     expect(pdfFileName({ number: 12, version: 2 })).toBe('عرض 12 نسخة 2.pdf')
+    expect(pdfFileName({ number: 12, version: 1 }, 'خامات بس')).toBe('عرض 12 - خامات بس.pdf')
   })
 })

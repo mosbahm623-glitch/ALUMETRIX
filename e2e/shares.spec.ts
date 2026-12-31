@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { mockApi, signIn } from './mockApi'
 
 test('the factory makes a link for an issued quote', async ({ page }) => {
@@ -133,4 +133,51 @@ test('the settings page sets how many days a customer link stays open', async ({
   await expect
     .poll(() => sent)
     .toEqual([{ method: 'PATCH', path: '/rest/v1/company_settings', body: { share_days: 30 } }])
+})
+
+/** A phone with a share window that remembers what it was given; the first tries may be refused. */
+async function phoneShare(page: Page, refusals: number) {
+  await page.addInitScript((n) => {
+    const w = window as unknown as { shared: { name: string; type: string; size: number }[] }
+    w.shared = []
+    let left = n
+    navigator.canShare = () => true
+    navigator.share = async (data) => {
+      if (left-- > 0) throw new DOMException('needs a press', 'NotAllowedError')
+      const [f] = data!.files!
+      w.shared.push({ name: f.name, type: f.type, size: f.size })
+    }
+    Object.defineProperty(navigator, 'standalone', { value: true })
+  }, refusals)
+}
+const shared = (page: Page) =>
+  page.evaluate(() => (window as unknown as { shared: { name: string; type: string; size: number }[] }).shared)
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+
+  test('the factory saves its own copy through the phone, also from the home screen where printing does nothing', async ({
+    page,
+  }) => {
+    await phoneShare(page, 0)
+    await mockApi(page)
+    await signIn(page, 'quotes/q1/print')
+    await page.getByRole('button', { name: 'خامات بالأسعار' }).click()
+    await expect(page.getByRole('button', { name: 'طباعة' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'تحميل PDF' }).click()
+    await expect.poll(async () => (await shared(page)).length).toBe(1)
+    const [file] = await shared(page)
+    expect(file).toMatchObject({ name: 'عرض 7 - خامات بالأسعار.pdf', type: 'application/pdf' })
+    expect(file.size).toBeGreaterThan(20_000)
+  })
+
+  test('when the phone wants a new press, the button says the file is ready', async ({ page }) => {
+    await phoneShare(page, 1)
+    await mockApi(page)
+    await signIn(page, 'quotes/q1/print')
+    await page.getByRole('button', { name: 'تحميل PDF' }).click()
+    await page.getByRole('button', { name: 'الملف جاهز، دوس عشان تحفظه' }).click()
+    await expect.poll(async () => (await shared(page)).map((f) => f.name)).toEqual(['عرض 7.pdf'])
+    await expect(page.getByRole('button', { name: 'تحميل PDF' })).toBeEnabled()
+  })
 })
