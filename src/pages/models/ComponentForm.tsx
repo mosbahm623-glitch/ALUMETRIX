@@ -23,6 +23,8 @@ type Props = {
   variables: Variable[] | null
   /** the numbers the model gives its formulas */
   modelVars: FormulaVar[]
+  /** the options picked on the model's quotes, for a component counted with one of them only */
+  quoteOptions: ListEntry[]
   options: VariableOption[] | null
   units: ListEntry[] | null
   onClose: () => void
@@ -37,6 +39,7 @@ export default function ComponentForm({
   items,
   variables,
   modelVars,
+  quoteOptions,
   options,
   units,
   onClose,
@@ -77,6 +80,15 @@ export default function ComponentForm({
         />
       </div>
       <QuantityField value={form.quantity} vars={formulaVars} onChange={(quantity) => setForm({ ...form, quantity })} />
+      {(quoteOptions.length > 0 || form.onlyOptionId) && (
+        <ChoiceSelect
+          label="يتحسب إمتى"
+          value={form.onlyOptionId}
+          entries={quoteOptions}
+          empty="دايمًا"
+          onChange={(onlyOptionId) => setForm({ ...form, onlyOptionId })}
+        />
+      )}
       <label className="field">
         <span>كود المكوّن (للمعادلات بعدين، اختياري)</span>
         <input value={form.code} dir="ltr" onChange={(e) => setForm({ ...form, code: e.target.value })} />

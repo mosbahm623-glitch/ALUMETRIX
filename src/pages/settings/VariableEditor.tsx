@@ -141,7 +141,7 @@ export default function VariableEditor({
           <label className="field">
             <span>النوع</span>
             <select value={form.kind} onChange={(e) => set({ kind: e.target.value as VariableKind, unitId: '' })}>
-              {KINDS.filter((k) => !input || k === 'number').map((k) => (
+              {KINDS.filter((k) => !input || k === 'number' || k === 'choice').map((k) => (
                 <option key={k} value={k}>
                   {KIND_TITLE[k]}
                 </option>
@@ -167,7 +167,7 @@ export default function VariableEditor({
                 onChange={(e) =>
                   set({
                     source: e.target.value as VariableSource,
-                    kind: e.target.value === 'input' ? 'number' : form.kind,
+                    kind: e.target.value === 'input' && form.kind !== 'choice' ? 'number' : form.kind,
                     sizeRole: '',
                   })
                 }
@@ -179,7 +179,7 @@ export default function VariableEditor({
                 ))}
               </select>
             </label>
-            {input && (
+            {input && form.kind === 'number' && (
               <label className="field">
                 <span>مقاس الشباك نفسه؟</span>
                 <select value={form.sizeRole} onChange={(e) => set({ sizeRole: e.target.value as SizeRole | '' })}>

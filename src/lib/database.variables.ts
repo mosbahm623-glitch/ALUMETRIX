@@ -69,6 +69,8 @@ type SnapshotVariable = {
   value: string | null
   min: number | null
   max: number | null
+  /** the options of a choice made on the quote (not there in older copies) */
+  options?: { id: string; name: string }[] | null
 }
 type SnapshotComponent = {
   id: string
@@ -76,6 +78,8 @@ type SnapshotComponent = {
   notes: string | null
   /** not there in copies taken before quantities existed */
   quantity?: string | null
+  /** counted only when this option was picked on the quote; empty: always (as in older copies) */
+  only?: { variable_id: string; option_id: string } | null
   type: { id: string; name: string }
   item: { id: string; code: string; name: string } | null
   values: { variable_id: string; code: string; name: string; kind: VariableKind; unit: string | null; value: string }[]

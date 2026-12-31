@@ -9,12 +9,14 @@ type ModelComponentRow = {
   notes: string | null
   /** for one window, as typed: a number or a formula */
   quantity: string | null
+  /** counted only when this option is picked on the quote */
+  only_option_id: string | null
   created_at: string
 }
 type ComponentValue = { variable_id: string; value: string }
 export type ModelComponentListRow = Pick<
   ModelComponentRow,
-  'id' | 'model_id' | 'component_type_id' | 'material_id' | 'code' | 'notes' | 'quantity'
+  'id' | 'model_id' | 'component_type_id' | 'material_id' | 'code' | 'notes' | 'quantity' | 'only_option_id'
 > & {
   component_type_name: string
   material_code: string | null
@@ -30,6 +32,7 @@ export type SaveComponentArgs = {
   p_values: ComponentValue[]
   p_code: string | null
   p_quantity: string | null
+  p_only_option: string | null
 }
 
 type Table<Row, Insert> = { Row: Row; Insert: Insert; Update: Partial<Insert>; Relationships: [] }
