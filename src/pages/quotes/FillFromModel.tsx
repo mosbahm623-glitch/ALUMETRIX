@@ -6,7 +6,7 @@ import { useAsync } from '../../lib/core/useAsync'
 import { money, num } from '../../lib/core/format'
 import { useList } from '../../lib/lists/useList'
 import type { ModelSnapshot } from '../../lib/database.variables'
-import { addFilledLines, fetchItemPrices, fillRows } from '../../lib/quotes/fill'
+import { fetchItemPrices, fillQuote, fillRows } from '../../lib/quotes/fill'
 import { windowSize } from '../../lib/core/formula'
 import type { Line, Quote } from '../../lib/quotes/quotes'
 import { fetchSettings } from '../../lib/settings/settings'
@@ -30,16 +30,19 @@ type Props = {
 export default function FillFromModel({ quote, components, inputs, lines, taxRate, onClose, onChanged }: Props) {
   const settings = useAsync(fetchSettings)
   const colors = useList('colors')
-  // null until the person picks one: the factory's base colour
+  // the lines the model gave before (replaced now), and the ones added by hand (left as they are)
+  const before = lines.filter((l) => l.component_id !== null)
+  const byHand = lines.filter((l) => l.component_id === null)
+  // null until the person picks one: the colour used before, else the factory's base colour
   const [picked, setPicked] = useState<string | null>(null)
-  const colorId = picked ?? settings.data?.base_color_id ?? ''
+  const colorId = picked ?? before.find((l) => l.color_id)?.color_id ?? settings.data?.base_color_id ?? ''
   const itemIds = components.flatMap((c) => (c.item ? [c.item.id] : [])).join(',')
   const loadPrices = useCallback(
     () => fetchItemPrices(itemIds ? itemIds.split(',') : [], colorId || null),
     [itemIds, colorId],
   )
   const prices = useAsync(loadPrices)
-  // rows the person switched from how they start: on, or off when the item is on the quote already
+  // rows the person switched from how they start: on, or off when the item was added by hand already
   const [switched, setSwitched] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +50,7 @@ export default function FillFromModel({ quote, components, inputs, lines, taxRat
   const size = windowSize(quote.width_cm, quote.height_cm)
   const vars = snapshotFormulaVars(quote.model_snapshot, inputs)
   const rows = fillRows(components, size, vars, settings.data?.waste_percent ?? 0, prices.data ?? [])
-  const onQuote = (itemId?: string) => lines.some((l) => l.material_id === itemId)
+  const onQuote = (itemId?: string) => byHand.some((l) => l.material_id === itemId)
   const chosen = rows.filter((r) => !r.problem && onQuote(r.item?.id) === switched.includes(r.id))
   const one = chosen.reduce((sum, r) => sum + r.value, 0)
   const all = one * quote.window_count
@@ -63,7 +66,7 @@ export default function FillFromModel({ quote, components, inputs, lines, taxRat
   }
   async function add() {
     if (chosen.length === 0) return setError('مفيش مكوّن متعلّم عشان يتضاف')
-    if (await run(addFilledLines(quote.id, chosen, colorId || null), 'ما اتضافتش، جرّب تاني')) onClose()
+    if (await run(fillQuote(quote.id, chosen, colorId || null), 'ما اتضافتش، جرّب تاني')) onClose()
   }
 
   return (
@@ -100,6 +103,12 @@ export default function FillFromModel({ quote, components, inputs, lines, taxRat
             void add()
           }}
         >
+          {before.length > 0 && (
+            <p className="muted small">
+              الخامات اللي دخلت من الموديل قبل كده هتتبدّل بدول. لو كنت عدّلت فيها كمية أو سعر بإيدك، هيرجع للمحسوب ولسعر
+              القايمة. الخامات اللي ضفتها بنفسك مش هتتغير.
+            </p>
+          )}
           {rows.some((r) => r.needsColor) && (
             <ChoiceSelect label="اللون" value={colorId} entries={colors.data} onChange={setPicked} />
           )}
@@ -164,7 +173,12 @@ export default function FillFromModel({ quote, components, inputs, lines, taxRat
               </tfoot>
             </table>
           </div>
-          <FormActions busy={busy} error={error} onCancel={onClose} submitLabel={`ضيف ${chosen.length} للعرض`} />
+          <FormActions
+            busy={busy}
+            error={error}
+            onCancel={onClose}
+            submitLabel={before.length > 0 ? `حدّث خامات العرض (${chosen.length})` : `ضيف ${chosen.length} للعرض`}
+          />
         </form>
       )}
     </Dialog>

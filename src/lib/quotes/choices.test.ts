@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ModelSnapshot } from '../database.variables'
-import { chosenComponents, leftoverLines } from './choices'
+import { chosenComponents, missingParts } from './choices'
 
 const comp = (id: string, option?: string) => ({
   id,
@@ -16,8 +16,8 @@ const ids = (list: { id: string }[]) => list.map((c) => c.id)
 
 describe('chosenComponents', () => {
   it('counts the common components and the ones of the choice made', () => {
-    const { counted, others, missing } = chosenComponents(snapshot, pick('o2'))
-    expect([ids(counted), ids(others), missing]).toEqual([['frame', 'double'], ['single'], []])
+    const { counted, missing } = chosenComponents(snapshot, pick('o2'))
+    expect([ids(counted), missing]).toEqual([['frame', 'double'], []])
   })
   it('names the choice that is not made yet', () => {
     const { counted, missing } = chosenComponents(snapshot, [])
@@ -29,17 +29,21 @@ describe('chosenComponents', () => {
   })
 })
 
-describe('leftoverLines', () => {
-  const lines = ['frame', 'single', 'double', 'by-hand'].map((id) => ({ material_id: `item-${id}` }))
-  it('finds the lines of the other choice only', () => {
-    expect(leftoverLines(snapshot, pick('o2'), lines)).toEqual([{ material_id: 'item-single' }])
-    expect(leftoverLines(snapshot, [], lines)).toEqual([])
+describe('missingParts', () => {
+  const filled = (id: string) => ({ component_id: id, material_id: `item-${id}` })
+  it('names the components with no line, for the choice made only', () => {
+    expect(missingParts(snapshot, pick('o2'), [filled('frame')])).toEqual(['double'])
+    expect(missingParts(snapshot, pick('o2'), [filled('frame'), filled('double')])).toEqual([])
   })
-  it('leaves an item that both choices use', () => {
-    const shared = {
-      ...snapshot,
-      components: [comp('x', 'o1'), { ...comp('x', 'o2'), id: 'y' }],
-    } as unknown as ModelSnapshot
-    expect(leftoverLines(shared, pick('o2'), [{ material_id: 'item-x' }])).toEqual([])
+  it('takes a line added by hand with the same item', () => {
+    expect(
+      missingParts(snapshot, pick('o1'), [filled('frame'), { component_id: null, material_id: 'item-single' }]),
+    ).toEqual([])
+  })
+  it('names a choice not made', () => {
+    expect(missingParts(snapshot, [], [filled('frame')])).toEqual(['اختيار نوع الزجاج'])
+  })
+  it('says nothing for a model with no components', () => {
+    expect(missingParts({ variables: [], components: [] } as unknown as ModelSnapshot, [], [])).toEqual([])
   })
 })

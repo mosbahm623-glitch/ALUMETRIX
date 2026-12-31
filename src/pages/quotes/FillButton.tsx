@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Calculator } from 'lucide-react'
-import { chosenComponents, leftoverLines } from '../../lib/quotes/choices'
-import { deleteLine, type Line, type Quote } from '../../lib/quotes/quotes'
+import { chosenComponents } from '../../lib/quotes/choices'
+import type { Line, Quote } from '../../lib/quotes/quotes'
 import type { ModelSnapshot } from '../../lib/database.variables'
 import FillFromModel from './FillFromModel'
 
@@ -10,42 +10,40 @@ type Props = {
   /** what was typed or picked for the model's inputs */
   inputs: { variable_id: string; value: string }[]
   lines: Line[]
+  outOfDate: boolean
+  /** what the model asks for and the quote does not have */
+  gaps: string[]
   taxRate: number
   onEdit: () => void
   onChanged: () => void
 }
 
 /** Opens the model's quantities for this window; with a size or a choice still missing, asks for it instead. */
-export default function FillButton({ quote, inputs, lines, taxRate, onEdit, onChanged }: Props) {
+export default function FillButton({ quote, inputs, lines, outOfDate, gaps, taxRate, onEdit, onChanged }: Props) {
   const [open, setOpen] = useState(false)
-  const [failed, setFailed] = useState(false)
   const { width_cm, height_cm, model_snapshot } = quote
   const { counted, missing } = chosenComponents(model_snapshot, inputs)
   const sizes = [width_cm === null && 'العرض', height_cm === null && 'الارتفاع'].filter(Boolean).join(' و')
   const asks = [sizes && `اكتب ${sizes}`, missing.length > 0 && `اختار ${missing.join(' و')}`]
     .filter(Boolean)
     .join(' و')
-  const leftover = leftoverLines(model_snapshot, inputs, lines)
-
-  async function removeLeftover() {
-    const results = await Promise.all(leftover.map((l) => deleteLine(l.id)))
-    setFailed(results.some((r) => r.error))
-    onChanged()
-  }
+  const filled = lines.some((l) => l.component_id !== null)
 
   return (
     <div className="page-stack">
-      {leftover.length > 0 && (
-        <div className="msg msg-error" role="alert">
-          <p>لسه في العرض {leftover.map((l) => l.name).join(' و')}، وده مش مع اختيارك الحالي، ومحسوب في الإجمالي.</p>
-          <button className="btn btn-ghost btn-sm" onClick={() => void removeLeftover()}>
-            شيله من العرض
-          </button>
-          {failed && <p>ما اتشالش، جرّب تاني</p>}
-        </div>
+      {outOfDate && (
+        <p className="msg msg-error" role="alert">
+          المقاس أو الاختيارات أو الموديل اتغيروا بعد ما الخامات دخلت العرض، فالكميات والسعر قديمين ومش هينفع يتعتمد.
+          دوس «أعد الحساب من الموديل».
+        </p>
+      )}
+      {!outOfDate && lines.length > 0 && gaps.length > 0 && (
+        <p className="msg msg-error" role="alert">
+          ناقص من العرض، ومش محسوب في الإجمالي: {gaps.join('، ')}.
+        </p>
       )}
       <button className="btn btn-primary fill-btn" onClick={() => setOpen(true)}>
-        <Calculator size={18} aria-hidden="true" /> املأ من الموديل
+        <Calculator size={18} aria-hidden="true" /> {filled ? 'أعد الحساب من الموديل' : 'املأ من الموديل'}
       </button>
       {open && asks && (
         <div className="msg msg-error" role="alert">

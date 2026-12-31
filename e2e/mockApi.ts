@@ -202,6 +202,7 @@ const QUOTE = {
   height_cm: 120,
   window_count: 1,
   sash_count: null,
+  issued_details: null as object | null,
   notes: null,
   status: 'draft',
   issued_at: null,
@@ -212,6 +213,13 @@ const QUOTE = {
   net_total: 1200,
   tax_total: 168,
   price_display: 'net_plus_tax',
+}
+
+/** What the quote was issued with; the customer list and the settings have changed since. */
+const ISSUED_DETAILS = {
+  company: 'مصنع يوم الاعتماد',
+  info: { company_phone: '0211111111', company_address: null, tax_number: null, quote_terms: 'شروط يوم الاعتماد' },
+  customer: { name: 'أحمد سمير', phone: '0100', address: null },
 }
 
 const SNAPSHOT = {
@@ -325,7 +333,10 @@ const LINES = [
     code: 'S-100',
     name: 'حلق جرار',
     unit: 'm',
+    color_id: null,
     color_name: null,
+    component_id: null as string | null,
+    out_of_date: false,
     supplier_name: null,
     supplier_method: 'general',
     price_includes_tax: false,
@@ -370,6 +381,8 @@ type Options = {
   longItem?: boolean
   /** the quote's model has a choice made on the quote, and this one is picked (null: none yet) */
   pane?: 'one' | 'two' | null
+  /** the quote's line came from the model, worked out for another size */
+  oldLine?: boolean
   /** the quote's model has quantities on its components */
   fill?: boolean
   /** the quote has no width and height yet */
@@ -529,12 +542,15 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
         window_count: options.windows ?? 1,
         ...(options.noSize && { width_cm: null, height_cm: null }),
       }
-      const quote = options.issued ? { ...counted, status: 'issued', issued_at: '2026-12-08T11:00:00Z' } : counted
+      const quote = options.issued
+        ? { ...counted, status: 'issued', issued_at: '2026-12-08T11:00:00Z', issued_details: ISSUED_DETAILS }
+        : counted
       return json(route, single ? quote : [quote])
     }
     if (path.endsWith('/quote_input_values') && options.pane)
       return json(route, [{ variable_id: 'pane', value: options.pane }])
-    if (path.endsWith('/quote_line_list')) return json(route, LINES)
+    if (path.endsWith('/quote_line_list'))
+      return json(route, options.oldLine ? [{ ...LINES[0], component_id: 'mP', out_of_date: true }] : LINES)
     return json(route, single ? null : [])
   })
   return sent
