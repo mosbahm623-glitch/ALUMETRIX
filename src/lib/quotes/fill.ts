@@ -1,6 +1,7 @@
 import { supabase } from '../supabase'
 import type { ModelSnapshot } from '../database.variables'
-import { evaluate, type WindowSize } from '../core/formula'
+import { numberOrNull } from '../core/format'
+import { evaluate, mergeVars, readable, type FormulaVar, type WindowSize } from '../core/formula'
 import { lineErrorText, type NewLine } from './quotes'
 
 /** What one item would cost on a quote line now, or why it can't be on one. */
@@ -21,6 +22,7 @@ export type FillRow = {
   id: string
   component: string
   item: { id: string; code: string; name: string } | null
+  /** as people read it: the variables by their names */
   formula: string | null
   /** the waste percent added to the formula's result (profiles only), 0 for the rest */
   waste: number
@@ -34,6 +36,12 @@ export type FillRow = {
 
 const round = (n: number, digits: number) => Math.round((n + Number.EPSILON) * 10 ** digits) / 10 ** digits
 
+/** A component's own numbers in the frozen copy. */
+const ownVars = (c: ModelSnapshot['components'][number]): FormulaVar[] =>
+  c.values
+    .filter((v) => v.kind === 'number')
+    .map((v) => ({ code: v.code, name: v.name, unit: v.unit, value: numberOrNull(v.value) }))
+
 /**
  * The model's components worked out for one window. A formula gives the quantity in the item's usage unit; profiles get
  * the waste percent; the result is turned into the unit the item is bought and priced in, to two decimals.
@@ -41,17 +49,19 @@ const round = (n: number, digits: number) => Math.round((n + Number.EPSILON) * 1
 export function fillRows(
   components: ModelSnapshot['components'],
   size: WindowSize,
+  modelVars: FormulaVar[],
   wastePercent: number,
   prices: ItemPrice[],
 ): FillRow[] {
   return components.map((c) => {
     const p = prices.find((x) => x.material_id === c.item?.id)
+    const vars = mergeVars(modelVars, ownVars(c))
     const waste = p?.has_bar ? wastePercent : 0
     const row = {
       id: c.id,
       component: c.type.name,
       item: c.item,
-      formula: c.quantity ?? null,
+      formula: c.quantity ? readable(c.quantity, vars) : null,
       waste,
       quantity: 0,
       unit: p?.unit ?? '',
@@ -62,8 +72,8 @@ export function fillRows(
     }
     const left = (problem: string) => ({ ...row, problem })
     if (!c.item) return left('مالوش صنف من المكتبة')
-    if (!row.formula) return left('مالوش كمية في الموديل')
-    const result = evaluate(row.formula, size)
+    if (!c.quantity) return left('مالوش كمية في الموديل')
+    const result = evaluate(c.quantity, size, vars)
     if ('error' in result) return left(result.error)
     if (!p) return left('الصنف مش موجود')
     if (p.conversion_factor === null) return left(lineErrorText('item has no conversion factor'))

@@ -10,7 +10,8 @@ import { addFilledLines, fetchItemPrices, fillRows } from '../../lib/quotes/fill
 import { windowSize } from '../../lib/core/formula'
 import type { Line, Quote } from '../../lib/quotes/quotes'
 import { fetchSettings } from '../../lib/settings/settings'
-import { refreshQuoteModel } from '../../lib/variables/variables'
+import { snapshotFormulaVars } from '../../lib/variables/formulaVars'
+import { fetchQuoteInputs, refreshQuoteModel } from '../../lib/variables/variables'
 
 type Props = {
   quote: Quote & { width_cm: number; height_cm: number; model_snapshot: ModelSnapshot }
@@ -26,6 +27,7 @@ type Props = {
 export default function FillFromModel({ quote, lines, taxRate, onClose, onChanged }: Props) {
   const components = quote.model_snapshot.components
   const settings = useAsync(fetchSettings)
+  const inputs = useAsync(useCallback(() => fetchQuoteInputs(quote.id), [quote.id]))
   const colors = useList('colors')
   // null until the person picks one: the factory's base colour
   const [picked, setPicked] = useState<string | null>(null)
@@ -41,8 +43,9 @@ export default function FillFromModel({ quote, lines, taxRate, onClose, onChange
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const size = windowSize(quote.width_cm, quote.height_cm, quote.window_count)
-  const rows = fillRows(components, size, settings.data?.waste_percent ?? 0, prices.data ?? [])
+  const size = windowSize(quote.width_cm, quote.height_cm)
+  const vars = snapshotFormulaVars(quote.model_snapshot, inputs.data ?? [])
+  const rows = fillRows(components, size, vars, settings.data?.waste_percent ?? 0, prices.data ?? [])
   const onQuote = (itemId?: string) => lines.some((l) => l.material_id === itemId)
   const chosen = rows.filter((r) => !r.problem && onQuote(r.item?.id) === switched.includes(r.id))
   const one = chosen.reduce((sum, r) => sum + r.value, 0)
@@ -84,10 +87,10 @@ export default function FillFromModel({ quote, lines, taxRate, onClose, onChange
           </button>
           {error && <p className="msg msg-error">{error}</p>}
         </div>
-      ) : settings.loading || prices.loading ? (
+      ) : settings.loading || prices.loading || inputs.loading ? (
         <p className="muted">بيحسب...</p>
-      ) : settings.failed || !settings.data || prices.failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب الأسعار، جرّب تاني</p>
+      ) : settings.failed || !settings.data || prices.failed || inputs.failed ? (
+        <p className="msg msg-error">ما قدرناش نجيب بيانات الحساب، جرّب تاني</p>
       ) : (
         <form
           className="form"

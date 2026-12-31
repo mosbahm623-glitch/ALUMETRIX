@@ -22,14 +22,15 @@ const price = (material_id: string, net_price: number | null, patch: Partial<Ite
   problem: null,
   ...patch,
 })
-const size = windowSize(120, 120, 2)
-const only = (c: ModelSnapshot['components'][number], p: ItemPrice[], waste = 5) => fillRows([c], size, waste, p)[0]
+const size = windowSize(120, 120)
+const only = (c: ModelSnapshot['components'][number], p: ItemPrice[], waste = 5) => fillRows([c], size, [], waste, p)[0]
 
 describe('fillRows', () => {
   it('a whole window by hand: waste on the profile only, quantities for one window', () => {
     const rows = fillRows(
       [comp('P', 'المحيط'), comp('G', 'العرض × الارتفاع'), comp('H', '3'), comp('S', 'المحيط')],
       size,
+      [],
       5,
       [price('P', 235, { has_bar: true }), price('G', 320), price('H', 65), price('S', 45)],
     )
@@ -57,5 +58,27 @@ describe('fillRows', () => {
       quantity: 0,
     })
     expect(only(comp('A', '1'), [price('A', null, { problem: 'material is stopped' })]).problem).toBe('الصنف ده متوقف.')
+  })
+  it("uses the model's numbers and the component's own (which come first), and shows them by name", () => {
+    const vars = [
+      { code: 'sash_count', name: 'عدد الضلف', unit: null, value: 2 },
+      { code: 'cut', name: 'خصم', unit: 'متر', value: 0.5 },
+      { code: 'handles', name: 'المقابض', unit: null, value: null },
+    ]
+    const row = (c: ModelSnapshot['components'][number]) => fillRows([c], size, vars, 0, [price('A', 10)])[0]
+    // made-up numbers: (1.2 - 0.5) × 2
+    expect(row(comp('A', '(العرض - cut) × sash_count'))).toMatchObject({
+      quantity: 1.4,
+      formula: '(العرض - خصم) × عدد الضلف',
+    })
+    const own = { variable_id: 'v', code: 'cut', name: 'خصم المكوّن', kind: 'number' as const, unit: null, value: '0.2' }
+    expect(row({ ...comp('A', '(العرض - cut) × sash_count'), values: [own] })).toMatchObject({
+      quantity: 2,
+      formula: '(العرض - خصم المكوّن) × عدد الضلف',
+    })
+    expect(row(comp('A', 'handles × 2')).problem).toBe('"المقابض" لسه مالوش قيمة')
+  })
+  it('refuses a formula that multiplies by the number of windows, which the quote does itself', () => {
+    expect(only(comp('A', 'المحيط × العدد'), [price('A', 10)]).problem).toContain('شيل "العدد"')
   })
 })

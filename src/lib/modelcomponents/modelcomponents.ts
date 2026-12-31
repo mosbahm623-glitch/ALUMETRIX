@@ -1,7 +1,7 @@
 import { supabase } from '../supabase'
 import type { ModelComponentListRow, SaveComponentArgs } from '../database.components'
 import { textOrNull } from '../core/format'
-import { formulaError } from '../core/formula'
+import { formulaError, type FormulaVar } from '../core/formula'
 import { plainValueArgs, shownValue, type VarValues, type Variable, type VariableOption } from '../variables/variables'
 
 export type ModelComponent = ModelComponentListRow
@@ -41,13 +41,15 @@ export function componentArgs(
   form: ComponentForm,
   modelId: string,
   variables: Variable[],
+  /** the numbers its quantity may use */
+  formulaVars: FormulaVar[],
   id?: string,
 ): { error: string } | { args: SaveComponentArgs } {
   if (!form.typeId) return { error: 'اختار نوع المكوّن' }
   const code = form.code.trim()
   if (code && !/^[a-z][a-z0-9_]{0,39}$/.test(code)) return { error: 'كود المكوّن حروف إنجليزي صغيرة وأرقام و _' }
   const quantity = form.quantity.trim()
-  const wrong = quantity ? formulaError(quantity) : null
+  const wrong = quantity ? formulaError(quantity, formulaVars) : null
   if (wrong) return { error: `الكمية: ${wrong}` }
   const built = plainValueArgs(variables, form.values)
   if ('error' in built) return built

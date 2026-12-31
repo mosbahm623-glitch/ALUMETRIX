@@ -25,12 +25,12 @@ const val = (value: string) => ({ value, min: '', max: '' })
 
 describe('componentArgs', () => {
   it('needs a type', () => {
-    expect(componentArgs(emptyComponentForm(), 'm', [])).toEqual({ error: 'اختار نوع المكوّن' })
+    expect(componentArgs(emptyComponentForm(), 'm', [], [])).toEqual({ error: 'اختار نوع المكوّن' })
   })
 
   it('builds the call: trimmed values, blank ones dropped, no item as null, new component has no id', () => {
     const f = form({ notes: '  ', values: { p1: val(' 6 '), p2: val('  ') } })
-    expect(componentArgs(f, 'm', [thickness, finish])).toEqual({
+    expect(componentArgs(f, 'm', [thickness, finish], [])).toEqual({
       args: {
         p_id: null,
         p_model: 'm',
@@ -45,35 +45,44 @@ describe('componentArgs', () => {
   })
 
   it('keeps the id when editing, the chosen item and the code', () => {
-    const built = componentArgs(form({ materialId: 'item1', notes: ' ملاحظة ', code: ' glass1 ' }), 'm', [], 'c1')
+    const built = componentArgs(form({ materialId: 'item1', notes: ' ملاحظة ', code: ' glass1 ' }), 'm', [], [], 'c1')
     expect(built).toMatchObject({ args: { p_id: 'c1', p_material: 'item1', p_notes: 'ملاحظة', p_code: 'glass1' } })
   })
 
   it('keeps a quantity as typed, and refuses one it cannot read', () => {
-    expect(componentArgs(form({ quantity: ' المحيط × 1.1 ' }), 'm', [])).toMatchObject({
+    expect(componentArgs(form({ quantity: ' المحيط × 1.1 ' }), 'm', [], [])).toMatchObject({
       args: { p_quantity: 'المحيط × 1.1' },
     })
-    expect(componentArgs(form({ quantity: 'المحيط ×' }), 'm', [])).toEqual({
+    expect(componentArgs(form({ quantity: 'المحيط ×' }), 'm', [], [])).toEqual({
       error: 'الكمية: المعادلة ناقصة أو مكتوبة غلط',
     })
   })
 
+  it('takes a formula over the variables it is given, and refuses a code that is not one of them', () => {
+    const f = form({ quantity: 'sash_count × 2' })
+    const sashes = { code: 'sash_count', name: 'عدد الضلف', unit: null, value: 2 }
+    expect(componentArgs(f, 'm', [], [sashes])).toMatchObject({ args: { p_quantity: 'sash_count × 2' } })
+    expect(componentArgs(f, 'm', [], [])).toEqual({
+      error: 'الكمية: "sash_count" مش متعرّف أو مالوش قيمة في الموديل',
+    })
+  })
+
   it('refuses a bad code', () => {
-    expect('error' in componentArgs(form({ code: 'Glass 1' }), 'm', [])).toBe(true)
+    expect('error' in componentArgs(form({ code: 'Glass 1' }), 'm', [], [])).toBe(true)
   })
 
   it('refuses text in a number variable, naming it', () => {
-    expect(componentArgs(form({ values: { p1: val('ست') } }), 'm', [thickness])).toEqual({
+    expect(componentArgs(form({ values: { p1: val('ست') } }), 'm', [thickness], [])).toEqual({
       error: '"خاصية p1" لازم يكون رقم',
     })
   })
 
   it('refuses a missing required value', () => {
-    expect(componentArgs(form(), 'm', [variable('p3', 'text', true)])).toEqual({ error: '"خاصية p3" مطلوب' })
+    expect(componentArgs(form(), 'm', [variable('p3', 'text', true)], [])).toEqual({ error: '"خاصية p3" مطلوب' })
   })
 
   it('ignores values typed for a variable the type does not show', () => {
-    expect(componentArgs(form({ values: { p9: val('x') } }), 'm', [thickness])).toMatchObject({
+    expect(componentArgs(form({ values: { p9: val('x') } }), 'm', [thickness], [])).toMatchObject({
       args: { p_values: [] },
     })
   })

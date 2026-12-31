@@ -1,11 +1,39 @@
 import { useRef } from 'react'
 import { num } from '../../lib/core/format'
-import { evaluate, SIZE_NAMES, windowSize } from '../../lib/core/formula'
+import {
+  evaluate,
+  formulaError,
+  readable,
+  ROUNDINGS,
+  SIZE_NAMES,
+  windowSize,
+  type FormulaVar,
+} from '../../lib/core/formula'
 
 const EXAMPLE = { width: 120, height: 120 }
+const SIGNS = ['+', '−', '×', '÷', '(', ')']
 
-/** The quantity of a component: a number or a formula, with buttons for the size names and what it gives on a window. */
-export default function QuantityField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+type Props = {
+  value: string
+  onChange: (value: string) => void
+  /** the numbers of the model and of the component that the formula may use */
+  vars: FormulaVar[]
+}
+
+/** What the formula gives on the example window, or what is wrong with it. */
+function preview(value: string, vars: FormulaVar[]): { wrong: boolean; text: string } {
+  const wrong = formulaError(value, vars)
+  if (wrong) return { wrong: true, text: wrong }
+  const result = evaluate(value, windowSize(EXAMPLE.width, EXAMPLE.height), vars)
+  if ('value' in result)
+    return { wrong: false, text: `على شباك ${EXAMPLE.width} × ${EXAMPLE.height} سم تطلع ${num(result.value)}` }
+  return vars.some((v) => v.value === null)
+    ? { wrong: false, text: 'فيها قيمة بتتكتب مع كل عرض، فالنتيجة هتظهر في العرض' }
+    : { wrong: true, text: result.error }
+}
+
+/** The quantity of a component: a number or a formula, with buttons for what it may use and what it gives. */
+export default function QuantityField({ value, onChange, vars }: Props) {
   const input = useRef<HTMLInputElement>(null)
   // the word goes at the end, and typing goes on after it
   function add(word: string) {
@@ -16,7 +44,19 @@ export default function QuantityField({ value, onChange }: { value: string; onCh
       el?.setSelectionRange(el.value.length, el.value.length)
     })
   }
-  const result = value.trim() ? evaluate(value, windowSize(EXAMPLE.width, EXAMPLE.height, 1)) : null
+  const button = (label: string, word = label) => (
+    <button
+      key={word}
+      type="button"
+      className="btn btn-ghost btn-sm"
+      aria-label={`ضيف ${label} للكمية`}
+      onClick={() => add(word)}
+    >
+      {label}
+    </button>
+  )
+  const named = readable(value, vars)
+  const result = value.trim() ? preview(value, vars) : null
   return (
     <div>
       <label className="field">
@@ -29,28 +69,22 @@ export default function QuantityField({ value, onChange }: { value: string; onCh
         />
       </label>
       <div className="insert-row">
-        {[...SIZE_NAMES, '×', '+'].map((word) => (
-          <button
-            key={word}
-            type="button"
-            className="btn btn-ghost btn-sm"
-            aria-label={`ضيف ${word} للكمية`}
-            onClick={() => add(word)}
-          >
-            {word}
-          </button>
-        ))}
+        {SIZE_NAMES.map((name) => button(name))}
+        {SIGNS.map((sign) => button(sign))}
+        {ROUNDINGS.map((r) => button(`تقريب ${r}`, `${r}(`))}
       </div>
-      {result && (
-        <p className={'error' in result ? 'price-change' : 'muted small'}>
-          {'error' in result
-            ? result.error
-            : `على شباك ${EXAMPLE.width} × ${EXAMPLE.height} سم تطلع ${num(result.value)}`}
-        </p>
+      {vars.length > 0 && (
+        <div className="insert-row">
+          {vars.map((v) =>
+            button(`${v.name}${v.value === null ? '' : ` = ${v.value}`}${v.unit ? ` ${v.unit}` : ''}`, v.code),
+          )}
+        </div>
       )}
+      {named !== value && <p className="muted small">{named}</p>}
+      {result && <p className={result.wrong ? 'price-change' : 'muted small'}>{result.text}</p>}
       <p className="muted small">
-        الأطوال بالمتر. نسبة الهدر اللي في الإعدادات بتتضاف على القطاع لوحدها، وإجمالي العرض بيتضرب في عدد الشبابيك
-        لوحده.
+        الأطوال بالمتر، وأي متغير بيدخل برقمه زي ما هو مكتوب من غير تحويل: خصم 4.5 سم يتكتب 0.045. نسبة الهدر اللي في
+        الإعدادات بتتضاف على القطاع لوحدها، وإجمالي العرض بيتضرب في عدد الشبابيك لوحده.
       </p>
     </div>
   )

@@ -53,6 +53,30 @@ test("adds a component: a type, an item from the library and its type's properti
     })
 })
 
+test("a quantity may use the model's numbers, by name, and is saved with their codes", async ({ page }) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'models')
+  await page.getByRole('button', { name: 'المكونات' }).click()
+  await page.getByRole('button', { name: 'مكوّن جديد' }).click()
+  await page.getByLabel('نوع المكوّن').selectOption({ label: 'زجاج' })
+  // the window's own width is offered as a size, and a variable of doors is not offered for a window
+  await expect(page.getByRole('button', { name: /ضيف نقط القفل/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'ضيف العرض للكمية', exact: true }).click()
+  await page.getByRole('button', { name: 'ضيف × للكمية' }).click()
+  await page.getByRole('button', { name: 'ضيف عدد الضلف = 2 للكمية' }).click()
+  await expect(page.getByText('العرض × عدد الضلف', { exact: true })).toBeVisible()
+  await expect(page.getByText('على شباك 120 × 120 سم تطلع 2.4')).toBeVisible()
+  const quantity = page.getByLabel(/الكمية لشباك واحد/)
+  await quantity.fill('المحيط × العدد')
+  await expect(page.getByText(/شيل "العدد"/)).toBeVisible()
+  await quantity.fill('handles × 2')
+  await expect(page.getByText(/النتيجة هتظهر في العرض/)).toBeVisible()
+  await quantity.fill('لأعلى(العرض × sash_count)')
+  await expect(page.getByText('على شباك 120 × 120 سم تطلع 3')).toBeVisible()
+  await page.getByRole('button', { name: 'حفظ' }).click()
+  await expect.poll(() => JSON.stringify(sent)).toContain('"p_quantity":"لأعلى(العرض × sash_count)"')
+})
+
 test('settings: adds a component type and a variable of a type, without code changes', async ({ page }) => {
   const sent = await mockApi(page)
   await signIn(page, 'settings')
