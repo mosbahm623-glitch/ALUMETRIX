@@ -33,13 +33,15 @@ export const mergeVars = (model: FormulaVar[], own: FormulaVar[]) => [
 const plain = (word: string) => word.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/^ال/, '')
 const named = <T extends string>(names: readonly T[], word: string) => names.find((n) => plain(n) === plain(word))
 
-const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)|([\u0621-\u064a]+)|([a-z][a-z0-9_]*)|([-+*/()]))/y
+/** Written after a number that is in centimetres; the number is then read in metres, like the sizes. */
+export const CM = 'سم'
+const TOKEN = /\s*(?:(\d+(?:\.\d+)?|\.\d+)(\s*سم(?![\u0621-\u064a]))?|([\u0621-\u064a]+)|([a-z][a-z0-9_]*)|([-+*/()]))/y
 
 type Result = { error: string } | { value: number }
 
 /**
- * A quantity as typed: a number ("3") or a formula ("المحيط × 1.1", "(العرض - side_cut) × sash_count"). Knows + - × ÷,
- * brackets, rounding, the size names and the codes of the variables given, and nothing else.
+ * A quantity as typed: a number ("3") or a formula ("المحيط × 1.1", "(العرض - 7.5 سم) × sash_count"). Knows + - × ÷,
+ * brackets, rounding, centimetres after a number, the size names and the codes of the variables given, and nothing else.
  */
 export function evaluate(text: string, size: WindowSize, vars: FormulaVar[]): Result {
   const source = latinDigits(text).replace(/[×X]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').trim()
@@ -49,12 +51,13 @@ export function evaluate(text: string, size: WindowSize, vars: FormulaVar[]): Re
     const at = TOKEN.lastIndex
     const m = TOKEN.exec(source)
     if (!m) return { error: `مش مفهوم: "${source.slice(at).trim()}"` }
-    const [, digits, word, code, sign] = m
-    if (digits) tokens.push(Number(digits))
+    const [, digits, cm, word, code, sign] = m
+    if (digits) tokens.push(cm ? Number(digits) / 100 : Number(digits))
     else if (word) {
       const name = named(SIZE_NAMES, word)
       const rounding = named(ROUNDINGS, word)
       if (plain(word) === 'عدد') return { error: 'شيل "العدد": الإجمالي بيتضرب في عدد الشبابيك لوحده' }
+      if (word === CM) return { error: 'اكتب الرقم قبل "سم"، زي 7.5 سم' }
       if (!name && !rounding) return { error: `"${word}" مش من متغيرات المقاس` }
       tokens.push(name ? size[name] : rounding!)
     } else if (code) {

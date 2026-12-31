@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { num } from '../../lib/core/format'
 import {
+  CM,
   evaluate,
   formulaError,
   readable,
@@ -11,7 +12,7 @@ import {
 } from '../../lib/core/formula'
 
 const EXAMPLE = { width: 120, height: 120 }
-const SIGNS = ['+', '−', '×', '÷', '(', ')']
+const SIGNS = ['+', '−', '×', '÷', '(', ')', CM]
 
 type Props = {
   value: string
@@ -65,7 +66,7 @@ export default function QuantityField({ value, onChange, vars }: Props) {
           ref={input}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="مثلاً: 3 أو المحيط × 1.1"
+          placeholder="مثلاً: 3 أو (العرض - 7.5 سم) × 2"
         />
       </label>
       <div className="insert-row">
@@ -83,8 +84,9 @@ export default function QuantityField({ value, onChange, vars }: Props) {
       {named !== value && <p className="muted small">{named}</p>}
       {result && <p className={result.wrong ? 'price-change' : 'muted small'}>{result.text}</p>}
       <p className="muted small">
-        الأطوال بالمتر، وأي متغير بيدخل برقمه زي ما هو مكتوب من غير تحويل: خصم 4.5 سم يتكتب 0.045. نسبة الهدر اللي في
-        الإعدادات بتتضاف على القطاع لوحدها، وإجمالي العرض بيتضرب في عدد الشبابيك لوحده.
+        العرض والارتفاع بيتحسبوا بالمتر. لو الرقم بالسم اكتب بعده «سم»، زي: العرض - 7.5 سم. أي متغير بيدخل برقمه زي ما
+        هو مكتوب من غير تحويل. نسبة الهدر اللي في الإعدادات بتتضاف على القطاع لوحدها، وإجمالي العرض بيتضرب في عدد
+        الشبابيك لوحده.
       </p>
     </div>
   )
