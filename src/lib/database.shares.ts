@@ -15,9 +15,8 @@ export type ShareRow = {
 /** What the drawing needs besides the size: product type and opening method (null with no model) and number of leaves. */
 export type QuoteShape = { product: string | null; opening: string | null; sashes: string | null }
 
-/** What the public gets for one link: the figures the printed sheet shows, nothing from inside the factory. */
-type SharedQuoteData = {
-  status: 'ok'
+/** The company's and the customer's details, kept on a quote when it is issued: later changes to them don't reach it. */
+export type IssuedDetails = {
   company: string | null
   info: {
     company_phone: string | null
@@ -26,6 +25,10 @@ type SharedQuoteData = {
     quote_terms: string | null
   } | null
   customer: { name: string; phone: string | null; address: string | null } | null
+}
+/** What the public gets for one link: the figures the printed sheet shows, nothing from inside the factory. */
+type SharedQuoteData = IssuedDetails & {
+  status: 'ok'
   quote: {
     number: number
     version: number

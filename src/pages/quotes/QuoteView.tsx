@@ -17,6 +17,7 @@ import {
   type Line,
 } from '../../lib/quotes/quotes'
 import { fetchQuoteInputs } from '../../lib/variables/variables'
+import { missingParts } from '../../lib/quotes/choices'
 import { shapeOf } from '../../lib/quotes/drawing'
 import AddLine from './AddLine'
 import FillButton from './FillButton'
@@ -60,6 +61,13 @@ export default function QuoteView({ id }: { id: string }) {
   const changed = q.total !== q.list_total
   const taxLines = taxes.data ?? []
   const mode = q.price_display
+  const outOfDate = (lines.data ?? []).some((l) => l.out_of_date)
+  // null until everything needed to know it is here: the quote can't be issued before that
+  const gaps = !q.model_snapshot
+    ? []
+    : lines.data && inputs.data
+      ? missingParts(q.model_snapshot, inputs.data, lines.data)
+      : null
 
   return (
     <div className="page-stack">
@@ -85,7 +93,11 @@ export default function QuoteView({ id }: { id: string }) {
               </button>
             )}
             {canEdit && (
-              <button className="btn btn-primary" onClick={() => setIssuing(true)} disabled={q.lines === 0}>
+              <button
+                className="btn btn-primary"
+                onClick={() => setIssuing(true)}
+                disabled={q.lines === 0 || gaps === null}
+              >
                 <Lock size={16} aria-hidden="true" /> اعتماد العرض
               </button>
             )}
@@ -137,11 +149,13 @@ export default function QuoteView({ id }: { id: string }) {
       )}
       {!draft && <p className="muted small">العرض ده معتمد ومقفول. لو محتاج تغيير، اعمل نسخة جديدة.</p>}
 
-      {canEdit && q.model_snapshot && lines.data && inputs.data && (
+      {canEdit && q.model_snapshot && lines.data && inputs.data && gaps && (
         <FillButton
           quote={{ ...q, model_snapshot: q.model_snapshot }}
           inputs={inputs.data}
           lines={lines.data}
+          outOfDate={outOfDate}
+          gaps={gaps}
           taxRate={taxLines.reduce((sum, t) => sum + t.rate, 0)}
           onEdit={() => setEditingHead(true)}
           onChanged={reload}
@@ -278,9 +292,11 @@ export default function QuoteView({ id }: { id: string }) {
         />
       )}
       {sharing && <ShareDialog quote={q} onClose={() => setSharing(false)} />}
-      {issuing && (
+      {issuing && gaps && (
         <IssueDialog
           quote={q}
+          outOfDate={outOfDate}
+          missing={gaps}
           onClose={() => setIssuing(false)}
           onIssued={() => {
             setIssuing(false)

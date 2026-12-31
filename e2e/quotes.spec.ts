@@ -164,15 +164,17 @@ test('fills a quote from its model: shows quantities and values first, then adds
   await dialog.getByLabel('زجاج').check()
   await dialog.getByRole('button', { name: 'ضيف 2 للعرض' }).click()
   await expect(dialog).toBeHidden()
-  const line = { quote_id: 'q1', supplier_id: null }
   expect(sent).toEqual([
     {
       method: 'POST',
-      path: '/rest/v1/quote_lines',
-      body: [
-        { ...line, material_id: 'mP', quantity: 5.67, color_id: 'k1' },
-        { ...line, material_id: 'mG', quantity: 1.8, color_id: null },
-      ],
+      path: '/rest/v1/rpc/fill_quote',
+      body: {
+        p_quote: 'q1',
+        p_lines: [
+          { component_id: 'mP', material_id: 'mP', quantity: 5.67, color_id: 'k1' },
+          { component_id: 'mG', material_id: 'mG', quantity: 1.8, color_id: null },
+        ],
+      },
     },
   ])
 })
@@ -181,7 +183,7 @@ test('with no width and height, filling asks for them instead of counting zero',
   const sent = await mockApi(page, { model: true, fill: true, noSize: true })
   await signIn(page, 'quotes/q1')
   await page.getByRole('button', { name: 'املأ من الموديل' }).click()
-  await expect(page.getByRole('alert')).toContainText('اكتب العرض والارتفاع الأول')
+  await expect(page.getByRole('alert').last()).toContainText('اكتب العرض والارتفاع الأول')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: 'اكتب المقاس' }).click()
   await expect(page.getByRole('dialog').getByLabel(/العرض/)).toBeVisible()
@@ -224,23 +226,53 @@ test('a choice not made yet is asked for before counting', async ({ page }) => {
   await mockApi(page, { model: true, pane: null })
   await signIn(page, 'quotes/q1')
   await page.getByRole('button', { name: 'املأ من الموديل' }).click()
-  await expect(page.getByRole('alert')).toContainText('اختار الزجاج الأول')
+  await expect(page.getByRole('alert').last()).toContainText('اختار الزجاج الأول')
   await page.getByRole('button', { name: 'اختار دلوقتي' }).click()
   await expect(page.getByRole('dialog').getByLabel('الزجاج')).toBeVisible()
 })
 
-test('counts only the components of the choice made, and offers to remove a line of the other one', async ({
-  page,
-}) => {
-  // the quote already has the item of the double glass, and single is picked
-  const sent = await mockApi(page, { model: true, pane: 'one' })
+test('counts only the components of the choice made', async ({ page }) => {
+  await mockApi(page, { model: true, pane: 'one' })
   await signIn(page, 'quotes/q1')
-  await expect(page.getByRole('alert')).toContainText('وده مش مع اختيارك الحالي')
   await page.getByRole('button', { name: 'املأ من الموديل' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('row', { name: /زجاج سنجل/ })).toContainText('1.8 متر مربع')
   await expect(dialog.getByText('زجاج دبل')).toHaveCount(0)
-  await dialog.getByRole('button', { name: 'إلغاء' }).click()
-  await page.getByRole('button', { name: 'شيله من العرض' }).click()
-  await expect.poll(() => sent.map((s) => s.method)).toEqual(['DELETE'])
+})
+
+test('after the size changed the quote says so, cannot be issued, and is worked out again in place', async ({
+  page,
+}) => {
+  const sent = await mockApi(page, { model: true, fill: true, oldLine: true })
+  await signIn(page, 'quotes/q1')
+  await expect(page.getByRole('alert')).toContainText('الكميات والسعر قديمين')
+  await page.getByRole('button', { name: 'اعتماد العرض' }).click()
+  await expect(page.getByRole('dialog')).toContainText('محسوبة لمقاس أو اختيار تاني')
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'اعتماد', exact: true })).toBeDisabled()
+  await page.getByRole('dialog').getByRole('button', { name: 'إلغاء' }).click()
+  await page.getByRole('button', { name: 'أعد الحساب من الموديل' }).click()
+  await page.getByRole('button', { name: 'حدّث خامات العرض (2)' }).click()
+  await expect.poll(() => sent.map((s) => s.path)).toEqual(['/rest/v1/rpc/fill_quote'])
+})
+
+test('a quote with parts missing names them, and is issued only with a clear yes', async ({ page }) => {
+  const sent = await mockApi(page, { model: true, fill: true })
+  await signIn(page, 'quotes/q1')
+  await expect(page.getByRole('alert')).toContainText('ناقص من العرض')
+  await expect(page.getByRole('alert')).toContainText('صنف زجاج')
+  await page.getByRole('button', { name: 'اعتماد العرض' }).click()
+  const issue = page.getByRole('dialog').getByRole('button', { name: 'اعتماد', exact: true })
+  await expect(issue).toBeDisabled()
+  await page.getByLabel('عارف إنهم ناقصين، اعتمد العرض كده').check()
+  await issue.click()
+  await expect.poll(() => sent).toEqual([{ method: 'PATCH', path: '/rest/v1/quotes', body: { status: 'issued' } }])
+})
+
+test('an issued quote prints the details it was issued with', async ({ page }) => {
+  await mockApi(page, { issued: true })
+  await signIn(page, 'quotes/q1/print')
+  const sheet = page.getByRole('article', { name: 'عرض السعر' })
+  await expect(sheet).toContainText('مصنع يوم الاعتماد')
+  await expect(sheet).toContainText('شروط يوم الاعتماد')
+  await expect(sheet).not.toContainText('مصنع التجربة')
 })

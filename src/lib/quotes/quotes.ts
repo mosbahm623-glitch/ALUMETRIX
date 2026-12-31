@@ -2,6 +2,7 @@ import { supabase } from '../supabase'
 import { numberOrNull, textOrNull } from '../core/format'
 import { isLeafCount, MAX_LEAVES } from './drawing'
 import type { PriceDisplay } from '../database.types'
+import type { IssuedDetails } from '../database.shares'
 import type { ModelSnapshot } from '../database.variables'
 
 export type Status = 'draft' | 'issued'
@@ -29,6 +30,8 @@ export type Quote = {
   model_name: string | null
   model_snapshot: ModelSnapshot | null
   sash_count: number | null
+  /** the customer and the company as they were at issue (empty on a draft) */
+  issued_details: IssuedDetails | null
   status: Status
   issued_at: string | null
   created_at: string
@@ -42,7 +45,7 @@ export type Quote = {
 }
 
 const QUOTE_COLUMNS =
-  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,model_id,model_name,model_snapshot,sash_count,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
+  'id,number,version,customer_id,customer_name,window_name,width_cm,height_cm,window_count,notes,model_id,model_name,model_snapshot,sash_count,issued_details,status,issued_at,created_at,total,list_total,lines,pricing,net_total,tax_total,price_display'
 
 /** Every quote, newest number first, each number's versions newest first. */
 export const fetchQuotes = () =>
@@ -167,6 +170,14 @@ export const saveQuote = (row: QuoteRow, id?: string) =>
     ? supabase.from('quotes').update(row).eq('id', id).select('id').single()
     : supabase.from('quotes').insert(row).select('id').single()
 
+/** What to tell the person when a quote can't be issued, from the database's reason. */
+export function issueErrorText(message: string): string {
+  if (message.includes('out of date')) return 'الكميات محسوبة لمقاس أو اختيار تاني. دوس «أعد الحساب من الموديل» الأول.'
+  if (message.includes('required input')) return 'فيه قيمة مطلوبة ناقصة. كمّلها من «تعديل البيانات».'
+  if (message.includes('required size')) return 'المقاس ناقص. اكتبه من «تعديل البيانات».'
+  return 'ما اتعتمدش، جرّب تاني'
+}
+
 /** Locks the quote for good. */
 export const issueQuote = (id: string) => supabase.from('quotes').update({ status: 'issued' }).eq('id', id)
 
@@ -191,7 +202,12 @@ export type Line = {
   code: string
   name: string
   unit: string | null
+  color_id: string | null
   color_name: string | null
+  /** the model's component this line was filled from; empty for a line added by hand */
+  component_id: string | null
+  /** filled for another size, choice or copy of the model than the quote has now */
+  out_of_date: boolean
   supplier_name: string | null
   supplier_method: 'manual' | 'default' | 'lowest' | 'general'
   price_includes_tax: boolean
@@ -211,7 +227,7 @@ export const fetchLines = (quoteId: string) =>
   supabase
     .from('quote_line_list')
     .select(
-      'id,material_id,code,name,unit,color_name,supplier_name,supplier_method,price_includes_tax,price_changed,net_amount,quantity,list_price,price,price_reason,price_changed_at,price_changed_by_name,amount',
+      'id,material_id,code,name,unit,color_name,supplier_name,supplier_method,price_includes_tax,price_changed,net_amount,quantity,list_price,price,price_reason,price_changed_at,price_changed_by_name,amount,color_id,component_id,out_of_date',
     )
     .eq('quote_id', quoteId)
     .order('created_at')

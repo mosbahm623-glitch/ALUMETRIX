@@ -2,7 +2,7 @@ import { supabase } from '../supabase'
 import type { ModelSnapshot } from '../database.variables'
 import { numberOrNull } from '../core/format'
 import { evaluate, mergeVars, readable, type FormulaVar, type WindowSize } from '../core/formula'
-import { lineErrorText, type NewLine } from './quotes'
+import { lineErrorText } from './quotes'
 
 /** What one item would cost on a quote line now, or why it can't be on one. */
 export type ItemPrice = {
@@ -84,14 +84,17 @@ export function fillRows(
   })
 }
 
-/** The chosen rows as ordinary quote lines, added together or not at all. The database sets their prices. */
-export const addFilledLines = (quoteId: string, rows: FillRow[], colorId: string | null) =>
-  supabase.from('quote_lines').insert(
-    rows.map((r): NewLine => ({
-      quote_id: quoteId,
+/**
+ * The chosen rows as the quote's lines, in place of the ones the model gave before, together or not at all. Lines added
+ * by hand stay. The database sets the prices, and remembers the size and the choices the quantities were for.
+ */
+export const fillQuote = (quoteId: string, rows: FillRow[], colorId: string | null) =>
+  supabase.rpc('fill_quote', {
+    p_quote: quoteId,
+    p_lines: rows.map((r) => ({
+      component_id: r.id,
       material_id: r.item!.id,
       quantity: r.quantity,
       color_id: r.needsColor ? colorId : null,
-      supplier_id: null,
     })),
-  )
+  })

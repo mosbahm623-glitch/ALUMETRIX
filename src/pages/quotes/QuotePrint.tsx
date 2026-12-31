@@ -22,6 +22,9 @@ export default function QuotePrint({ id }: { id: string }) {
   if (quote.loading) return <p className="muted">بيحمّل...</p>
   if (quote.failed || !q) return <p className="msg msg-error">ما قدرناش نجيب العرض ده</p>
 
+  // an issued quote prints the details it was issued with, a draft those of today
+  const details = q.issued_details ?? { company: profile?.company ?? '', info: company.data, customer: customer.data }
+
   return (
     <div className="page-stack print-page">
       <a className="back-link" href={`#/quotes/${id}`}>
@@ -34,9 +37,9 @@ export default function QuotePrint({ id }: { id: string }) {
       </div>
       <QuoteSheet
         data={{
-          company: profile?.company ?? '',
-          info: company.data,
-          customer: customer.data,
+          company: details.company ?? '',
+          info: details.info,
+          customer: details.customer,
           quote: q,
           taxes: taxes.data ?? [],
           shape: shapeOf(q),

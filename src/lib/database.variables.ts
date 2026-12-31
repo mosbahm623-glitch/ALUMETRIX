@@ -118,6 +118,13 @@ export type VariableFunctions = {
       problem: string | null
     }[]
   }
+  fill_quote: {
+    Args: {
+      p_quote: string
+      p_lines: { component_id: string; material_id: string; quantity: number; color_id: string | null }[]
+    }
+    Returns: undefined
+  }
   save_model_variables: { Args: { p_model: string; p_values: ValueArg[] }; Returns: undefined }
   save_quote_inputs: { Args: { p_quote: string; p_values: ValueArg[] }; Returns: undefined }
   refresh_quote_model: { Args: { p_quote: string }; Returns: undefined }
