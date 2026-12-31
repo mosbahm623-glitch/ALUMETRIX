@@ -1,6 +1,5 @@
-import { useCallback, useRef, useState } from 'react'
-import { Download } from 'lucide-react'
-import { savePdf } from '../../lib/core/pdf'
+import { useCallback, useRef } from 'react'
+import SavePdfButton from '../../components/SavePdfButton'
 import { useAsync } from '../../lib/core/useAsync'
 import { pdfFileName } from '../../lib/quotes/quotes'
 import { fetchSharedQuote } from '../../lib/quotes/shares'
@@ -19,37 +18,16 @@ const CLOSED = {
 export default function SharedQuote({ token }: { token: string }) {
   const { data, failed, loading } = useAsync(useCallback(() => fetchSharedQuote(token), [token]))
   const sheet = useRef<HTMLElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   if (loading) return <p className="center muted">بيحمّل...</p>
   if (failed || !data) return <p className="center msg msg-error">ما قدرناش نفتح العرض، اتأكد من النت وجرّب تاني</p>
   if (data.status !== 'ok') return <p className="center msg">{CLOSED[data.status]}</p>
 
-  async function download() {
-    if (!sheet.current || data?.status !== 'ok') return
-    setBusy(true)
-    try {
-      await savePdf(sheet.current, pdfFileName(data.quote))
-      setError(null)
-    } catch {
-      setError('ما قدرناش نعمل الملف، جرّب تاني')
-    }
-    setBusy(false)
-  }
-
   return (
     <main className="page-stack print-page share-page">
       <div className="print-actions">
-        <button className="btn btn-primary" onClick={() => void download()} disabled={busy}>
-          <Download size={16} aria-hidden="true" /> {busy ? 'لحظة...' : 'تحميل PDF'}
-        </button>
+        <SavePdfButton sheet={sheet} fileName={pdfFileName(data.quote)} />
       </div>
-      {error && (
-        <p className="msg msg-error" role="alert">
-          {error}
-        </p>
-      )}
       <QuoteSheet
         ref={sheet}
         data={{

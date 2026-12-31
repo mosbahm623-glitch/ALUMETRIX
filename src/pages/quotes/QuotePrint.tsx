@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Printer } from 'lucide-react'
 import LoadFailed from '../../components/LoadFailed'
+import SavePdfButton from '../../components/SavePdfButton'
 import { useAuth } from '../../auth/AuthProvider'
+import { canPrint } from '../../lib/core/pdf'
 import { useAsync } from '../../lib/core/useAsync'
 import { fetchCustomer } from '../../lib/customers/customers'
 import { fetchCompanyInfo } from '../../lib/settings/settings'
-import { fetchLines, fetchParts, fetchQuote, fetchTaxLines, quoteTitle } from '../../lib/quotes/quotes'
+import { fetchLines, fetchParts, fetchQuote, fetchTaxLines, pdfFileName, quoteTitle } from '../../lib/quotes/quotes'
 import { shapeOf } from '../../lib/quotes/drawing'
 import PartsTable from './PartsTable'
 import QuoteSheet from './QuoteSheet'
@@ -29,6 +31,7 @@ export default function QuotePrint({ id }: { id: string }) {
   const company = useAsync(fetchCompanyInfo)
   const lines = useAsync(useCallback(() => fetchLines(id), [id]))
   const parts = useAsync(useCallback(() => fetchParts(id), [id]))
+  const sheet = useRef<HTMLElement>(null)
   const [picked, setPicked] = useState<Copy>('customer')
   const copy = seesPrices ? picked : 'parts'
   const table = copy === 'priced' ? lines : parts
@@ -50,6 +53,9 @@ export default function QuotePrint({ id }: { id: string }) {
   // an issued quote prints the details it was issued with, a draft those of today
   const details = q.issued_details ?? { company: profile?.company ?? '', info: company.data, customer: customer.data }
 
+  // a file made before all of it is here would miss it
+  const waiting = taxes.loading || customer.loading || company.loading || (copy !== 'customer' && !table.data)
+
   return (
     <div className="page-stack print-page">
       <a className="back-link" href={`#/quotes/${id}`}>
@@ -65,16 +71,21 @@ export default function QuotePrint({ id }: { id: string }) {
             ))}
           </div>
         )}
-        <button
-          className="btn btn-primary"
-          disabled={copy !== 'customer' && !table.data}
-          onClick={() => window.print()}
-        >
-          <Printer size={16} aria-hidden="true" /> طباعة / حفظ PDF
-        </button>
+        <SavePdfButton
+          key={copy}
+          sheet={sheet}
+          fileName={pdfFileName(q, copy === 'customer' ? undefined : COPIES[copy])}
+          disabled={waiting}
+        />
+        {canPrint() && (
+          <button className="btn btn-ghost" disabled={waiting} onClick={() => window.print()}>
+            <Printer size={16} aria-hidden="true" /> طباعة
+          </button>
+        )}
       </div>
       {copy !== 'customer' && table.failed && <LoadFailed what="الخامات" onRetry={table.reload} />}
       <QuoteSheet
+        ref={sheet}
         priced={copy !== 'parts'}
         parts={
           copy === 'priced' ? (
