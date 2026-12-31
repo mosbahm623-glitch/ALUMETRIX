@@ -1,0 +1,1 @@
+import{f as e}from"./index-DBLnzXom.js";var t=e();function n({what:e,onRetry:n}){return(0,t.jsxs)(`div`,{className:`msg msg-error load-failed`,role:`alert`,children:[(0,t.jsxs)(`span`,{children:[`ما قدرناش نجيب `,e]}),(0,t.jsx)(`button`,{type:`button`,className:`btn btn-sm`,onClick:n,children:`جرّب تاني`})]})}export{n as t};

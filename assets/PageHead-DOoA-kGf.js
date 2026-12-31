@@ -1,0 +1,1 @@
+import{f as e}from"./index-DBLnzXom.js";var t=e();function n({title:e,note:n,actions:r}){return(0,t.jsxs)(`div`,{className:`page-head`,children:[(0,t.jsxs)(`div`,{children:[(0,t.jsx)(`h1`,{className:`page-title`,children:e}),n&&(0,t.jsx)(`p`,{className:`muted small`,children:n})]}),r&&(0,t.jsx)(`div`,{className:`head-actions`,children:r})]})}export{n as t};
