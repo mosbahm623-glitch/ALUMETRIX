@@ -118,6 +118,17 @@ export type VariableFunctions = {
       problem: string | null
     }[]
   }
+  quote_parts: {
+    Args: { p_quote: string }
+    Returns: {
+      id: string
+      code: string
+      name: string
+      unit: string | null
+      color_name: string | null
+      quantity: number
+    }[]
+  }
   fill_quote: {
     Args: {
       p_quote: string

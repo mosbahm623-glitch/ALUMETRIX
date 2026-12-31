@@ -31,15 +31,18 @@ export type SheetData = {
  * then the total before tax, each tax, the final total, notes, terms and signatures. It reads only the quote's own
  * figures: no material, cost, waste or margin is on it. One sheet for printing and for the customer's link.
  * With `parts` it is the factory's own copy instead: the parts take the place of the drawing, it says it is not for
- * the customer, and what is only for the customer (contact, terms, signatures) is left out.
+ * the customer, and what is only for the customer (contact, terms, signatures) is left out. That copy with `priced`
+ * off, for the workshop, has no money on it at all.
  */
 export default function QuoteSheet({
   data,
   parts,
+  priced = true,
   ref,
 }: {
   data: SheetData
   parts?: ReactNode
+  priced?: boolean
   ref?: Ref<HTMLElement>
 }) {
   const { company, info, customer: c, quote: q, taxes, shape } = data
@@ -65,7 +68,7 @@ export default function QuoteSheet({
             </div>
           </div>
           <div className="sheet-title">
-            <span>{parts ? 'نسخة داخلية - مش للعميل' : 'عرض سعر'}</span>
+            <span>{!parts ? 'عرض سعر' : priced ? 'نسخة داخلية - مش للعميل' : 'كشف خامات'}</span>
             <strong>#{q.number}</strong>
             {q.version > 1 && <span>نسخة {q.version}</span>}
           </div>
@@ -110,8 +113,12 @@ export default function QuoteSheet({
             <th>البند</th>
             <th>المقاس</th>
             <th className="num">العدد</th>
-            <th className="num">سعر الوحدة</th>
-            <th className="num">الإجمالي</th>
+            {priced && (
+              <>
+                <th className="num">سعر الوحدة</th>
+                <th className="num">الإجمالي</th>
+              </>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -120,8 +127,12 @@ export default function QuoteSheet({
             <td>{row.name}</td>
             <td>{row.size}</td>
             <td className="num">{row.count}</td>
-            <td className="num">{money(row.unit)}</td>
-            <td className="num">{money(row.total)}</td>
+            {priced && (
+              <>
+                <td className="num">{money(row.unit)}</td>
+                <td className="num">{money(row.total)}</td>
+              </>
+            )}
           </tr>
         </tbody>
       </table>
@@ -143,38 +154,40 @@ export default function QuoteSheet({
             </div>
           )}
         </div>
-        <table className="sheet-totals">
-          <tbody>
-            {mode !== 'gross' && (
-              <tr>
-                <td>{mode === 'net_only' ? 'إجمالي الأعمال (غير شامل الضريبة)' : 'إجمالي الأعمال قبل الضريبة'}</td>
-                <td>{money(q.net_total)}</td>
-              </tr>
-            )}
-            {mode === 'net_plus_tax' &&
-              taxes.map((t) => (
-                <tr key={t.name} className="tax">
-                  <td>
-                    {t.name} ({num(t.rate)}%)
-                  </td>
-                  <td>{money(t.amount)}</td>
+        {priced && (
+          <table className="sheet-totals">
+            <tbody>
+              {mode !== 'gross' && (
+                <tr>
+                  <td>{mode === 'net_only' ? 'إجمالي الأعمال (غير شامل الضريبة)' : 'إجمالي الأعمال قبل الضريبة'}</td>
+                  <td>{money(q.net_total)}</td>
                 </tr>
-              ))}
-            {mode !== 'net_only' && (
-              <tr className="grand">
-                <td>{mode === 'gross' ? 'الإجمالي (شامل الضريبة)' : 'الإجمالي النهائي'}</td>
-                <td>{money(quoteTotal(q))}</td>
-              </tr>
-            )}
-            {mode === 'net_only' && (
-              <tr>
-                <td colSpan={2} className="sheet-label">
-                  الأسعار غير شاملة الضريبة.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+              {mode === 'net_plus_tax' &&
+                taxes.map((t) => (
+                  <tr key={t.name} className="tax">
+                    <td>
+                      {t.name} ({num(t.rate)}%)
+                    </td>
+                    <td>{money(t.amount)}</td>
+                  </tr>
+                ))}
+              {mode !== 'net_only' && (
+                <tr className="grand">
+                  <td>{mode === 'gross' ? 'الإجمالي (شامل الضريبة)' : 'الإجمالي النهائي'}</td>
+                  <td>{money(quoteTotal(q))}</td>
+                </tr>
+              )}
+              {mode === 'net_only' && (
+                <tr>
+                  <td colSpan={2} className="sheet-label">
+                    الأسعار غير شاملة الضريبة.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
       </section>
 
       {!parts && (

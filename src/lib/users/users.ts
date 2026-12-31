@@ -6,6 +6,7 @@ export type Account = {
   full_name: string | null
   role: Role
   is_active: boolean
+  sees_prices: boolean
   rights: { module: Module; level: Level }[]
 }
 
@@ -13,12 +14,14 @@ export type Account = {
 export const fetchAccounts = () =>
   supabase
     .from('profiles')
-    .select('id,full_name,role,is_active,rights:user_permissions(module,level)')
+    .select('id,full_name,role,is_active,sees_prices,rights:user_permissions(module,level)')
     .order('full_name')
     .returns<Account[]>()
 
-export const saveAccount = (id: string, row: { full_name: string; role: Role; is_active: boolean }) =>
-  supabase.from('profiles').update(row).eq('id', id)
+export const saveAccount = (
+  id: string,
+  row: { full_name: string; role: Role; is_active: boolean; sees_prices: boolean },
+) => supabase.from('profiles').update(row).eq('id', id)
 
 /** Gives a page right, or (level null) takes it away. */
 export const setRight = (userId: string, module: Module, level: Level | null) =>

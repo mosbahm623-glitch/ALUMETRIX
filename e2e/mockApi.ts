@@ -359,12 +359,15 @@ const SAID = {
   full_name: 'سعيد',
   role: 'user',
   is_active: true,
+  sees_prices: true,
   rights: [{ module: 'customers', level: 'view' }],
 }
 
 type Options = {
   /** who is signed in: the admin (default), or an ordinary user with these page rights */
   user?: { module: string; level: 'view' | 'edit' }[]
+  /** the signed-in user sees the materials without prices */
+  noPrices?: boolean
   /** the admin gave a temporary password: the person must choose their own first */
   mustChange?: boolean
   /** the quote on show is issued (locked) */
@@ -439,6 +442,7 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     role: options.user ? 'user' : 'admin',
     is_active: true,
     must_change_password: options.mustChange ?? false,
+    sees_prices: !options.noPrices,
     companies: { name: 'مصنع التجربة' },
   }
   await page.route('https://mock.supabase.co/**', async (route) => {
@@ -457,6 +461,10 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     if (path.endsWith('/functions/v1/manage-user') && options.manageError) {
       sent.push({ method, path, body: req.postDataJSON() })
       return json(route, { error: options.manageError }, 409)
+    }
+    if (path.endsWith('/rpc/quote_parts')) {
+      const { id, code, name, unit, color_name, quantity } = LINES[0]
+      return json(route, [{ id, code, name, unit, color_name, quantity }])
     }
     if (path.endsWith('/rpc/price_items'))
       return json(route, [
@@ -549,6 +557,8 @@ export async function mockApi(page: Page, options: Options = {}): Promise<Sent[]
     }
     if (path.endsWith('/quote_input_values') && options.pane)
       return json(route, [{ variable_id: 'pane', value: options.pane }])
+    // the database gives no lines to someone who doesn't see prices
+    if (path.endsWith('/quote_line_list') && options.noPrices) return json(route, [])
     if (path.endsWith('/quote_line_list'))
       return json(route, options.oldLine ? [{ ...LINES[0], component_id: 'mP', out_of_date: true }] : LINES)
     return json(route, single ? null : [])

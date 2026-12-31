@@ -101,9 +101,10 @@ export type Database = {
           role: 'admin' | 'owner' | 'user'
           is_active: boolean
           must_change_password: boolean
+          sees_prices: boolean
           created_at: string
         },
-        { id: string; company_id: string; full_name?: string | null; role?: 'admin' | 'owner' | 'user'; is_active?: boolean }
+        { id: string; company_id: string; full_name?: string | null; role?: 'admin' | 'owner' | 'user'; is_active?: boolean; sees_prices?: boolean }
       >
       user_permissions: Table<
         { user_id: string; module: string; level: 'view' | 'edit' },

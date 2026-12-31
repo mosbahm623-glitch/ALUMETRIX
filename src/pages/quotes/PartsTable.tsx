@@ -1,8 +1,10 @@
 import { money, num } from '../../lib/core/format'
-import { lineValue, printRow, type Line, type Quote, type TaxLine } from '../../lib/quotes/quotes'
+import { lineValue, printRow, type Line, type Part, type Quote, type TaxLine } from '../../lib/quotes/quotes'
 
-/** What one window is made of, with its quantities and prices. Only for the factory's own copy, never the customer's. */
-export default function PartsTable({ quote, lines, taxes }: { quote: Quote; lines: Line[]; taxes: TaxLine[] }) {
+type Props = { lines: Part[]; priced?: undefined } | { lines: Line[]; priced: { quote: Quote; taxes: TaxLine[] } }
+
+/** What one window is made of. With `priced` each part has its price and value; without it, quantities only. */
+export default function PartsTable({ lines, priced }: Props) {
   return (
     <section className="sheet-parts">
       <h2>خامات الشباك الواحد</h2>
@@ -13,8 +15,12 @@ export default function PartsTable({ quote, lines, taxes }: { quote: Quote; line
             <th>الكود</th>
             <th>الخامة</th>
             <th className="num">الكمية</th>
-            <th className="num">سعر الوحدة</th>
-            <th className="num">القيمة</th>
+            {priced && (
+              <>
+                <th className="num">سعر الوحدة</th>
+                <th className="num">القيمة</th>
+              </>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -31,21 +37,29 @@ export default function PartsTable({ quote, lines, taxes }: { quote: Quote; line
               <td className="num">
                 {num(l.quantity)} {l.unit}
               </td>
-              <td className="num">
-                {money(l.price)}
-                {l.price_includes_tax && ' (شامل ضريبة)'}
-              </td>
-              <td className="num">{money(lineValue(quote, l, taxes))}</td>
+              {priced && <PriceCells line={l as Line} {...priced} />}
             </tr>
           ))}
         </tbody>
-        <tfoot>
-          <tr>
-            <td colSpan={5}>إجمالي خامات الشباك</td>
-            <td className="num">{money(printRow(quote).unit)}</td>
-          </tr>
-        </tfoot>
+        {priced && (
+          <tfoot>
+            <tr>
+              <td colSpan={5}>إجمالي خامات الشباك</td>
+              <td className="num">{money(printRow(priced.quote).unit)}</td>
+            </tr>
+          </tfoot>
+        )}
       </table>
     </section>
   )
 }
+
+const PriceCells = ({ line, quote, taxes }: { line: Line; quote: Quote; taxes: TaxLine[] }) => (
+  <>
+    <td className="num">
+      {money(line.price)}
+      {line.price_includes_tax && ' (شامل ضريبة)'}
+    </td>
+    <td className="num">{money(lineValue(quote, line, taxes))}</td>
+  </>
+)

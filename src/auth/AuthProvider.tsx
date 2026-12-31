@@ -10,6 +10,7 @@ export type Profile = {
   is_active: boolean
   /** the admin set a temporary password: the person must choose their own first */
   must_change_password: boolean
+  sees_prices: boolean
   company: string | null
 }
 
@@ -22,6 +23,8 @@ type AuthState = {
   /** admin or owner: every page, and managing the factory's people */
   isStaff: boolean
   isAdmin: boolean
+  /** materials with their prices; otherwise the database gives this person no money at all */
+  seesPrices: boolean
   /** can the current user open (view) or change (edit) this page? */
   can: (module: Module, level?: Level) => boolean
   signIn: (email: string, password: string) => Promise<string | null>
@@ -48,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [p, r] = await Promise.all([
       supabase
         .from('profiles')
-        .select('id, full_name, role, is_active, must_change_password, companies(name)')
+        .select('id, full_name, role, is_active, must_change_password, sees_prices, companies(name)')
         .eq('id', userId)
         .maybeSingle<{
           id: string
@@ -56,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           role: Role
           is_active: boolean
           must_change_password: boolean
+          sees_prices: boolean
           companies: { name: string } | null
         }>(),
       supabase.from('user_permissions').select('module,level').eq('user_id', userId),
@@ -73,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: row.role,
         is_active: row.is_active,
         must_change_password: row.must_change_password,
+        sees_prices: row.sees_prices,
         company: row.companies?.name ?? null,
       },
     )
@@ -99,15 +104,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [loadProfile])
 
+  const isStaff = Boolean(profile?.is_active && (profile.role === 'admin' || profile.role === 'owner'))
+  const seesPrices = isStaff || Boolean(profile?.sees_prices)
   const value = useMemo<AuthState>(
     () => ({
       loading,
       session,
       profile,
       loadFailed,
-      isStaff: Boolean(profile?.is_active && (profile.role === 'admin' || profile.role === 'owner')),
+      isStaff,
+      seesPrices,
       isAdmin: Boolean(profile?.is_active && profile.role === 'admin'),
-      can: (module, level = 'view') => allows(profile?.is_active ? profile.role : null, permissions, module, level),
+      can: (module, level = 'view') =>
+        allows(profile?.is_active ? profile.role : null, permissions, module, level, seesPrices),
       signIn: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         return error ? translateAuthError(error.message) : null
@@ -123,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null
       },
     }),
-    [loading, session, profile, loadFailed, permissions, loadProfile],
+    [loading, session, profile, isStaff, seesPrices, loadFailed, permissions, loadProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -199,6 +199,11 @@ export function versionErrorText(message: string): string {
   return 'فيه نسخة مسودة من العرض ده بالفعل، أو حصلت مشكلة. افتح قايمة العروض.'
 }
 
+/** A material of a quote with its quantity and no money: all that a person who doesn't see prices gets. */
+export type Part = Pick<Line, 'id' | 'code' | 'name' | 'unit' | 'color_name' | 'quantity'>
+
+export const fetchParts = (quoteId: string) => supabase.rpc('quote_parts', { p_quote: quoteId }).returns<Part[]>()
+
 export type Line = {
   id: string
   material_id: string
