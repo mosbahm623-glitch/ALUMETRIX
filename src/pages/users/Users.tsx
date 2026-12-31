@@ -4,7 +4,7 @@ import LoadFailed from '../../components/LoadFailed'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
-import { MODULES, ROLE_LABEL } from '../../lib/users/permissions'
+import { MODULES, PRICES_LABEL, ROLE_LABEL } from '../../lib/users/permissions'
 import { fetchAccounts, type Account } from '../../lib/users/users'
 import AccountDialog from './AccountDialog'
 import DeleteAccountDialog from './DeleteAccountDialog'
@@ -20,7 +20,8 @@ function rightsText(a: Account) {
     const r = a.rights.find((x) => x.module === m.id)
     return r ? [`${m.label} (${LEVEL_LABEL[r.level]})`] : []
   })
-  return parts.length ? parts.join('، ') : 'ولا صفحة'
+  if (parts.length === 0) return 'ولا صفحة'
+  return `${parts.join('، ')} · ${a.sees_prices ? PRICES_LABEL.with : PRICES_LABEL.without}`
 }
 
 export default function Users() {

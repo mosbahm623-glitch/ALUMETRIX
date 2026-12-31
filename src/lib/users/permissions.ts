@@ -12,10 +12,23 @@ export type Role = 'admin' | 'owner' | 'user'
 
 export const ROLE_LABEL: Record<Role, string> = { admin: 'أدمن', owner: 'مالك', user: 'مستخدم' }
 
-/** May this person open (view) or change (edit) the page? Admin and owner may do both everywhere. */
-export function allows(role: Role | null, permissions: Permissions, module: Module, level: Level = 'view') {
+/** What a person sees of the materials: with their prices, or without any money. */
+export const PRICES_LABEL = { with: 'الخامات بالأسعار', without: 'الخامات بس' } as const
+
+/**
+ * May this person open (view) or change (edit) the page? Admin and owner may do both everywhere. Changing a quote
+ * needs seeing its prices.
+ */
+export function allows(
+  role: Role | null,
+  permissions: Permissions,
+  module: Module,
+  level: Level = 'view',
+  seesPrices = true,
+) {
   if (role === 'admin' || role === 'owner') return true
   if (role !== 'user') return false
+  if (module === 'quotes' && level === 'edit' && !seesPrices) return false
   const granted = permissions[module]
   return level === 'view' ? granted === 'view' || granted === 'edit' : granted === 'edit'
 }

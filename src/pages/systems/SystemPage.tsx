@@ -12,7 +12,7 @@ import SystemDialog from './SystemDialog'
 
 /** One system: its details and its items, grouped by category, with today's price. */
 export default function SystemPage({ id }: { id: string }) {
-  const { can } = useAuth()
+  const { can, seesPrices } = useAuth()
   const canEdit = can('systems', 'edit')
   const systems = useAsync(fetchSystems)
   const items = useAsync(useCallback(() => fetchSystemItems(id), [id]))
@@ -63,7 +63,7 @@ export default function SystemPage({ id }: { id: string }) {
                     <th>الكود</th>
                     <th>الاسم</th>
                     <th>الاستخدام</th>
-                    <th>{PRICE_TITLE}</th>
+                    {seesPrices && <th>{PRICE_TITLE}</th>}
                     <th />
                   </tr>
                 </thead>
@@ -80,9 +80,11 @@ export default function SystemPage({ id }: { id: string }) {
                           {i.system_count > 1 && <span className="chip">مشترك في {i.system_count}</span>}
                         </td>
                         <td>{i.usage_unit}</td>
-                        <td>
-                          <ListPrice item={i} />
-                        </td>
+                        {seesPrices && (
+                          <td>
+                            <ListPrice item={i} />
+                          </td>
+                        )}
                         <td className="row-actions">
                           {canEdit && (
                             <button

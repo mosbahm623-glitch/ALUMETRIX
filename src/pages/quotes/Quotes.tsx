@@ -11,7 +11,7 @@ import { fetchQuotes, quoteTitle, quoteTotal, STATUS_LABEL, type Status } from '
 import QuoteDialog from './QuoteDialog'
 
 export default function Quotes() {
-  const { can } = useAuth()
+  const { can, seesPrices } = useAuth()
   const canEdit = can('quotes', 'edit')
   const { data, loading, failed, reload } = useAsync(fetchQuotes)
   const [adding, setAdding] = useState(false)
@@ -29,7 +29,7 @@ export default function Quotes() {
     <div className="page-stack">
       <PageHead
         title="عروض الأسعار"
-        note="بتكتب كمية كل خامة، والبرنامج بيضربها في السعر ويجمع."
+        note={seesPrices ? 'بتكتب كمية كل خامة، والبرنامج بيضربها في السعر ويجمع.' : 'افتح العرض عشان تشوف خاماته.'}
         actions={
           canEdit && (
             <button className="btn btn-primary" onClick={() => setAdding(true)}>
@@ -63,7 +63,7 @@ export default function Quotes() {
                 <th>العرض</th>
                 <th>العميل</th>
                 <th>الشباك</th>
-                <th>الإجمالي</th>
+                {seesPrices && <th>الإجمالي</th>}
                 <th>الحالة</th>
                 <th>التاريخ</th>
               </tr>
@@ -76,7 +76,7 @@ export default function Quotes() {
                   </td>
                   <td>{x.customer_name}</td>
                   <td>{x.window_name}</td>
-                  <td>{money(quoteTotal(x))}</td>
+                  {seesPrices && <td>{money(quoteTotal(x))}</td>}
                   <td>
                     <span className={x.status === 'issued' ? 'chip chip-ok' : 'chip'}>{STATUS_LABEL[x.status]}</span>
                   </td>

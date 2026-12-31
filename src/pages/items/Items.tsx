@@ -16,7 +16,7 @@ const where = (n: number) => (n === 0 ? 'مش مربوط بنظام' : n === 1 ?
 
 /** The central item library: every item once, whatever systems use it. */
 export default function Items() {
-  const { can, isStaff } = useAuth()
+  const { can, isStaff, seesPrices } = useAuth()
   const canEdit = can('systems', 'edit')
   const { data, loading, failed, reload } = useAsync(fetchItems)
   const categories = useList('item_categories')
@@ -90,7 +90,7 @@ export default function Items() {
                 <th>الاسم</th>
                 <th>التصنيف</th>
                 <th>الأنظمة</th>
-                <th>{PRICE_TITLE}</th>
+                {seesPrices && <th>{PRICE_TITLE}</th>}
                 <th />
               </tr>
             </thead>
@@ -106,13 +106,18 @@ export default function Items() {
                   </td>
                   <td>{i.category_name}</td>
                   <td>{where(i.system_count)}</td>
-                  <td>
-                    <ListPrice item={i} />
-                  </td>
+                  {seesPrices && (
+                    <td>
+                      <ListPrice item={i} />
+                    </td>
+                  )}
                   <td className="row-actions">
-                    <button className="btn btn-ghost btn-sm" onClick={() => setCardId(i.id)}>
-                      البطاقة
-                    </button>
+                    {/* the card is the item's prices and their history */}
+                    {seesPrices && (
+                      <button className="btn btn-ghost btn-sm" onClick={() => setCardId(i.id)}>
+                        البطاقة
+                      </button>
+                    )}
                     {canEdit && (
                       <button className="btn btn-ghost btn-sm" onClick={() => setEditing(i)}>
                         تعديل

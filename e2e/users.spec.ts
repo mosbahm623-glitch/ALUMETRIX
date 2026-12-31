@@ -127,3 +127,41 @@ test('an account named on records is refused and the admin is told to disable it
   await expect(page.getByRole('alert')).toContainText('عطّله بدل المسح')
   await expect(page.getByRole('dialog')).toBeVisible()
 })
+
+test('the admin lets a user see the materials without prices, which also stops him changing quotes', async ({
+  page,
+}) => {
+  const sent = await mockApi(page)
+  await signIn(page, 'users')
+  await page.getByRole('button', { name: 'سعيد' }).click()
+  await page.getByLabel('عروض الأسعار').selectOption('edit')
+  await page.getByLabel('بيشوف إيه').selectOption({ label: 'الخامات بس' })
+  await expect(page.getByLabel('عروض الأسعار')).toHaveValue('view')
+  await page.getByRole('button', { name: 'حفظ' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  expect(sent.find((s) => s.path === '/rest/v1/profiles')?.body).toMatchObject({ sees_prices: false })
+  expect(sent.find((s) => s.path === '/rest/v1/user_permissions')?.body).toMatchObject({ level: 'view' })
+})
+
+test('a user without prices sees quantities everywhere and money nowhere', async ({ page }) => {
+  await mockApi(page, {
+    noPrices: true,
+    user: [
+      { module: 'quotes', level: 'edit' },
+      { module: 'systems', level: 'view' },
+    ],
+  })
+  await signIn(page, 'quotes')
+  await expect(page.getByRole('link', { name: 'عرض 7' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'الإجمالي' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'عرض جديد' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'عرض 7' }).click()
+  await expect(page.getByRole('row', { name: /حلق جرار/ })).toContainText('5')
+  await expect(page.locator('main')).not.toContainText(/السعر|الإجمالي|القيمة/)
+  await page.getByRole('link', { name: 'طباعة / PDF' }).click()
+  await expect(page.getByRole('article')).toContainText('كشف خامات')
+  await expect(page.getByRole('button', { name: 'نسخة العميل' })).toHaveCount(0)
+  await page.goto('./#/items')
+  await expect(page.getByPlaceholder('دوّر بالكود أو الاسم')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'البطاقة' })).toHaveCount(0)
+})

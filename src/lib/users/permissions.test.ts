@@ -16,6 +16,12 @@ describe('allows', () => {
   it('lets edit include view', () => {
     expect(allows('user', { systems: 'edit' }, 'systems')).toBe(true)
   })
+  it('lets nobody change quotes without seeing prices, except admin and owner', () => {
+    expect(allows('user', { quotes: 'edit' }, 'quotes', 'edit', false)).toBe(false)
+    expect(allows('user', { quotes: 'edit' }, 'quotes', 'view', false)).toBe(true)
+    expect(allows('user', { systems: 'edit' }, 'systems', 'edit', false)).toBe(true)
+    expect(allows('owner', {}, 'quotes', 'edit', false)).toBe(true)
+  })
   it('gives nothing without a role', () => {
     expect(allows(null, { customers: 'edit' }, 'customers')).toBe(false)
   })

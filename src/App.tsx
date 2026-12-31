@@ -18,6 +18,7 @@ const Items = lazy(() => import('./pages/items/Items'))
 const Settings = lazy(() => import('./pages/settings/Settings'))
 const Quotes = lazy(() => import('./pages/quotes/Quotes'))
 const QuoteView = lazy(() => import('./pages/quotes/QuoteView'))
+const QuoteParts = lazy(() => import('./pages/quotes/QuoteParts'))
 const QuotePrint = lazy(() => import('./pages/quotes/QuotePrint'))
 const SharedQuote = lazy(() => import('./pages/quotes/SharedQuote'))
 const Users = lazy(() => import('./pages/users/Users'))
@@ -36,7 +37,10 @@ function Content() {
   if (route === 'quotes') return <Quotes />
   if (route.startsWith('quotes/') && route.endsWith('/print'))
     return <QuotePrint id={route.slice('quotes/'.length, -'/print'.length)} />
-  if (route.startsWith('quotes/')) return <QuoteView id={route.slice('quotes/'.length)} />
+  if (route.startsWith('quotes/')) {
+    const id = route.slice('quotes/'.length)
+    return auth.seesPrices ? <QuoteView id={id} /> : <QuoteParts id={id} />
+  }
   if (route === 'users') return <Users />
   return <Home />
 }

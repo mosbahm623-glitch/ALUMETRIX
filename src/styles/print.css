@@ -201,6 +201,23 @@
   text-align: end;
   white-space: nowrap;
 }
+.sheet-parts h2 {
+  margin-bottom: 8px;
+  color: var(--teal-dark);
+  font-size: 14px;
+}
+.sheet .sheet-parts th,
+.sheet .sheet-parts td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #dce3ea;
+  font-size: 13px;
+}
+.sheet-parts thead th {
+  color: var(--ink-2);
+}
+.sheet-parts tfoot td {
+  font-weight: 700;
+}
 .sheet-mid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
