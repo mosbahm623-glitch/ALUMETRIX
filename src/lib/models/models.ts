@@ -70,5 +70,15 @@ export const saveModel = (row: ModelInsert, id?: string) =>
     ? supabase.from('window_models').update(row).eq('id', id).select('id').single()
     : supabase.from('window_models').insert(row).select('id').single()
 
+/** A new model with the same system, variables, components and formulas, under a name of its own. */
+export const copyModel = (id: string, name: string) => supabase.rpc('copy_model', { p_model: id, p_name: name })
+
+/** The first free name for a copy: "جرار (نسخة)", then "جرار (نسخة 2)". */
+export function copyName(name: string, taken: string[]): string {
+  let copy = `${name} (نسخة)`
+  for (let n = 2; taken.includes(copy); n++) copy = `${name} (نسخة ${n})`
+  return copy
+}
+
 /** Fails (foreign key, code 23503) when a quote uses the model: stop it instead. */
 export const deleteModel = (id: string) => supabase.from('window_models').delete().eq('id', id)

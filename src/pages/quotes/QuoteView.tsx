@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react'
-import { ArrowRight, Copy, Link2, Lock, Pencil, Printer } from 'lucide-react'
+import { ArrowRight, Copy, Link2, Lock, Pencil, Printer, Trash2 } from 'lucide-react'
+import LoadFailed from '../../components/LoadFailed'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
 import { dateText, money, num } from '../../lib/core/format'
 import {
+  deleteQuote,
   fetchLines,
   fetchQuote,
   fetchTaxLines,
@@ -44,6 +46,7 @@ export default function QuoteView({ id }: { id: string }) {
   const [issuing, setIssuing] = useState(false)
   const [versioning, setVersioning] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [deleteFailed, setDeleteFailed] = useState(false)
   const q = quote.data
   const draft = q?.status === 'draft'
   const canEdit = can('quotes', 'edit') && draft
@@ -54,8 +57,15 @@ export default function QuoteView({ id }: { id: string }) {
     inputs.reload()
   }
 
+  async function remove(title: string) {
+    if (!window.confirm(`تمسح ${title} بكل خاماته؟ المسح نهائي.`)) return
+    const { error } = await deleteQuote(id)
+    if (error) return setDeleteFailed(true)
+    window.location.hash = '#/quotes'
+  }
+
   if (quote.loading) return <p className="muted">بيحمّل...</p>
-  if (quote.failed || !q) return <p className="msg msg-error">ما قدرناش نجيب العرض ده</p>
+  if (quote.failed || !q) return <LoadFailed what="العرض ده" onRetry={reload} />
 
   const size = [q.width_cm, q.height_cm].every((n) => n !== null) ? `${num(q.width_cm!)} × ${num(q.height_cm!)} سم` : ''
   const changed = q.total !== q.list_total
@@ -93,6 +103,11 @@ export default function QuoteView({ id }: { id: string }) {
               </button>
             )}
             {canEdit && (
+              <button className="btn btn-ghost btn-danger" onClick={() => void remove(quoteTitle(q))}>
+                <Trash2 size={16} aria-hidden="true" /> مسح المسودة
+              </button>
+            )}
+            {canEdit && (
               <button
                 className="btn btn-primary"
                 onClick={() => setIssuing(true)}
@@ -109,6 +124,11 @@ export default function QuoteView({ id }: { id: string }) {
           </>
         }
       />
+      {deleteFailed && (
+        <p className="msg msg-error" role="alert">
+          ما اتمسحش، جرّب تاني
+        </p>
+      )}
       <div className="quote-head">
         <div>
           <div className="muted small">الشباك</div>
@@ -166,7 +186,7 @@ export default function QuoteView({ id }: { id: string }) {
       {lines.loading ? (
         <p className="muted">بيحمّل...</p>
       ) : lines.failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب الخامات، جرّب تاني</p>
+        <LoadFailed what="الخامات" onRetry={lines.reload} />
       ) : (lines.data ?? []).length === 0 ? (
         <p className="empty">لسه مفيش خامات في العرض. اختار خامة واكتب الكمية.</p>
       ) : (

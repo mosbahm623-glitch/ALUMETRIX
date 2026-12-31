@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import LoadFailed from '../../components/LoadFailed'
 import PageHead from '../../components/PageHead'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
@@ -10,7 +11,7 @@ import { useList } from '../../lib/lists/useList'
 export default function Systems() {
   const { can } = useAuth()
   const canEdit = can('systems', 'edit')
-  const { data, loading, failed } = useAsync(fetchSystems)
+  const { data, loading, failed, reload } = useAsync(fetchSystems)
   const families = useList('material_families')
   const [family, setFamily] = useState('')
   const [adding, setAdding] = useState(false)
@@ -48,7 +49,7 @@ export default function Systems() {
       {loading ? (
         <p className="muted">بيحمّل...</p>
       ) : failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب الأنظمة، جرّب تاني</p>
+        <LoadFailed what="الأنظمة" onRetry={reload} />
       ) : rows.length === 0 ? (
         <p className="empty">لسه مفيش أنظمة</p>
       ) : (

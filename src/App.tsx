@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
+import ErrorBoundary from './components/ErrorBoundary'
+import UpdateNotice from './components/UpdateNotice'
 import Layout from './layout/Layout'
 import { canOpen, NAV } from './layout/nav'
 import { useRoute } from './layout/route'
@@ -40,6 +42,7 @@ function Content() {
 }
 
 function Gate() {
+  const route = useRoute()
   const { loading, session, profile, loadFailed, signOut } = useAuth()
   if (loading) return <p className="center muted">بيحمّل...</p>
   if (!session) return <AuthScreen />
@@ -56,9 +59,11 @@ function Gate() {
   if (profile.must_change_password) return <ChangePassword />
   return (
     <Layout>
-      <Suspense fallback={<p className="muted">بيحمّل...</p>}>
-        <Content />
-      </Suspense>
+      <ErrorBoundary key={route}>
+        <Suspense fallback={<p className="muted">بيحمّل...</p>}>
+          <Content />
+        </Suspense>
+      </ErrorBoundary>
     </Layout>
   )
 }
@@ -69,11 +74,13 @@ export default function App() {
   if (route.startsWith('share/'))
     return (
       <Suspense fallback={<p className="center muted">بيحمّل...</p>}>
+        <UpdateNotice auto />
         <SharedQuote token={route.slice('share/'.length)} />
       </Suspense>
     )
   return (
     <AuthProvider>
+      <UpdateNotice />
       <Gate />
     </AuthProvider>
   )

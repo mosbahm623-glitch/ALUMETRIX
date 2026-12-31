@@ -1,6 +1,6 @@
 // The shape of the database tables the app uses (written to match supabase/migrations).
 export type PriceDisplay = 'net_plus_tax' | 'gross' | 'net_only'
-import type { ModelInsert, ModelListRow, ModelRow } from './database.models'
+import type { ModelFunctions, ModelInsert, ModelListRow, ModelRow } from './database.models'
 import type { ComponentTables, ModelComponentListRow, SaveComponentArgs } from './database.components'
 import type { ModelSnapshot, VariableFunctions, VariableTables } from './database.variables'
 import type { ShareFunctions, ShareRow } from './database.shares'
@@ -320,7 +320,7 @@ export type Database = {
         Relationships: []
       }
     }
-    Functions: {
+    Functions: ModelFunctions & {
       create_item: {
         Args: { p_item: Record<string, unknown>; p_prices: Record<string, unknown>[]; p_system: string | null }
         Returns: string

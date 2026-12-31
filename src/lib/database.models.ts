@@ -12,6 +12,9 @@ export type ModelRow = {
 }
 export type ModelInsert = Pick<ModelRow, 'system_id' | 'product_type_id' | 'opening_type_id' | 'name'> &
   Partial<Omit<ModelRow, 'id' | 'company_id' | 'created_at'>>
+export type ModelFunctions = {
+  copy_model: { Args: { p_model: string; p_name: string }; Returns: string }
+}
 export type ModelListRow = Pick<
   ModelRow,
   'id' | 'system_id' | 'product_type_id' | 'opening_type_id' | 'name' | 'description' | 'is_active'

@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import LoadFailed from '../../components/LoadFailed'
 import PageHead from '../../components/PageHead'
+import SearchBox from '../../components/SearchBox'
 import { useAuth } from '../../auth/AuthProvider'
 import { useAsync } from '../../lib/core/useAsync'
+import { matches } from '../../lib/core/search'
 import { fetchUnits } from '../../lib/lists/lists'
 import { useList } from '../../lib/lists/useList'
-import { deleteModel, fetchModels, type Model } from '../../lib/models/models'
+import { copyModel, copyName, deleteModel, fetchModels, type Model } from '../../lib/models/models'
 import { fetchModelVariables, fetchOptions, fetchVariables, modelSummary } from '../../lib/variables/variables'
 import ComponentsDialog from './ComponentsDialog'
 import ModelDialog from './ModelDialog'
@@ -24,7 +27,27 @@ export default function Models() {
   const [dialog, setDialog] = useState<Model | 'new' | null>(null)
   const [parts, setParts] = useState<Model | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const rows = (data ?? []).filter((m) => !type || m.product_type_id === type)
+  const [q, setQ] = useState('')
+  const [copied, setCopied] = useState<string | null>(null)
+  const [copying, setCopying] = useState(false)
+  const rows = (data ?? []).filter(
+    (m) => (!type || m.product_type_id === type) && matches(q, [m.name, m.system_name, m.description]),
+  )
+
+  async function copy(m: Model) {
+    const name = copyName(
+      m.name,
+      (data ?? []).map((x) => x.name),
+    )
+    setCopying(true)
+    const { error: err } = await copyModel(m.id, name)
+    setCopying(false)
+    setError(err ? 'ما اتنسخش، جرّب تاني' : null)
+    setCopied(err ? null : name)
+    if (err) return
+    values.reload()
+    reload()
+  }
 
   async function remove(m: Model) {
     if (!window.confirm(`تمسح الموديل "${m.name}"؟`)) return
@@ -68,6 +91,12 @@ export default function Models() {
           </button>
         ))}
       </div>
+      <SearchBox value={q} onChange={setQ} placeholder="بحث باسم الموديل أو النظام" />
+      {copied && (
+        <p className="msg msg-ok" role="status">
+          اتعمل «{copied}» بنفس المكونات والمعادلات. غيّر اسمه من «تعديل».
+        </p>
+      )}
       {error && (
         <p className="msg msg-error" role="alert">
           {error}
@@ -76,9 +105,9 @@ export default function Models() {
       {loading ? (
         <p className="muted">بيحمّل...</p>
       ) : failed ? (
-        <p className="msg msg-error">ما قدرناش نجيب الموديلات، جرّب تاني</p>
+        <LoadFailed what="الموديلات" onRetry={reload} />
       ) : rows.length === 0 ? (
-        <p className="empty">لسه مفيش موديلات</p>
+        <p className="empty">{q || type ? 'مفيش موديل بالبحث ده' : 'لسه مفيش موديلات'}</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -115,6 +144,9 @@ export default function Models() {
                         {' '}
                         <button className="link-btn small" onClick={() => setDialog(m)}>
                           تعديل
+                        </button>{' '}
+                        <button className="link-btn small" disabled={copying} onClick={() => void copy(m)}>
+                          نسخ
                         </button>{' '}
                         <button className="link-btn small" onClick={() => void remove(m)}>
                           مسح

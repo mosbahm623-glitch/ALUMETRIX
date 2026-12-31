@@ -22,4 +22,9 @@ export function customerRow(form: CustomerForm): { error: string } | { row: Cust
 
 /** A new customer, or (with id) a change to an existing one. */
 export const saveCustomer = (row: CustomerRow, id?: string) =>
-  id ? supabase.from('customers').update(row).eq('id', id) : supabase.from('customers').insert(row)
+  id
+    ? supabase.from('customers').update(row).eq('id', id).select('id').single()
+    : supabase.from('customers').insert(row).select('id').single()
+
+/** Fails (foreign key, code 23503) when the customer has quotes. */
+export const deleteCustomer = (id: string) => supabase.from('customers').delete().eq('id', id).select('id').single()
