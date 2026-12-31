@@ -11,7 +11,6 @@ export default function PartsTable({ lines, priced }: Props) {
       <table>
         <thead>
           <tr>
-            <th>م</th>
             <th>الكود</th>
             <th>الخامة</th>
             <th className="num">الكمية</th>
@@ -24,9 +23,8 @@ export default function PartsTable({ lines, priced }: Props) {
           </tr>
         </thead>
         <tbody>
-          {lines.map((l, i) => (
+          {lines.map((l) => (
             <tr key={l.id}>
-              <td>{i + 1}</td>
               <td>
                 <span dir="ltr">{l.code}</span>
               </td>
@@ -44,7 +42,7 @@ export default function PartsTable({ lines, priced }: Props) {
         {priced && (
           <tfoot>
             <tr>
-              <td colSpan={5}>إجمالي خامات الشباك</td>
+              <td colSpan={4}>إجمالي خامات الشباك</td>
               <td className="num">{money(printRow(priced.quote).unit)}</td>
             </tr>
           </tfoot>

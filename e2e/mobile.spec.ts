@@ -106,3 +106,41 @@ test('on a phone an item code stays on one line and the table still fits', async
   expect(lines).toBe(1)
   expect(await page.locator('.table-wrap').evaluate((w) => w.scrollWidth - w.clientWidth)).toBe(0)
 })
+
+test("the factory's copy with prices keeps every column on the sheet on narrow phones", async ({ page }) => {
+  await mockApi(page)
+  const line = (id: string, name: string, quantity: number, unit: string, price: number) => ({
+    id,
+    code: id,
+    name,
+    unit,
+    quantity,
+    price,
+    net_amount: quantity * price,
+    color_name: 'أبيض',
+  })
+  await page.route('**/rest/v1/quote_line_list*', (route) =>
+    route.fulfill({
+      json: [
+        line('G001', 'زجاج سنجل', 11.91, 'متر مربع', 400),
+        line('P002', 'ضلفة زجاج جرار', 18.61, 'متر', 1221.89),
+        line('A002', 'طقم عجل ضلف الزجاج', 2, 'طقم', 80),
+      ],
+    }),
+  )
+  await signIn(page, 'quotes/q1/print')
+  await page.getByRole('button', { name: 'خامات بالأسعار' }).click()
+  await expect(page.getByRole('row', { name: /P002/ })).toContainText('22,739.37')
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    const inside = () =>
+      page.locator('.sheet').evaluate((sheet) => {
+        const edge = sheet.getBoundingClientRect()
+        return [...sheet.querySelectorAll('table')].map((t) => {
+          const box = t.getBoundingClientRect()
+          return box.left >= edge.left + 5 && box.right <= edge.right - 5
+        })
+      })
+    await expect.poll(inside, `at ${width}`).toEqual([true, true, true])
+  }
+})
