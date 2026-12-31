@@ -46,6 +46,16 @@ describe('evaluate', () => {
     for (const text of ['2x3', '2 x 3', '2X3', '2 x3', '3xsash_count']) expect(value(text)).toBe(6)
     expect(value('10xcut_x')).toBe(1)
   })
+  it('reads a number followed by سم as centimetres', () => {
+    expect(value('العرض - 7.5 سم')).toBe(1.425)
+    expect(value('(العرض - 7.5 سم) ÷ 2 × 4 + (الارتفاع - 6سم) × 4')).toBe(
+      value('(العرض - 0.075) ÷ 2 × 4 + (الارتفاع - 0.06) × 4'),
+    )
+    expect(value('١٠ سم × 2')).toBe(0.2)
+    expect(value('العرض - سم')).toContain('اكتب الرقم قبل')
+    expect(value('5 سمك')).toContain('مش من متغيرات المقاس')
+    expect(value('5 سم سم')).toContain('اكتب الرقم قبل')
+  })
   it('rounds to a whole number, up or down', () => {
     expect(value('لأعلى(العرض ÷ 0.4)')).toBe(4)
     expect(value('لاقل(العرض ÷ 0.4) + 1')).toBe(4)
